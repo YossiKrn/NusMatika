@@ -13,12 +13,17 @@ Engklek Level 1 memiliki **9 kegiatan aktif**: 3 pengamatan Niteni dan 6 latihan
 
 ## Unduh aplikasi
 
+**[Unduh APK NusMatika terbaru](https://github.com/YossiKrn/NusMatika/releases/latest/download/NusMatika.apk)**
+
 | Berkas | Tautan | Ketersediaan |
 | --- | --- | --- |
-| APK Android untuk dipasang di HP | [Halaman unduhan APK / GitHub Releases](https://github.com/YossiKrn/NusMatika/releases) | Pilih aset berakhiran `.apk` jika rilis sudah tersedia. Jika belum ada aset APK, bangun dari source atau tunggu pemilik menerbitkan rilis. |
+| APK Android untuk dipasang di HP | [Unduh NusMatika.apk](https://github.com/YossiKrn/NusMatika/releases/latest/download/NusMatika.apk) | Mengikuti rilis terbaru setelah build otomatis pertama berhasil. |
+| Riwayat versi aplikasi | [GitHub Releases](https://github.com/YossiKrn/NusMatika/releases) | APK dan checksum dari build yang sudah diterbitkan. |
 | Source code proyek lengkap | [Unduh source code ZIP](https://github.com/YossiKrn/NusMatika/archive/refs/heads/main.zip) | Berisi source code yang sudah dipush ke branch main. |
 
-Untuk menggunakan aplikasi di HP, unduh berkas berekstensi **.apk** dari Releases setelah tersedia. Source ZIP adalah proyek untuk pengembangan dan perlu dibangun terlebih dahulu agar menghasilkan APK.
+Setelah [pengaturan satu kali](docs/APK_OTOMATIS.md), setiap push ke `main` menguji, membangun dan menerbitkan APK menggunakan GitHub Actions. Tautan unduhan di atas tetap sama untuk build berikutnya. Sebelum rilis pertama berhasil, tautan APK belum tersedia; pemilik dapat melihat prosesnya pada [tab Actions](https://github.com/YossiKrn/NusMatika/actions/workflows/apk-release.yml).
+
+Untuk menggunakan aplikasi di HP, unduh **NusMatika.apk**. Source ZIP adalah proyek untuk pengembangan dan perlu dibangun terlebih dahulu agar menghasilkan APK.
 
 ## Cara memasang di HP
 
@@ -170,14 +175,16 @@ Perintah Bump menaikkan `versionCode` satu angka pada `version.properties`. Nomo
 
 Toolchain: JDK17, Gradle Wrapper 8.11.1, Android Gradle Plugin 8.9.2, compileSdk/targetSdk35, minSdk26 (Android8). Android Studio bisa memakai wrapper yang sama; untuk importer VS Code gunakan konfigurasi workspace yang dihasilkan Setup.
 
-## Menerbitkan APK pada GitHub Releases
+## Penerbitan APK otomatis
 
-Untuk pemilik repository, APK perlu diunggah terpisah dari source code agar pengguna bisa mengunduhnya melalui bagian Unduh aplikasi.
+Pemilik repository cukup melakukan pengaturan satu kali dari terminal laptop yang biasa dipakai membangun APK:
 
-1. Bangun APK dengan `powershell -NoProfile -ExecutionPolicy Bypass -File .\nusmatika.ps1 -Action Apk`.
-2. Buka [halaman pembuatan rilis](https://github.com/YossiKrn/NusMatika/releases/new).
-3. Buat tag baru, misalnya `v0.15.0`, pada branch main dan isi judul rilis.
-4. Unggah `app/build/outputs/apk/debug/app-debug.apk` sebagai aset. Nama file boleh diubah menjadi `NusMatika-v20.apk` agar mudah dikenali. Gunakan APK hasil build dengan kunci yang akan dipakai kembali untuk pembaruan berikutnya.
-5. Publikasikan rilis. Setelah APK benar-benar tersedia, perbarui status Ketersediaan pada tabel unduhan di atas.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Enable-APK-Automation.ps1
+```
 
-Keystore, password dan konfigurasi signing lokal tetap disimpan di komputer pemilik; yang diunggah ke Releases adalah berkas APK.
+Script memakai kunci lokal NusMatika yang sudah ada, menyiapkan GitHub Actions Secrets, lalu menjalankan build pertama. Selesaikan login GitHub melalui browser bila diminta. Jika belum tersedia, GitHub CLI dipasang melalui WinGet.
+
+Setelah itu setiap push ke `main` akan menjalankan uji logika, Lint dan build APK release. Build yang berhasil menerbitkan **NusMatika.apk** pada GitHub Releases. Pengguna cukup membuka tautan unduhan tetap pada bagian Unduh aplikasi. Nomor versi aplikasi mengikuti `version.properties`; gunakan Bump seperti biasa saat menerbitkan nomor versi baru.
+
+Panduan konfigurasi, menjalankan ulang, dan menonaktifkan publikasi tersedia pada [APK_OTOMATIS.md](docs/APK_OTOMATIS.md).
