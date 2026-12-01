@@ -109,7 +109,7 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
         if(!answer.getText().toString().equals(session.getAnswer())){answer.setText(session.getAnswer());answer.setSelection(answer.length());}
         if(!working.getText().toString().equals(session.getWorking())){working.setText(session.getWorking());working.setSelection(working.length());}
         updating=false;
-        game.setContentDescription(session.isLevelComplete()?"Level "+(session.getLevel()+1)+" selesai. Kembali ke jalur."
+        game.setContentDescription(session.isLevelComplete()?(session.getLevel()<2 ? (session.getLevel()==0 ? "Niteni" : "Nirokke") : "Level 1")+" selesai. Kembali ke jalur."
                 :session.isTriangleTutorial()?"Niteni. "+session.triangleTitle()+". "+(session.isTriangleLineIntro()?"":session.getQuestion().story+" ")+session.triangleInstruction()+" "+session.triangleCalculation()
                 :session.getStage()==BalapKarungSession.NAMBAHI?session.getQuestion().story:session.getStage()==BalapKarungSession.NIROKKE?session.getQuestion().formula()+". "+session.getQuestion().calculation():"Balap Karung");
         game.invalidate();

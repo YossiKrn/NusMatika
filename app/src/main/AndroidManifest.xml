@@ -10,6 +10,8 @@
         <activity android:name=".DakonLearningActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".BalapKarungActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".EngklekMapActivity" android:screenOrientation="portrait" android:exported="false" />
+        <activity android:name=".LearningStageMenuActivity" android:screenOrientation="portrait" android:exported="false" />
+        <activity android:name=".EngklekNambahiActivity" android:screenOrientation="portrait" android:exported="false" />
         <activity android:name=".EngklekActivity" android:screenOrientation="portrait" android:exported="false" />
         <activity android:name=".GameChooserActivity" android:screenOrientation="portrait" android:exported="false" />
         <activity android:name=".WelcomeActivity" android:screenOrientation="portrait" android:exported="true">

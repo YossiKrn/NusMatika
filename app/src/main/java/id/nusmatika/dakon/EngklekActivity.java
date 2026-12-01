@@ -10,7 +10,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-/** Level 1: amati pada Niteni, lalu melompat dan memeriksa lipatan pada Nirokke. */
+/** Tahap Belajar: amati pada Niteni, lalu melompat dan memeriksa lipatan pada Nirokke. */
 public final class EngklekActivity extends Activity implements EngklekArenaView.Host {
     private GeometryStageMenu stageMenu;
     private EngklekStore store;
@@ -37,8 +37,8 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
     private void render() {
         if (arena != null) arena.stop();
         LinearLayout page = EngklekUi.column(this);
-        EngklekUi.add(page, EngklekUi.button(this, "‹ Level 1 Engklek", this::finish), 0);
-        EngklekUi.add(page, EngklekUi.text(this, "Engklek · Level 1 · "
+        EngklekUi.add(page, EngklekUi.button(this, "‹ Tahap Belajar Engklek", this::finish), 0);
+        EngklekUi.add(page, EngklekUi.text(this, "Engklek · Tahap Belajar · "
                 + EngklekCatalog.STAGES[session.level()], 14, true), 14);
         if (session.complete()) { renderCompletion(page); return; }
         EngklekCatalog.Task task = session.task();
@@ -173,13 +173,14 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
     private void renderCompletion(LinearLayout page) {
         EngklekUi.add(page, EngklekUi.text(this, "Tahap selesai!", 28, true), 28);
         EngklekUi.add(page, EngklekUi.text(this, "Kamu telah menyelesaikan "
-                + EngklekCatalog.STAGES[session.level()] + " pada Level 1.", 18, false), 12);
+                + EngklekCatalog.STAGES[session.level()] + " pada Tahap Belajar.", 18, false), 12);
         if (session.level() == 0) EngklekUi.add(page, EngklekUi.button(this, "Lanjut ke Nirokke", () -> {
             startActivity(new Intent(this, EngklekActivity.class).putExtra("level", 1));
             finish();
         }), 24);
-        else EngklekUi.add(page, EngklekUi.text(this, "Level 1 selesai. Level 2 sedang disiapkan.", 17, true), 16);
-        EngklekUi.add(page, EngklekUi.button(this, "Kembali ke Level 1", this::finish), 12);
+        else EngklekUi.add(page, EngklekUi.text(this, "Tahap Belajar selesai. Level 1 · Nambahi sudah terbuka.", 17, true), 16);
+        EngklekUi.add(page, EngklekUi.button(this, session.level() == 0 ? "Kembali ke tahap belajar" : "Ke peta level",
+                () -> { if (session.level() == 0) finish(); else LearningCourse.ENGKLEK.openMap(this); }), 12);
         EngklekUi.install(this, page);
     }
     private void save() { if (store != null && session != null) store.save(session); }

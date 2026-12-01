@@ -35,6 +35,7 @@ public abstract class LearningPathMapActivity extends Activity {
     protected abstract String levelSubtitle(int level);
     protected abstract String levelDescription(int level);
     protected abstract Class<? extends Activity> lessonActivity();
+    protected boolean preparationCourse() { return false; }
     protected boolean sackRaceCourse() { return false; }
     protected boolean hiddenShapeCourse() { return false; }
     protected boolean engklekCourse() { return false; }
@@ -44,6 +45,11 @@ public abstract class LearningPathMapActivity extends Activity {
     }
     protected float nodeStep() { return 114f; }
     private float contentHeight() { return MAP_TOP + 100f + nodeStep() * levelCount(); }
+    private String progressCaption(int node) {
+        if (preparationCourse()) return node == 0 ? "TAHAP PERSIAPAN"
+                : "LEVEL " + node + " DARI " + (levelCount() - 1);
+        return "LEVEL " + (node + 1) + " DARI " + levelCount();
+    }
     private boolean playableLevel(int level) { return level >= 0 && level < levelCount(); }
 
     private static final float DESIGN_WIDTH = 402f;
@@ -138,11 +144,12 @@ public abstract class LearningPathMapActivity extends Activity {
                             return;
                         }
                         // Keep the current node and earlier route visible on short screens.
-                        float activeBottom = (nodeY(learning.currentLevel()) + 58f)
+                        float activeBottom = (nodeY(learning.currentLevel()) + (preparationCourse() ? 96f : 58f))
                                 * map.scale;
                         if (activeBottom > scroll.getHeight()) {
-                            int offset = Math.round(nodeY(learning.currentLevel())
-                                    * map.scale - scroll.getHeight() * .73f);
+                            int offset = preparationCourse()
+                                    ? Math.round(activeBottom - scroll.getHeight() + 16f * map.scale)
+                                    : Math.round(nodeY(learning.currentLevel()) * map.scale - scroll.getHeight() * .73f);
                             scroll.scrollTo(0, Math.max(0, offset));
                         }
                     }
@@ -241,8 +248,7 @@ public abstract class LearningPathMapActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(22), dp(22), dp(22), dp(22));
         card.setBackground(rounded(PAPER, LINE, 20));
-        TextView status = label(playable ? "LEVEL " + (index + 1) + " DARI "
-                + levelCount() : available ? "TERKUNCI" : "BELUM TERSEDIA", 12,
+        TextView status = label(playable ? progressCaption(index) : available ? "TERKUNCI" : "BELUM TERSEDIA", 12,
                 playable ? GREEN_INK : MUTED, true);
         card.addView(status);
         TextView title = label(levelTitle(index),
@@ -265,10 +271,12 @@ public abstract class LearningPathMapActivity extends Activity {
             LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(-1, -2);
             descriptionParams.topMargin = dp(16);
             card.addView(description, descriptionParams);
-            Button continueButton = dialogButton(completed && !resumeReplay ? "Ulangi level"
-                    : learning.hasSession(index) ? "Lanjutkan" : "Mulai", true);
+            boolean preparation = preparationCourse() && index == 0;
+            String action = preparation ? "Buka tahap belajar" : completed && !resumeReplay
+                    ? "Ulangi level" : learning.hasSession(index) ? "Lanjutkan" : "Mulai";
+            Button continueButton = dialogButton(action, true);
             continueButton.setOnClickListener(view -> {
-                if (completed && !resumeReplay) learning.restartSession(index);
+                if (!preparation && completed && !resumeReplay) learning.restartSession(index);
                 launchLesson(index);
             });
             LinearLayout.LayoutParams continueParams = new LinearLayout.LayoutParams(-1, -2);
@@ -459,7 +467,7 @@ public abstract class LearningPathMapActivity extends Activity {
             int active = learning.currentLevel();
             art.round(canvas, 16, 98, 370, 98, 15, GREEN_EDGE);
             art.round(canvas, 16, 94, 370, 98, 15, DakonArtwork.GREEN);
-            art.text(canvas, "LEVEL " + (active + 1) + " DARI " + levelCount(),
+            art.text(canvas, progressCaption(active),
                     34, 121, 12, 900, 0xFFE2FFC7, false);
             art.text(canvas, levelTitle(active), 34, 150, 22, 900, Color.WHITE, false);
             art.text(canvas, levelSubtitle(active), 34, 174, 15, 800, Color.WHITE, false);
@@ -520,9 +528,11 @@ public abstract class LearningPathMapActivity extends Activity {
 
         private String nodeDescription(int index) {
             String status = !playableLevel(index) ? "Belum tersedia."
-                    : learning.isCompleted(index) ? "Selesai. Ulangi level."
-                    : learning.isUnlocked(index) ? "Buka level." : "Terkunci.";
-            return "Level " + (index + 1) + ". " + levelTitle(index)
+                    : learning.isCompleted(index) ? (preparationCourse() && index == 0
+                        ? "Selesai. Buka tahap belajar." : "Selesai. Ulangi level.")
+                    : learning.isUnlocked(index) ? (preparationCourse() && index == 0
+                        ? "Buka tahap belajar." : "Buka level.") : "Terkunci.";
+            return (preparationCourse() ? "" : "Level " + (index + 1) + ". ") + levelTitle(index)
                     + ". " + levelSubtitle(index) + ". " + status;
         }
 
@@ -530,7 +540,7 @@ public abstract class LearningPathMapActivity extends Activity {
             for (int index = 0; index < nodes.length; index++) {
                 nodes[index].setContentDescription(nodeDescription(index));
             }
-            surface.setContentDescription("Jalur " + courseTitle() + ". Level " + (learning.currentLevel() + 1)
+            surface.setContentDescription("Jalur " + courseTitle() + ". " + progressCaption(learning.currentLevel())
                     + ". " + levelTitle(learning.currentLevel()));
             surface.invalidate();
         }
@@ -566,8 +576,7 @@ public abstract class LearningPathMapActivity extends Activity {
         private final Path route = new Path();
         private final Path star = new Path();
         private final Path bubble = new Path();
-        private final RectF naraBounds = new RectF(243.5f, MAP_TOP + 193f,
-                343.5f, MAP_TOP + 305f);
+        private final RectF naraBounds = new RectF();
         private boolean running;
 
         MapSurface(Context context) {
@@ -575,8 +584,7 @@ public abstract class LearningPathMapActivity extends Activity {
             art = new DakonArtwork(context, font);
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
             int active = learning.currentLevel();
-            setContentDescription("Peta level " + courseTitle() + ". Level " + (active + 1) + " dari "
-                    + levelCount() + ". " + levelTitle(active)
+            setContentDescription("Peta level " + courseTitle() + ". " + progressCaption(active) + ". " + levelTitle(active)
                     + ".");
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             if (Build.VERSION.SDK_INT >= 28) setAccessibilityHeading(true);
@@ -616,16 +624,14 @@ public abstract class LearningPathMapActivity extends Activity {
             art.stroke(0xFFD4EAF4, 11f);
             canvas.drawPath(route, art.paint);
             for (int index = 0; index < levelCount(); index++) drawNode(canvas, index);
+            // A single companion has its own area beside the preparation node.
             if (sackRaceCourse()) {
-                SackRacerArtwork.draw(canvas, 2, 293.5f, 260f, .95f,
+                SackRacerArtwork.draw(canvas, 2, 313f, nodeY(0) + 20f, 1.2f,
                         elapsed % 1600L / 1600f, motionReduced);
-            } else if (nara != null) nara.draw(canvas, naraBounds, elapsed, motionReduced);
-            canvas.save();
-            canvas.translate(303f, nodeY(0) - 59f);
-            canvas.scale(-1f, 1f);
-            WelcomeCharacterArtwork.draw(canvas, 3, WelcomeCharacterArtwork.POINT,
-                    0, 0, .73f, 0f, elapsed / 1000f, motionReduced);
-            canvas.restore();
+            } else if (nara != null) {
+                naraBounds.set(258f, nodeY(0) - 100f, 376f, nodeY(0) + 32f);
+                nara.draw(canvas, naraBounds, elapsed, motionReduced);
+            }
             canvas.restore();
             if (running && isShown() && !motionReduced) postInvalidateOnAnimation();
         }
@@ -655,13 +661,20 @@ public abstract class LearningPathMapActivity extends Activity {
                 canvas.drawLine(-10, 0, -3, 7, art.paint);
                 canvas.drawLine(-3, 7, 12, -8, art.paint);
             } else if (unlocked) {
-                art.fill(Color.WHITE);
-                canvas.drawPath(star, art.paint);
+                if (preparationCourse() && index == 0) {
+                    art.stroke(Color.WHITE, 3f);
+                    canvas.drawRoundRect(-15, -10, 15, 11, 3, 3, art.paint);
+                    canvas.drawLine(0, -10, 0, 11, art.paint);
+                } else {
+                    art.fill(Color.WHITE);
+                    canvas.drawPath(star, art.paint);
+                }
             } else MapPadlockArtwork.draw(canvas, 0, 0, 32f, LOCK_INK, NODE_FACE);
             canvas.restore();
-            if ((hiddenShapeCourse() || engklekCourse()) && levelCount() == 2) {
-                art.text(canvas, "Level " + (index + 1), x, y + 58f, 15, 850, DakonArtwork.INK, true);
-                if (index == 1) art.text(canvas, "Segera hadir", x, y + 76f, 11, 700, MUTED, true);
+            if (preparationCourse()) {
+                art.text(canvas, levelTitle(index), x, y + 58f, index == 0 ? 14 : 15,
+                        850, DakonArtwork.INK, true);
+                art.text(canvas, levelSubtitle(index), x, y + 76f, 11, 700, MUTED, true);
             }
             if (map.nodes[index].isFocused()) {
                 art.stroke(DakonArtwork.BLUE, 3f);

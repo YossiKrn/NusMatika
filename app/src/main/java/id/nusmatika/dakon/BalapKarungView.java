@@ -116,7 +116,7 @@ public final class BalapKarungView extends View {
         if(stage==3){
             nara.draw(c,new RectF(74,190,286,450),elapsed,reduced);
             if(session.isLevelComplete()){
-                art.text(c,"Level "+(session.getLevel()+1)+" selesai",180,487,22,850,DakonArtwork.INK,true);
+                art.text(c,(session.getLevel()<2 ? (session.getLevel()==0 ? "Niteni" : "Nirokke") : "Level 1")+" selesai",180,487,22,850,DakonArtwork.INK,true);
                 art.text(c,stageName+" tuntas!",180,521,17,800,0xFF3C8A00,true);
                 art.text(c,session.getLevel()<2?"Tahap berikutnya terbuka di jalur.":"Semua tahap Balap Karung tuntas.",180,557,14,700,0xFF777777,true);
             }
