@@ -1,22 +1,19 @@
 package id.nusmatika.dakon;
 
 import android.app.Activity;
+import android.content.Intent;
 
-/** User-defined 3N sequence: marked search, unmarked search, numeric assembly task. */
+/** Peta dua level; tahap Niteni dan Nirokke berada di dalam Level 1. */
 public final class PetakUmpetMapActivity extends LearningPathMapActivity {
-    private static final String[] SUBTITLES={"Kenali bangun bertanda","Cari bangun yang bersembunyi","Hitung & susun bentuk L"};
-    private static final String[] DESCRIPTIONS={
-        "Ketuk bangun bertanda. Kenali kubus dan balok di halaman sekolah.",
-        "Cari enam bangun tanpa penanda. Simpan semuanya untuk disusun.",
-        "Gunakan semua bangun temuanmu. Isi jumlah balok dan kubus, lalu susun bentuk L."
-    };
-    @Override protected LearningPathStore createLearningStore(){return new PetakUmpetStore(this);}
-    @Override protected String courseTitle(){return "Petak Umpet";}
-    @Override protected int levelCount(){return PetakUmpetProgress.LEVEL_COUNT;}
-    @Override protected String levelTitle(int level){return PetakUmpetCatalog.levelTitle(level);}
-    @Override protected String levelSubtitle(int level){return SUBTITLES[level];}
-    @Override protected String levelDescription(int level){return DESCRIPTIONS[level];}
-    @Override protected Class<? extends Activity> lessonActivity(){return PetakUmpetActivity.class;}
-    @Override protected boolean hiddenShapeCourse(){return true;}
-    @Override protected float nodeStep(){return 150f;}
+    @Override protected LearningPathStore createLearningStore() { return new GeometryLevelStore(new PetakUmpetStore(this)); }
+    @Override protected String courseTitle() { return "Petak Umpet"; }
+    @Override protected int levelCount() { return 2; }
+    @Override protected String levelTitle(int level) { return "Level " + (level + 1); }
+    @Override protected String levelSubtitle(int level) { return level == 0 ? "Niteni dan Nirokke" : "Segera hadir"; }
+    @Override protected String levelDescription(int level) { return level == 0 ? "Kenali bangun yang mengintip, lalu cari lagi di tempat persembunyian berbeda." : "Level ini sedang disiapkan."; }
+    @Override protected String lockedLevelMessage(int level) { return "Level 2 sedang disiapkan dan belum bisa dimainkan."; }
+    @Override protected Class<? extends Activity> lessonActivity() { return PetakUmpetActivity.class; }
+    @Override protected Intent lessonIntent(int level) { return super.lessonIntent(level).putExtra("showStages", true); }
+    @Override protected boolean hiddenShapeCourse() { return true; }
+    @Override protected float nodeStep() { return 160f; }
 }

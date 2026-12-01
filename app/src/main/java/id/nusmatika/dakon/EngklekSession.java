@@ -25,6 +25,10 @@ public final class EngklekSession {
     public long selected() { return selected; }
     public int choice() { return choice; }
     public int reason() { return reason; }
+    public boolean isDecomposition() { return task().kind == EngklekCatalog.BUILD && task().initial == 0; }
+    public boolean referenceOpened() { return !isDecomposition() || unfolded; }
+    public boolean canSelect() { return task().editable() && referenceOpened(); }
+    public void openReference() { if (isDecomposition()) { folded = true; unfolded = true; } }
     public int discoveredCount() { return discoveries.size() + 1; }
     public EngklekCatalog.Task task() {
         return EngklekCatalog.task(level, Math.min(taskIndex, EngklekCatalog.count(level) - 1));
@@ -32,6 +36,7 @@ public final class EngklekSession {
 
     public String toggle(int cell) {
         if (complete() || !task().editable()) return "Pola ini untuk diamati.";
+        if (!canSelect()) return "Buka rusuk dan bentangkan contoh bangun terlebih dahulu.";
         if (cell < 0 || cell >= EngklekNet.COLUMNS * EngklekNet.ROWS) return "";
         if (EngklekNet.contains(task().initial, cell)) return "Bidang biru sudah ditetapkan.";
         if (!EngklekNet.contains(selected, cell) && Long.bitCount(selected) == 6) {
@@ -141,6 +146,8 @@ public final class EngklekSession {
             }
             session.folded = "1".equals(fields[5]);
             session.unfolded = session.folded && "1".equals(fields[6]);
+            // Old saved selections already prove that the learner had begun this task.
+            if (session.isDecomposition() && session.selected != 0) session.openReference();
             session.choose(Integer.parseInt(fields[7]));
             session.giveReason(Integer.parseInt(fields[8]));
             for (String encoded : fields[9].split(",")) {

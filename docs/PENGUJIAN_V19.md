@@ -36,3 +36,7 @@ Emulator AOSP Android9/API28 terisolasi digunakan. Paket yang diuji adalah APK y
 Penandatanganan ulang salinan V17 dilakukan khusus untuk menguji jalur pembaruan dengan kunci cocok. Ini tidak menyediakan kunci V17 asli dan tidak memungkinkan APK V19 memperbarui V17 kiriman yang sudah terpasang dengan kunci berbeda. Keterbatasan ini dijelaskan pada UPDATE_APLIKASI.md.
 
 Logika dan UI Petak Umpet/Engklek juga telah diuji pada pekerjaan sebelumnya: drag, tempel dan lepas bangun; lipat-bentangkan contoh valid/gagal; pilihan kotak; penilaian alasan; pemulihan proses; serta latihan ulang tanpa menghilangkan tahap terbuka. Uji ini bukan pengujian HP fisik atau seluruh versi Android.
+
+## Perbaikan runner terminal, 27 November 2026
+
+Argumen task pada nusmatika.ps1 kini diberikan secara literal. Ini menghindari hasil if bernilai tunggal menjadi scalar string ketika diteruskan ke native command. Mode Apk/Run dan Check diuji melalui pencatatan argumen native pada PowerShell 7.4.6, dan parser script lulus. Wrapper tetap dipatok pada Gradle 8.11.1 beserta checksum distribusinya. Tidak ada perubahan pada kode aplikasi atau identitas/signing.

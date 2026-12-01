@@ -39,9 +39,9 @@ final class PetakUmpetSceneView extends FrameLayout {
             if(session.getLevel()<2)targets[i].setContentDescription(
                     (session.showsMarkers()?PetakUmpetCatalog.piece(i).label():"Benda")+" "+PetakUmpetCatalog.location(session.getLevel(),i));
         }
-        surface.setContentDescription(session.isComplete()?"Nara merayakan level selesai."
+        surface.setContentDescription(session.isComplete()?"Nara merayakan tahap selesai."
                 :session.getLevel()==2?"Susunan berbentuk L. Hitung setiap bangun dari garis sambungannya."
-                :"Halaman sekolah. Cari bangun berbentuk kubus dan balok.");
+                :"Halaman sekolah. Cari bagian kubus dan balok yang mengintip dari balik semak, pot, rumput, dan pagar kecil.");
         requestLayout();surface.invalidate();
     }
     void startAssembly(){animationMillis=host.reducedMotion()?ASSEMBLY_DURATION:0;readyReported=false;tick=SystemClock.uptimeMillis();surface.invalidate();}
@@ -55,7 +55,7 @@ final class PetakUmpetSceneView extends FrameLayout {
         int minTouch=Math.round(48*getResources().getDisplayMetrics().density);
         for(int i=0;i<targets.length;i++){
             if(session.getLevel()==2)continue;
-            PetakUmpetCatalog.Bounds b=PetakUmpetCatalog.sceneBounds(session.getLevel(),i);
+            PetakUmpetCatalog.Bounds b=PetakUmpetHiding.visible(session.getLevel(),i);
             int tw=Math.max(minTouch,Math.round((b.right-b.left+8)*scale));
             int th=Math.max(minTouch,Math.round((b.bottom-b.top+(session.showsMarkers()?34:8))*scale));
             targets[i].measure(MeasureSpec.makeMeasureSpec(tw,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(th,MeasureSpec.EXACTLY));
@@ -64,9 +64,9 @@ final class PetakUmpetSceneView extends FrameLayout {
     @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
         surface.layout(0,0,r-l,b-t);if(session.getLevel()==2)return;float scale=(r-l)/360f;
         for(int i=0;i<targets.length;i++){
-            PetakUmpetCatalog.Bounds box=PetakUmpetCatalog.sceneBounds(session.getLevel(),i);
+            PetakUmpetCatalog.Bounds box=PetakUmpetHiding.visible(session.getLevel(),i);
             int tw=targets[i].getMeasuredWidth(),th=targets[i].getMeasuredHeight();
-            float centerY=box.centerY()-(session.showsMarkers()?11:0);
+            float centerY=box.centerY()-(session.showsMarkers()?8:0);
             int x=Math.max(0,Math.min(r-l-tw,Math.round(box.centerX()*scale-tw*.5f)));
             int y=Math.max(0,Math.min(b-t-th,Math.round(centerY*scale-th*.5f)));
             targets[i].layout(x,y,x+tw,y+th);

@@ -21,6 +21,7 @@ import android.widget.TextView;
 /** Mengatur halaman, alur belajar, pemeriksaan, dan tombol Petak Umpet. */
 public final class PetakUmpetActivity extends Activity implements PetakUmpetSceneView.Host,
         PetakUmpetAssemblyView.Host {
+    private GeometryStageMenu stageMenu;
     private static final String MANUAL = "susun-v1";
     private PetakUmpetStore store;
     private PetakUmpetSession session;
@@ -40,9 +41,14 @@ public final class PetakUmpetActivity extends Activity implements PetakUmpetScen
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (getIntent().getBooleanExtra("showStages", false)) {
+            stageMenu = new GeometryStageMenu(this, false);
+            stageMenu.render();
+            return;
+        }
         store = new PetakUmpetStore(this);
         int level = getIntent().getIntExtra("level", -1);
-        if (!store.isUnlocked(level)) { openMap(); return; }
+        if (level < 0 || level > 1 || !store.isUnlocked(level)) { openMap(); return; }
         session = store.loadSession(level);
         if (level == 2) prepareAssembly();
         try {
@@ -63,7 +69,7 @@ public final class PetakUmpetActivity extends Activity implements PetakUmpetScen
         header.setGravity(Gravity.CENTER_VERTICAL);
         Button exit = button("×", () -> exit());
         exit.setTextSize(26);
-        exit.setContentDescription("Kembali ke jalur Petak Umpet");
+        exit.setContentDescription("Kembali ke Level 1 Petak Umpet");
         exit.setBackgroundColor(Color.TRANSPARENT);
         header.addView(exit, new LinearLayout.LayoutParams(dp(48), dp(48)));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -72,7 +78,7 @@ public final class PetakUmpetActivity extends Activity implements PetakUmpetScen
         progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFE5E5E5));
         header.addView(progress, new LinearLayout.LayoutParams(0, dp(12), 1));
         column.addView(header);
-        add(column, label(PetakUmpetCatalog.levelTitle(level) + " · Petak Umpet",
+        add(column, label("Petak Umpet · Level 1 · " + PetakUmpetCatalog.levelTitle(level),
                 13, 0xFF777777, true), 4, 8);
         title = label("", 25, DakonArtwork.INK, true);
         instruction = label("", 16, DakonArtwork.INK, false);
@@ -211,13 +217,13 @@ public final class PetakUmpetActivity extends Activity implements PetakUmpetScen
 
     private void refresh() {
         boolean complete = session.isComplete(), manual = session.getLevel() == 2;
-        title.setText(complete ? "Level selesai!" : manual ? "Susun bentuk L"
+        title.setText(complete ? "Tahap selesai!" : manual ? "Susun bentuk L"
                 : session.showsMarkers() ? "Kenali bangun bertanda" : "Cari bangun tersembunyi");
-        instruction.setText(complete ? "Kerja bagus! Kamu bisa kembali ke jalur."
+        instruction.setText(complete ? "Kerja bagus! Kembali ke Level 1 untuk melanjutkan atau mengulang tahap."
                 : manual ? "Tarik semua bangun temuanmu ke papan kosong. Susun seperti contoh. "
                         + "Ketuk balok lalu tekan Putar untuk mengubah arahnya."
-                : session.showsMarkers() ? "Ketuk bangun yang diberi penanda. Kenali bentuknya."
-                        : "Cari semua kubus dan balok di halaman sekolah.");
+                : session.showsMarkers() ? "Perhatikan bagian bangun yang mengintip dari balik semak dan benda di halaman. Ketuk penandanya untuk mengenali bentuknya."
+                        : "Cari kubus dan balok yang hanya terlihat sebagian. Tempat persembunyiannya berbeda dari Niteni.");
         scene.setVisibility(complete || !manual ? View.VISIBLE : View.GONE);
         scene.refresh();
         if (manual) {
@@ -239,7 +245,7 @@ public final class PetakUmpetActivity extends Activity implements PetakUmpetScen
         feedback.setVisibility(complete || message.isEmpty() ? View.GONE : View.VISIBLE);
         feedback.setTextColor(manual && checked ? 0xFF448D00 : DakonArtwork.INK);
         progress.setProgress(complete ? 6 : manual ? model.placedCount() : session.foundCount());
-        primary.setText(complete ? "Kembali ke jalur" : manual ? checked ? "Selesai" : "Periksa susunan" : "Selesai");
+        primary.setText(complete ? "Kembali ke Level 1" : manual ? checked ? "Selesai" : "Periksa susunan" : "Selesai");
         boolean enabled = complete || manual || session.primaryEnabled();
         primary.setEnabled(enabled);
         primary.setTextColor(enabled ? DakonArtwork.INK : 0xFFAFAFAF);
@@ -299,7 +305,7 @@ public final class PetakUmpetActivity extends Activity implements PetakUmpetScen
                     Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0;
         } catch (RuntimeException ignored) { return false; }
     }
-    @Override protected void onResume() { super.onResume(); if (scene != null) scene.setRunning(true); }
+    @Override protected void onResume() { super.onResume(); if (stageMenu != null) stageMenu.render(); if (scene != null) scene.setRunning(true); }
     @Override protected void onPause() {
         if (board != null) board.cancelGesture();
         save(); if (scene != null) scene.setRunning(false); super.onPause();

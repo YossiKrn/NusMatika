@@ -36,6 +36,11 @@ public final class EngklekTest {
                     session=EngklekSession.restore(stage,session.encode());
                     session.observed(false);
                 } else if (item.editable()) {
+                    if(session.isDecomposition()) {
+                        verify(!session.canSelect(),"Decomposition starts with closed solid");
+                        session.openReference();
+                        verify(session.canSelect(),"Open edges before selecting net");
+                    }
                     long answer=item.kind==EngklekCatalog.OTHER_NET?EngklekCatalog.SECOND_CUBE:item.reference;
                     for(int cell=0;cell<30;cell++) if(EngklekNet.contains(answer & ~item.initial,cell))session.toggle(cell);
                     if(item.initial!=0){

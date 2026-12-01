@@ -47,7 +47,7 @@ public final class EngklekCatalog {
     private static final Task[][] TASKS = {
         {
             observe(false, "Enam persegi menjadi kubus", CUBE,
-                    "Amati kotak berwarna pada papan engklek. Tekan Lipat lalu Bentangkan."
+                    "Amati kotak berwarna pada papan engklek. Tekan Lipat pola lalu Bentangkan."
                     + " Enam persegi sama besar menjadi enam sisi kubus."),
             observe(true, "Tiga pasang sisi menjadi balok", BOX,
                     "Perhatikan ukuran pada tiap bidang. Lipat lalu bentangkan: balok 3 × 2 × 1"
@@ -57,26 +57,26 @@ public final class EngklekCatalog {
                     + " pola ini tidak dapat menutup menjadi kubus.")
         },
         {
-            build(false, "Level 1 · Lengkapi satu sisi kubus", without(CUBE, 1, 3), CUBE,
+            build(false, "Lengkapi satu sisi kubus", without(CUBE, 1, 3), CUBE,
                     "Lima kotak biru sudah tersedia. Ketuk satu kotak untuk melompat dan"
                     + " melengkapi jaring-jaring kubus.", "Cari sisi yang belum menutup kubus."),
-            build(true, "Level 1 · Lengkapi satu sisi balok", without(BOX, 1, 3), BOX,
+            build(true, "Lengkapi satu sisi balok", without(BOX, 1, 3), BOX,
                     "Lima bidang biru sudah tersedia. Pilih satu bidang lagi agar balok"
                     + " 3 × 2 × 1 dapat tertutup.", "Perhatikan pasangan sisi 3 × 2 yang belum lengkap."),
-            build(false, "Level 2 · Lengkapi dua sisi kubus",
+            build(false, "Lengkapi dua sisi kubus",
                     without(without(CUBE, 1, 1), 1, 3), CUBE,
                     "Empat kotak sudah ada. Pilih dua kotak tambahan. Ketuk lagi kotak"
                     + " pilihanmu untuk membatalkannya.", "Susun enam persegi yang tersambung melalui rusuk."),
-            build(true, "Level 2 · Lengkapi tiga sisi balok",
+            build(true, "Lengkapi tiga sisi balok",
                     EngklekNet.cells(0, 2, 1, 2, 2, 2), BOX,
                     "Tiga bidang sudah ada. Lengkapi tiga bidang lain sesuai ukuran rusuknya.",
                     "Lengkapi dua sisi 3 × 2 dan satu sisi 3 × 1."),
-            build(false, "Level 3 · Uraikan kubus", 0, CUBE,
-                    "Kubus pada pratinjau dibuka rusuknya. Pilih enam kotak pada papan kosong"
+            build(false, "Uraikan kubus menjadi jaring-jaring", 0, CUBE,
+                    "Buka rusuk kubus, amati keenam sisinya, lalu tekan Mulai melompat. Pilih enam kotak pada papan kosong"
                     + " untuk membuat jaring-jaringnya, lalu periksa dengan melipat.",
                     "Buat empat persegi berjajar, lalu tambahkan satu di atas dan satu di bawah."),
-            build(true, "Level 3 · Uraikan balok", 0, BOX,
-                    "Amati balok 3 × 2 × 1 yang dibuka. Pilih enam bidang pada papan kosong"
+            build(true, "Uraikan balok menjadi jaring-jaring", 0, BOX,
+                    "Buka rusuk balok 3 × 2 × 1, lalu tekan Mulai melompat. Pilih enam bidang pada papan kosong"
                     + " dengan tiga pasang ukuran yang sesuai.",
                     "Gunakan baris C kolom 1–4, lalu baris B dan D kolom 2.")
         },

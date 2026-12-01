@@ -22,8 +22,12 @@ if ($Action -eq 'Setup') { exit 0 }
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    $tasks = if ($Action -eq 'Check') { @('testLogic','assembleDebug','lintDebug') } else { @('assembleDebug') }
-    & "$PSScriptRoot/gradlew.bat" --console=plain @tasks
+    # Use literal task arguments: a single-value if result becomes a scalar string.
+    if ($Action -eq 'Check') {
+        & "$PSScriptRoot/gradlew.bat" --console=plain testLogic assembleDebug lintDebug
+    } else {
+        & "$PSScriptRoot/gradlew.bat" --console=plain assembleDebug
+    }
     if ($LASTEXITCODE -ne 0) { throw 'Build gagal. Periksa error Gradle di atas.' }
     $apk = Join-Path $PSScriptRoot 'app/build/outputs/apk/debug/app-debug.apk'
     Write-Host "APK: $apk"

@@ -20,7 +20,7 @@ public final class PetakUmpetCatalog {
 
     public static final class Bounds {
         public final float left, top, right, bottom;
-        private Bounds(float left, float top, float right, float bottom) {
+        Bounds(float left, float top, float right, float bottom) {
             this.left=left; this.top=top; this.right=right; this.bottom=bottom;
         }
         public boolean contains(float x,float y) {
@@ -42,12 +42,14 @@ public final class PetakUmpetCatalog {
     };
     // Front-face top-left positions; lessons use different hiding places.
     private static final float[][][] POSITIONS = {
-        {{41,112},{273,87},{149,167},{40,230},{279,227},{163,272}},
-        {{32,223},{157,89},{278,156},{157,267},{277,251},{64,130}}
+        {{41,177},{276,147},{141,195},{41,254},{279,246},{166,273}},
+        {{249,198},{106,261},{74,132},{190,150},{26,218},{191,235}}
     };
     private static final String[][] LOCATIONS = {
-        {"dekat pohon", "dekat jendela", "di depan bangku", "di dekat pot", "dekat pagar", "di rumput"},
-        {"dekat pot", "dekat dinding", "dekat bangku", "di rumput", "dekat pagar", "dekat pohon"}
+        {"di balik semak dekat pohon", "di balik pot dekat sekolah", "di balik pagar kecil dekat bangku",
+            "di balik rumput kiri", "di balik semak kanan", "di balik rumput depan"},
+        {"di balik pagar kecil kanan", "di balik pot di depan", "di balik semak dekat batang pohon",
+            "di balik semak dekat pintu", "di balik rumput dekat pot kiri", "di balik semak tengah"}
     };
 
     private PetakUmpetCatalog() { }

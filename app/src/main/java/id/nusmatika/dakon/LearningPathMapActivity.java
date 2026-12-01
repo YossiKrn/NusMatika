@@ -37,6 +37,11 @@ public abstract class LearningPathMapActivity extends Activity {
     protected abstract Class<? extends Activity> lessonActivity();
     protected boolean sackRaceCourse() { return false; }
     protected boolean hiddenShapeCourse() { return false; }
+    protected boolean engklekCourse() { return false; }
+    protected String lockedLevelMessage(int level) { return "Selesaikan level sebelumnya lebih dulu."; }
+    protected Intent lessonIntent(int level) {
+        return new Intent(this, lessonActivity()).putExtra("level", level);
+    }
     protected float nodeStep() { return 114f; }
     private float contentHeight() { return MAP_TOP + 100f + nodeStep() * levelCount(); }
     private boolean playableLevel(int level) { return level >= 0 && level < levelCount(); }
@@ -212,7 +217,7 @@ public abstract class LearningPathMapActivity extends Activity {
         if (launching || isFinishing() || !learning.isUnlocked(level)) return;
         launching = true;
         if (detailDialog != null) detailDialog.dismiss();
-        startActivity(new Intent(this, lessonActivity()).putExtra("level", level));
+        startActivity(lessonIntent(level));
     }
 
     private void showMaterial(int index) {
@@ -270,7 +275,7 @@ public abstract class LearningPathMapActivity extends Activity {
             continueParams.topMargin = dp(22);
             card.addView(continueButton, continueParams);
         } else {
-            TextView message = label(available ? "Selesaikan level sebelumnya lebih dulu."
+            TextView message = label(available ? lockedLevelMessage(index)
                     : "Level ini akan ditambahkan nanti.", 16, DakonArtwork.INK, false);
             LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(-1, -2);
             messageParams.topMargin = dp(22);
@@ -461,6 +466,10 @@ public abstract class LearningPathMapActivity extends Activity {
         }
 
         private void drawMiniBoard(Canvas canvas) {
+            if (engklekCourse()) {
+                EngklekUi.drawNetIcon(canvas, 350, 48);
+                return;
+            }
             if (hiddenShapeCourse()) {
                 hiddenShapes.icon(canvas, 357f, 61f, .48f);
                 return;
@@ -650,6 +659,10 @@ public abstract class LearningPathMapActivity extends Activity {
                 canvas.drawPath(star, art.paint);
             } else MapPadlockArtwork.draw(canvas, 0, 0, 32f, LOCK_INK, NODE_FACE);
             canvas.restore();
+            if ((hiddenShapeCourse() || engklekCourse()) && levelCount() == 2) {
+                art.text(canvas, "Level " + (index + 1), x, y + 58f, 15, 850, DakonArtwork.INK, true);
+                if (index == 1) art.text(canvas, "Segera hadir", x, y + 76f, 11, 700, MUTED, true);
+            }
             if (map.nodes[index].isFocused()) {
                 art.stroke(DakonArtwork.BLUE, 3f);
                 canvas.drawOval(x - 43, y - 37, x + 43, y + 45, art.paint);

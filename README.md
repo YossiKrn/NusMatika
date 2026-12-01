@@ -1,15 +1,97 @@
 # NusMatika
 
-Aplikasi Android native Java untuk pembelajaran matematika SD melalui permainan tradisional dan pendekatan Niteni, Nirokke, Nambahi. Paket lengkap V19 / 0.14.0 berisi seluruh progres sebelumnya, dengan empat permainan yang terhubung pada menu utama.
+Aplikasi Android native Java untuk pembelajaran matematika SD melalui permainan tradisional dan pendekatan Niteni, Nirokke, Nambahi. Paket lengkap V20 / 0.15.0 berisi seluruh progres sebelumnya, dengan empat permainan yang terhubung pada menu utama.
 
 | Permainan | Isi yang tersedia |
 | --- | --- |
 | Dakon | Kelipatan, faktor, KPK dan FPB; kegiatan 3N dan penyimpanan progres |
 | Balap Karung | Jarak, kecepatan rata-rata dan waktu; balapan serta latihan JKW |
-| Petak Umpet | Pencarian kubus/balok dan penyusunan bangun di papan terpisah; drag, putar, tempel antarsisi, dan lepaskan kembali |
-| Engklek | Jaring-jaring kubus/balok, lipat-bentangkan, melengkapi/menguraikan, pola alternatif, penilaian alasan, dan soal kotak kado |
+| Petak Umpet | Level 1: Niteni dan Nirokke; cari kubus/balok yang tampak sebagian dari balik semak, rumput, pot, dan pagar. Level 2: segera hadir. |
+| Engklek | Level 1: Niteni dan Nirokke; amati lipatan, lengkapi bidang, lalu uraikan kubus/balok dengan melompat pada papan. Level 2: segera hadir. |
 
-Engklek memiliki 14 kegiatan dalam tiga tahap. Pemeriksaan geometrinya mengenali 11 pola jaring-jaring kubus dan memeriksa ukuran bidang untuk balok 3 × 2 × 1. Cakupan ini belum mencakup seluruh permainan dan seluruh variasi materi dalam dokumen pemetaan CP.
+Engklek Level 1 memiliki **9 kegiatan aktif**: 3 pengamatan Niteni dan 6 latihan Nirokke. Pemeriksaan geometrinya memeriksa apakah enam bidang dapat menutup tanpa bertumpuk, termasuk ukuran pasangan bidang balok 3 × 2 × 1. Kode Nambahi dari versi sebelumnya tetap disimpan untuk pengembangan, tetapi tahap itu belum ditampilkan pada kedua permainan ini.
+
+## Unduh aplikasi
+
+| Berkas | Tautan | Ketersediaan |
+| --- | --- | --- |
+| APK Android untuk dipasang di HP | [Halaman unduhan APK / GitHub Releases](https://github.com/YossiKrn/NusMatika/releases) | Pilih aset berakhiran `.apk` jika rilis sudah tersedia. Jika belum ada aset APK, bangun dari source atau tunggu pemilik menerbitkan rilis. |
+| Source code proyek lengkap | [Unduh source code ZIP](https://github.com/YossiKrn/NusMatika/archive/refs/heads/main.zip) | Berisi source code yang sudah dipush ke branch main. |
+
+Untuk menggunakan aplikasi di HP, unduh berkas berekstensi **.apk** dari Releases setelah tersedia. Source ZIP adalah proyek untuk pengembangan dan perlu dibangun terlebih dahulu agar menghasilkan APK.
+
+## Cara memasang di HP
+
+1. Gunakan HP Android **8.0 atau lebih baru**.
+2. Unduh APK dari halaman Releases menggunakan HP, atau kirim APK yang sudah dibangun dari laptop ke HP.
+3. Buka berkas APK. Jika Android meminta izin pemasangan dari aplikasi yang membuka file tersebut, berikan izin lalu lanjutkan pemasangan.
+4. Setelah pemasangan selesai, buka **NusMatika** dari daftar aplikasi.
+
+Setelah APK terpasang, permainan dapat digunakan tanpa koneksi internet. Android Studio, JDK, Gradle, dan USB debugging hanya diperlukan untuk pengembangan/pemasangan melalui laptop; pengguna yang memasang berkas APK langsung tidak perlu menyiapkannya.
+
+### Memperbarui versi aplikasi
+
+Gunakan APK versi lebih baru dengan ID aplikasi dan kunci penandatanganan yang sama. Android akan menawarkan pembaruan pada aplikasi yang sudah terpasang, dan progres tetap tersimpan. Keadaan khusus APK V17 kiriman lama dijelaskan pada [panduan pembaruan](docs/UPDATE_APLIKASI.md): keystore aslinya belum tersedia sehingga APK dengan kunci berbeda akan ditolak sebagai update. Mengganti nama berkas APK tidak mengatasi perbedaan kunci.
+
+## Panduan penggunaan aplikasi
+
+### Mulai belajar
+
+1. Buka NusMatika dan ikuti layar pembuka hingga menu **Pilih permainan**.
+2. Pilih **Dakon**, **Balap Karung**, **Petak Umpet**, atau **Engklek**. Gulir menu bila kartu permainan belum terlihat.
+3. Pada Petak Umpet dan Engklek, buka **Level 1**, lalu pilih **Niteni**. Setelah Niteni selesai, Nirokke terbuka. **Level 2** terlihat di peta sebagai **Segera hadir**.
+4. Pada Dakon dan Balap Karung, ikuti jalur kegiatan yang sudah tersedia.
+5. Baca instruksi di layar, lakukan aktivitasnya, lalu gunakan tombol pemeriksaan atau lanjut yang tersedia.
+
+Kegiatan mengikuti pendekatan **3N**:
+
+| Tahap | Kegiatan belajar |
+| --- | --- |
+| **Niteni** | Mengamati contoh, mengenali unsur permainan dan memahami konsep matematika yang digunakan. |
+| **Nirokke** | Mencoba mengikuti contoh melalui latihan terbimbing. |
+| **Nambahi** | Mengembangkan penyelesaian, mencoba tantangan lain dan memeriksa jawaban sendiri. |
+
+### Dakon
+
+Gunakan papan dan biji sesuai instruksi untuk mempelajari kelipatan, faktor, KPK, dan FPB. Amati contoh terlebih dahulu, lalu kerjakan latihan pada tahap yang terbuka. Perhatikan lubang yang menjadi persekutuan sebelum menentukan KPK atau FPB. Periksa jawaban untuk memperoleh umpan balik dan lanjutkan setelah kegiatan selesai.
+
+### Balap Karung
+
+Amati balapan dan hubungan antara **jarak, waktu, dan kecepatan rata-rata**. Pada latihan, satu besaran disembunyikan dan perlu dihitung dari informasi yang tersedia. Masukkan jawaban sesuai satuan pada soal, kemudian periksa. Gunakan hubungan `jarak = kecepatan × waktu`, `kecepatan = jarak ÷ waktu`, atau `waktu = jarak ÷ kecepatan` sesuai yang ditanyakan.
+
+### Peta Petak Umpet dan Engklek
+
+| Level pada peta | Isi dan status |
+| --- | --- |
+| **Level 1** | Niteni kemudian Nirokke; keduanya dapat diselesaikan dan diulangi. |
+| **Level 2** | **Segera hadir**; belum dapat dimainkan, termasuk setelah Level 1 selesai. |
+
+Nomor level dan nama tahap belajar adalah dua hal berbeda. Niteni dan Nirokke berada di dalam Level 1. Nambahi belum diaktifkan untuk kedua permainan ini.
+
+### Petak Umpet
+
+1. Pada **Niteni**, amati kubus dan balok yang mengintip dari balik semak, rumput, pot atau pagar. Sebagian bangunnya tetap terlihat. Penanda membantu menemukan bagian yang bisa disentuh.
+2. Ketuk bagian bangun yang terlihat untuk mengumpulkannya. Kenali nama dan cirinya dari keterangan yang muncul.
+3. Kumpulkan keenam bangun, lalu tekan **Selesai**. Kembali ke Level 1 untuk membuka **Nirokke**.
+4. Pada **Nirokke**, cari kembali keenam bangun tanpa penanda. Posisi setiap bangun dan objek penutupnya berbeda dari Niteni.
+5. Selesaikan Nirokke untuk menuntaskan Level 1. Papan susun Nambahi dari versi sebelumnya belum dibuka pada struktur level sementara ini.
+
+### Engklek
+
+**Niteni — mengamati:** amati papan berwarna, tekan **Lipat pola**, lalu **Bentangkan** setelah animasinya selesai. Bidang-bidang pada arena yang sama berputar pada rusuknya. Lakukan pada contoh kubus, balok dengan tiga pasang ukuran sisi, dan pola gagal yang sisinya bertumpuk. Setelah pengamatan selesai, tekan **Kegiatan berikutnya** atau **Selesaikan tahap**.
+
+**Nirokke — mencoba:** tokoh melompat ke kotak yang diketuk. Bidang biru adalah bagian yang sudah disediakan; ketuk lagi bidang tambahan untuk membatalkan pilihan. **Pilih kotak dengan daftar** juga dapat dipakai untuk memilih berdasarkan baris dan kolom.
+
+1. Lengkapi **satu bidang** dari lima bidang yang tersedia, masing-masing untuk kubus dan balok.
+2. Lengkapi **dua bidang kubus** dari empat bidang yang tersedia, lalu **tiga bidang balok** dari tiga bidang yang tersedia.
+3. Pada kegiatan **menguraikan**, amati bangun ruang tertutup. Tekan **Buka rusuk**, amati keenam bidangnya terbentang, lalu tekan **Mulai melompat**. Pilih enam bidang pada papan kosong untuk membentuk jaring-jaringnya.
+4. Tekan **Periksa lipatan**. Aplikasi melipat susunan untuk memeriksa dan memberi umpan balik. Setelah benar, lanjutkan ke kegiatan berikutnya. Gunakan **Petunjuk** atau **Ulangi pilihan** jika diperlukan.
+
+Pada papan balok, angka menunjukkan ukuran bidang dalam satuan. Enam bidang harus tersambung, memiliki pasangan ukuran yang cocok, dan dapat menutup tanpa bertumpuk. Tahap Nirokke selesai setelah keenam latihan tuntas.
+
+### Progres dan melanjutkan permainan
+
+Progres disimpan otomatis pada perangkat yang digunakan. Buka kembali permainan untuk melanjutkan kegiatan yang tersimpan. Tahap yang telah terbuka tetap terbuka ketika latihan sebelumnya diulangi. Progres lokal dapat hilang jika data aplikasi dihapus atau aplikasi dicopot; pembaruan dengan kunci yang cocok mempertahankan data aplikasi.
 
 ## Mulai dari terminal VS Code Windows
 
@@ -19,7 +101,7 @@ Buka folder yang langsung berisi `gradlew.bat`, `app`, `scripts`, dan `nusmatika
 # Menyiapkan JDK17, lokasi SDK, konfigurasi workspace dan kunci lokal; lalu membuat APK.
 powershell -NoProfile -ExecutionPolicy Bypass -File .\nusmatika.ps1 -Action Apk
 
-# Pemeriksaan lengkap: 12 program uji JVM, APK, dan Android Lint.
+# Pemeriksaan lengkap: 13 program uji JVM, APK, dan Android Lint.
 powershell -NoProfile -ExecutionPolicy Bypass -File .\nusmatika.ps1 -Action Check
 
 # Dengan satu emulator/HP siap, periksa kompatibilitas, pasang, lalu buka aplikasi.
@@ -36,9 +118,11 @@ Pengaturan JDK berlaku untuk proses script dan workspace NusMatika. Konfigurasi 
 
 APK berada di `app\build\outputs\apk\debug\app-debug.apk`. Emulator tidak diperlukan untuk membuat APK.
 
-## Repository GitHub yang sudah berisi README
+## Publikasi source code ke GitHub
 
-Jalankan dari folder proyek yang baru diekstrak:
+Jika repository lokal sudah berisi kode V19, salin isi `nusmatika-android` V20 ke folder proyek tersebut. Pertahankan `.git`, `local.properties`, `signing.properties`, dan kunci pribadi lokal; paket sumber ini tidak membawa file tersebut. Periksa perubahan pada Source Control VS Code. Jangan gunakan `git init` lagi pada repository lama.
+
+Jalankan dari folder proyek yang baru diekstrak atau folder repository yang sudah diperbarui:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\nusmatika.ps1 -Action Publish
@@ -52,7 +136,7 @@ Cache, build output, APK, konfigurasi SDK dan kunci privat dikecualikan dari Git
 
 ## Pembaruan aplikasi dan batasan APK V17
 
-ID tetap **id.nusmatika.dakon**, sama seperti V17. Nomor versi sekarang **19 / 0.14.0** dan tidak memakai suffix ID untuk debug/release. Kunci penandatanganan yang sama dipakai kembali pada build berikutnya.
+ID tetap **id.nusmatika.dakon**, sama seperti V17. Nomor versi sekarang **20 / 0.15.0** dan tidak memakai suffix ID untuk debug/release. Kunci penandatanganan yang sama dipakai kembali pada build berikutnya.
 
 **APK V17 kiriman lama mempunyai sertifikat berbeda, sedangkan keystore aslinya tidak ditemukan dalam arsip yang tersedia. Tanpa keystore itu, APK baru tidak bisa memperbarui instalasi V17 kiriman secara langsung. Mengganti nama APK atau menaikkan versi tidak menyelesaikan perbedaan kunci.** Script Run memeriksa sertifikat sebelum memasang dan berhenti jika tidak cocok, dengan instalasi/data lama tetap utuh. Script tidak menjalankan uninstall.
 
@@ -70,7 +154,7 @@ Script Setup mempertahankan kunci Gradle laptop bila tersedia. Jika belum ada, d
 ## Membuat versi berikutnya
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\nusmatika.ps1 -Action Bump -VersionName 0.14.1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\nusmatika.ps1 -Action Bump -VersionName 0.15.1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\nusmatika.ps1 -Action Apk
 ```
 
@@ -82,6 +166,18 @@ Perintah Bump menaikkan `versionCode` satu angka pada `version.properties`. Nomo
 - `app/src/main/assets`: font Nunito beserta lisensi OFL dan atlas karakter Nara.
 - `tests/id/nusmatika/dakon`: pengujian logika tanpa dependensi JUnit Android.
 - `scripts`: pengaturan lingkungan, pemeriksaan pemasangan, publikasi GitHub dan peningkatan versi.
-- `docs`: panduan, catatan perubahan dan hasil pengujian. Laporan V18 adalah catatan historis.
+- `docs`: panduan, catatan perubahan dan hasil pengujian. Laporan V18 dan V19 adalah catatan historis. Lihat [perubahan V20](docs/PERUBAHAN_V20.md) dan [pengujian V20](docs/PENGUJIAN_V20.md).
 
 Toolchain: JDK17, Gradle Wrapper 8.11.1, Android Gradle Plugin 8.9.2, compileSdk/targetSdk35, minSdk26 (Android8). Android Studio bisa memakai wrapper yang sama; untuk importer VS Code gunakan konfigurasi workspace yang dihasilkan Setup.
+
+## Menerbitkan APK pada GitHub Releases
+
+Untuk pemilik repository, APK perlu diunggah terpisah dari source code agar pengguna bisa mengunduhnya melalui bagian Unduh aplikasi.
+
+1. Bangun APK dengan `powershell -NoProfile -ExecutionPolicy Bypass -File .\nusmatika.ps1 -Action Apk`.
+2. Buka [halaman pembuatan rilis](https://github.com/YossiKrn/NusMatika/releases/new).
+3. Buat tag baru, misalnya `v0.15.0`, pada branch main dan isi judul rilis.
+4. Unggah `app/build/outputs/apk/debug/app-debug.apk` sebagai aset. Nama file boleh diubah menjadi `NusMatika-v20.apk` agar mudah dikenali. Gunakan APK hasil build dengan kunci yang akan dipakai kembali untuk pembaruan berikutnya.
+5. Publikasikan rilis. Setelah APK benar-benar tersedia, perbarui status Ketersediaan pada tabel unduhan di atas.
+
+Keystore, password dan konfigurasi signing lokal tetap disimpan di komputer pemilik; yang diunggah ke Releases adalah berkas APK.

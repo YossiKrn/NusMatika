@@ -34,7 +34,9 @@ public final class EngklekFoldView extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
-        setMeasuredDimension(MeasureSpec.getSize(widthSpec), EngklekUi.dp(getContext(), 240));
+        setMeasuredDimension(MeasureSpec.getSize(widthSpec),
+                MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(heightSpec)
+                        : EngklekUi.dp(getContext(), 240));
     }
     public void setPattern(long next, boolean box, boolean initiallyClosed) {
         if (mask == next && cuboid == box) return;

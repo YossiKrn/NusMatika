@@ -10,7 +10,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 
-/** Papan engklek: bidang berskala, ketukan pilihan, serta animasi lompatan gaco. */
+/** Papan engklek: bidang berskala, ketukan pilihan, serta tokoh yang melompat antarkotak. */
 public final class EngklekBoardView extends View {
     public interface Host { void onCellSelected(int cell); }
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -19,7 +19,9 @@ public final class EngklekBoardView extends View {
     private final Typeface font;
     private long selected, fixed;
     private boolean cuboid, editable;
-    private int gaco = -1;
+    private final EngklekHopperArtwork hopper = new EngklekHopperArtwork();
+    private int currentCell = -1;
+    private float fromX, fromY, toX, toY;
     private float jump, touchX, touchY;
     private ValueAnimator animation;
 
@@ -88,13 +90,11 @@ public final class EngklekBoardView extends View {
             }
             y += height;
         }
-        if (gaco >= 0 && EngklekNet.contains(selected, gaco)) {
-            RectF square = bounds[gaco];
-            float radius = Math.min(unit * .18f, EngklekUi.dp(getContext(), 9));
-            float centerY = square.top + radius + 2 - (float) Math.sin(jump * Math.PI) * unit * .45f;
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xFFE86435);
-            canvas.drawCircle(square.right - radius - 3, centerY, radius, paint);
+        if (editable && currentCell >= 0) {
+            float x = fromX + (toX - fromX) * jump;
+            float footY = fromY + (toY - fromY) * jump - (float)Math.sin(jump * Math.PI) * unit * .55f;
+            float size = Math.min(unit * .9f / 50f, EngklekUi.dp(getContext(),.9f));
+            hopper.draw(canvas, x, footY, size, jump > 0 && jump < 1);
         }
     }
 
@@ -121,8 +121,7 @@ public final class EngklekBoardView extends View {
                 if (!bounds[cell].contains(event.getX(), event.getY())) continue;
                 performClick();
                 host.onCellSelected(cell);
-                gaco = cell;
-                hop();
+
                 break;
             }
             return true;
@@ -132,15 +131,25 @@ public final class EngklekBoardView extends View {
 
     @Override public boolean performClick() { super.performClick(); return true; }
 
-    private void hop() {
+    public void hopTo(int cell) {
+        if (cell < 0 || cell >= bounds.length) return;
+        stopHop();
+        RectF destination = bounds[cell];
+        fromX = currentCell < 0 ? destination.centerX() : toX;
+        fromY = currentCell < 0 ? destination.centerY() + 22 : toY;
+        toX = destination.centerX();
+        toY = destination.centerY() + Math.min(destination.height() * .28f, EngklekUi.dp(getContext(),14));
+        currentCell = cell;
         if (animation != null) animation.cancel();
         animation = ValueAnimator.ofFloat(0, 1);
-        animation.setDuration(320);
+        animation.setDuration(440);
         animation.addUpdateListener(value -> { jump = (float) value.getAnimatedValue(); invalidate(); });
         animation.start();
     }
+    public void clearHop() { stopHop(); currentCell = -1; }
+    public void stopHop() { if (animation != null) animation.cancel(); }
     @Override protected void onDetachedFromWindow() {
-        if (animation != null) animation.cancel();
+        stopHop();
         super.onDetachedFromWindow();
     }
 }

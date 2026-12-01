@@ -8,10 +8,11 @@ import android.graphics.Typeface;
 /** Original 2D vector schoolyard and projected solids; no external game artwork. */
 final class PetakUmpetArtwork {
     private final DakonArtwork art;
+    private final PetakUmpetCoverArtwork covers;
     private final int[] assemblyOrder=PetakUmpetCatalog.assemblyDrawingOrder();
     private static final int WOOD=0xFFEFBF68, WOOD_TOP=0xFFFFD98D, WOOD_SIDE=0xFFC68B3F;
     private static final int CUBE=0xFF75CFF0, CUBE_TOP=0xFFACEDFF, CUBE_SIDE=0xFF359CC7;
-    PetakUmpetArtwork(Context context,Typeface font){art=new DakonArtwork(context,font);}
+    PetakUmpetArtwork(Context context,Typeface font){art=new DakonArtwork(context,font);covers=new PetakUmpetCoverArtwork(art);}
 
     void scene(Canvas c,PetakUmpetSession session){
         c.save();Path frame=new Path();frame.addRoundRect(0,0,360,310,20,20,Path.Direction.CW);c.clipPath(frame);
@@ -42,16 +43,22 @@ final class PetakUmpetArtwork {
             float x=12+i*41,y=287+(i%3)*4;
             art.stroke(0xFF9BB872,2);c.drawLine(x,y,x-3,y-7,art.paint);c.drawLine(x,y,x+4,y-6,art.paint);
         }
+        // Draw the solid first, cover it with foliage/objects, then draw markers or found badges.
         for(int i=0;i<PetakUmpetCatalog.ITEM_COUNT;i++){
             PetakUmpetCatalog.Bounds b=PetakUmpetCatalog.sceneBounds(session.getLevel(),i);
-            PetakUmpetCatalog.Piece piece=PetakUmpetCatalog.piece(i);
+            if(!session.isFound(i))solid(c,b.left,b.top+9,b.right-b.left-10,25,10,
+                    PetakUmpetCatalog.piece(i).kind,false);
+            covers.draw(c,session.getLevel(),i);
+        }
+        for(int i=0;i<PetakUmpetCatalog.ITEM_COUNT;i++){
+            PetakUmpetCatalog.Bounds visible=PetakUmpetHiding.visible(session.getLevel(),i);
+            float x=visible.centerX(),y=visible.centerY();
             if(session.isFound(i)){
-                art.circle(c,b.centerX(),b.centerY(),13,0xFF58CC02);
-                art.stroke(0xFFFFFFFF,3);c.drawLine(b.centerX()-6,b.centerY(),b.centerX()-1,b.centerY()+5,art.paint);
-                c.drawLine(b.centerX()-1,b.centerY()+5,b.centerX()+7,b.centerY()-5,art.paint);
-            }else{
-                solid(c,b.left,b.top+9,b.right-b.left-10,25,10,piece.kind,false);
-                if(session.showsMarkers())marker(c,b.centerX(),b.top-10,piece.label());
+                art.circle(c,x,y,12,0xFF58CC02);
+                art.stroke(0xFFFFFFFF,3);
+                c.drawLine(x-6,y,x-1,y+5,art.paint);c.drawLine(x-1,y+5,x+7,y-5,art.paint);
+            }else if(session.showsMarkers()){
+                marker(c,x,visible.top-8,PetakUmpetCatalog.piece(i).label());
             }
         }
         // Light foreground foliage partially overlaps the feet, never the whole object.

@@ -74,6 +74,15 @@ public final class EngklekUi {
         params.topMargin = dp(parent.getContext(), top);
         parent.addView(child, params);
     }
+    public static void drawNetIcon(android.graphics.Canvas canvas, float cx, float cy) {
+        android.graphics.Paint ink = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        int[][] cells = {{1,0},{0,1},{1,1},{2,1},{3,1},{1,2}};
+        for (int i = 0; i < cells.length; i++) {
+            ink.setColor(FACE_COLORS[i]);
+            float x = cx - 23 + cells[i][0] * 12, y = cy - 14 + cells[i][1] * 12;
+            canvas.drawRoundRect(x,y,x+10,y+10,2,2,ink);
+        }
+    }
     public static void install(Activity activity, LinearLayout column) {
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
