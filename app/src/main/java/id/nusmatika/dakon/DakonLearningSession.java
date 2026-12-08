@@ -87,8 +87,9 @@ public final class DakonLearningSession {
     public boolean canShowHint(){return level>=2&&!complete;}
     public String hintText(){
         if(!canShowHint())return "";
-        if(isWorksheet())return isKpkQuestion()?"Cari kelipatan setiap bilangan. Pertemuan berikutnya memakai kelipatan bersama yang paling kecil.":"Cari bilangan yang habis membagi semua jumlah biji. Pilih yang paling besar agar kelompoknya paling banyak.";
-        return isKpkQuestion()?"Tandai kelipatan tiap bilangan dengan warna berbeda. Cari lubang yang memiliki semua warna, lalu pilih yang paling kecil.":"Tandai faktor tiap bilangan dengan warna berbeda. Faktor membagi bilangan tanpa sisa. Cari lubang yang memiliki semua warna, lalu pilih yang paling besar.";
+        int first=currentQuestion().operand(0);
+        if(isWorksheet())return isKpkQuestion()?"1. Tulis jadwal pertama: "+first+", "+(2*first)+", …\n2. Buat daftar untuk setiap jadwal lain.\n3. Lingkari waktu pertama yang muncul di semua daftar.":"1. Coba bagi tiap warna ke kelompok yang sama banyak.\n2. Coret jumlah kelompok yang menyisakan biji.\n3. Pilih jumlah kelompok terbesar yang masih bisa dibuat.";
+        return isKpkQuestion()?"1. Mulai di lubang "+first+". Lompat "+first+" lubang setiap kali.\n2. Ulangi untuk bilangan lain dengan warna berbeda.\n3. Dari kiri, cari lubang pertama berisi semua warna.":"1. Cari nomor lubang yang membagi "+first+" tanpa sisa. Tandai dengan biru.\n2. Ulangi untuk bilangan lain dengan warnanya.\n3. Cari nomor terbesar yang berisi semua warna.";
     }
     public String instruction(){
         if(complete)return "Latihan selesai. Kerja bagus!";
@@ -98,7 +99,6 @@ public final class DakonLearningSession {
             case 2:return "Letakkan satu biji biru di lubang 5.";
             case 3:return getTool()==DakonSession.REMOVE?"Ketuk lubang 5 untuk menghapus bijinya.":"Pilih Hapus, lalu ketuk lubang 5.";
             case 4:return "Ketuk Urungkan untuk mengembalikan biji.";
-            case 5:return "Ketuk Kosongkan untuk mengosongkan papan.";
             default:return "Kamu sudah mencoba alat dakon. Ketuk Selesai.";
         }}
         if(level==1){
@@ -124,12 +124,12 @@ public final class DakonLearningSession {
         }
     }
     public String progressText(){
-        if(level==0)return "Alat "+Math.min(introStep+1,6)+" / 6";
+        if(level==0)return "Alat "+Math.min(introStep+1,5)+" / 5";
         if(level==1)return "Contoh "+(guideExample+1)+" / 4";
         return "Soal "+(questionIndex+1)+" / 4"+(isWorksheet()?" · LKPD":"");
     }
     public float progressFraction(){
-        if(complete)return 1f;if(level==0)return introStep/6f;
+        if(complete)return 1f;if(level==0)return Math.min(introStep,5)/5f;
         if(level==1){int total=0,finished=guideStep+(result==CORRECT?1:0);for(int i=0;i<GUIDE_HOLES.length;i++){int actions=GUIDE_HOLES[i].length+1;total+=actions;if(i<guideExample)finished+=actions;}return finished/(float)total;}
         return(questionIndex+(result==CORRECT?1:0))/4f;
     }
@@ -141,7 +141,7 @@ public final class DakonLearningSession {
     public int highlightTool(){
         if(complete||level!=0)return -1;if(introStep==1)return DakonSession.BLUE;
         if(introStep==3&&getTool()!=DakonSession.REMOVE)return DakonSession.REMOVE;
-        return introStep==4?UNDO:introStep==5?CLEAR:-1;
+        return introStep==4?UNDO:-1;
     }
     public int[] commonHoles(){
         if(level!=1||guideStep<GUIDE_HOLES[guideExample].length)return new int[0];
@@ -185,13 +185,13 @@ public final class DakonLearningSession {
     public String feedback(){
         if(result==NONE)return "";if(result==INVALID)return "Tulis jawaban dengan bilangan bulat positif.";
         if(result==WRONG&&level==1){if(currentQuestion().shares(guideChoice))return isKpkQuestion()?guideChoice+" juga kelipatan bersama. Cari yang paling kecil.":"Itu faktor bersama. Cari yang paling besar.";return operandCount()==2?"Pilih lubang yang dimiliki kedua bilangan.":"Pilih lubang yang dimiliki ketiga bilangan.";}
-        if(result==WRONG)return isKpkQuestion()?"Coba lagi. Cari kelipatan bersama yang paling kecil.":"Coba lagi. Cari faktor bersama yang paling besar.";
+        if(result==WRONG)return (isKpkQuestion()?"Cari kelipatan bersama yang paling kecil.":"Cari faktor bersama yang paling besar.")+" Ketuk ? untuk melihat langkahnya.";
         if(level==1)return "Benar! "+(isKpkQuestion()?"KPK ":"FPB ")+currentQuestion().numbers()+" adalah "+currentQuestion().solution()+".";
         return "Benar! "+(isKpkQuestion()?"KPK":"FPB")+" sudah ditemukan.";
     }
     public boolean isFeedbackCorrect(){return result==CORRECT;}
     public String primaryLabel(){if(complete||level==0)return "Selesai";if(level==1)return guideExample==GUIDES.length-1?"Selesai":"Lanjut";return result==CORRECT?(questionIndex==3?"Selesai":"Lanjut"):"Periksa";}
-    public boolean primaryEnabled(){return !complete&&(level==0?introStep==6:level==1?result==CORRECT:result==CORRECT||!answer.isEmpty());}
+    public boolean primaryEnabled(){return !complete&&(level==0?introStep>=5:level==1?result==CORRECT:result==CORRECT||!answer.isEmpty());}
     public boolean primaryAction(){
         if(!primaryEnabled())return false;if(level==0){complete=true;return true;}
         if(level==1){if(guideExample==GUIDES.length-1){complete=true;return true;}guideExample++;guideStep=0;resetQuestionWork();return true;}
@@ -226,7 +226,7 @@ public final class DakonLearningSession {
     }
     private boolean consistentAnswer(){int parsed=positiveNumber(answer);if(result==CORRECT&&parsed!=currentQuestion().solution())return false;if(result==WRONG&&(parsed<1||parsed==currentQuestion().solution()))return false;return result!=INVALID||parsed<1;}
     private boolean consistentIntro(){
-        if(guideExample!=0||guideStep!=0||guideChoice!=0||questionIndex!=0||questionOrder.length!=0||result!=NONE||!answer.isEmpty()||!working.isEmpty()||complete&&introStep!=6)return false;
+        if(guideExample!=0||guideStep!=0||guideChoice!=0||questionIndex!=0||questionOrder.length!=0||result!=NONE||!answer.isEmpty()||!working.isEmpty()||complete&&introStep<5)return false;
         DakonLearningSession expected=new DakonLearningSession(0);if(introStep>=1)expected.tapHole(5);if(introStep>=2)expected.selectTool(DakonSession.BLUE);if(introStep>=3)expected.tapHole(5);if(introStep>=4||introStep==3&&getTool()==DakonSession.REMOVE)expected.selectTool(DakonSession.REMOVE);if(introStep>=4)expected.tapHole(5);if(introStep>=5)expected.undo();if(introStep>=6)expected.clearBoard();
         return board.encode().equals(expected.board.encode())&&new ArrayList<String>(history).equals(new ArrayList<String>(expected.history));
     }

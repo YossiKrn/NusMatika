@@ -6,6 +6,8 @@
         <activity android:name=".DakonMapActivity" android:screenOrientation="portrait" android:exported="false" />
         <activity android:name=".BalapKarungMapActivity" android:screenOrientation="portrait" android:exported="false" />
         <activity android:name=".PetakUmpetMapActivity" android:screenOrientation="portrait" android:exported="false" />
+        <activity android:name=".KelerengMapActivity" android:screenOrientation="portrait" android:exported="false" />
+        <activity android:name=".KelerengActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PetakUmpetActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".DakonLearningActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".BalapKarungActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />

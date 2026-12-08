@@ -29,6 +29,8 @@ public final class DakonView extends View {
     private final NaraRenderer nara;
     private final Host host;
     private final DakonArtwork art;
+    private final LessonProgressFill progressFill = new LessonProgressFill();
+    private final DakonToolIcons toolIcons = new DakonToolIcons();
     private final long animationEpoch=SystemClock.uptimeMillis();
     private boolean running=true;
     private int pressed=-1,accessibilityFocus=-1,hovered=-1,keyboardFocus=1;
@@ -36,7 +38,7 @@ public final class DakonView extends View {
     private int movingHole,movingKind;
     private float movingStartX,movingStartY;
     private long movingAt;
-    private static final int[] TOOL_IDS={0,1,4,5};
+    private static final int[] TOOL_IDS={0,1,4};
 
     public DakonView(Context context,DakonSession session,NaraRenderer nara,Typeface font,Host host){
         super(context);this.session=session;this.nara=nara;this.host=host;art=new DakonArtwork(context,font);
@@ -58,14 +60,12 @@ public final class DakonView extends View {
         if(session.getStage()==DakonSession.NAMBAHI)return host.worksheet().isCorrect()?"SELESAI":"PERIKSA";
         return "LANJUT";
     }
-    private boolean hasSeeds(){for(int i=1;i<=24;i++)if(session.getSeeds(i).length>0)return true;return false;}
-    private boolean isToolId(int id){return id==100||id==101||id==104||id==105;}
+    private boolean isToolId(int id){return id==100||id==101||id==104;}
     private boolean isVirtualId(int id){return session.getStage()<2&&(id>=1&&id<=24||isToolId(id))||id>=200&&id<=202;}
     private boolean toolEnabled(int tool){
         if(!isToolId(100+tool))return false;
         if(session.getStage()>=DakonSession.NAMBAHI)return false;
         if(tool==4)return session.canUndo();
-        if(tool==5)return hasSeeds();
         if(session.getStage()==DakonSession.NIROKKE)return tool==session.getExpectedKind()&&!session.isGuideComplete();
         return true;
     }
@@ -75,7 +75,7 @@ public final class DakonView extends View {
         canvas.save();canvas.scale(scale(),scale());
         long now=SystemClock.uptimeMillis(),elapsed=now-animationEpoch;
         boolean reduced=host.isReducedMotion();
-        drawHeader(canvas);
+        drawHeader(canvas,now,reduced);
         int stage=session.getStage();
         String stageName=stage==0?"Niteni":stage==1?"Nirokke":stage==2?"Nambahi":"Latihan KPK";
         art.text(canvas,stageName,16,76,14,800,0xFF777777,false);
@@ -103,14 +103,12 @@ public final class DakonView extends View {
             art.stroke(DakonArtwork.BLUE,2);canvas.drawRoundRect(bounds,6,6,art.paint);
         }
         canvas.restore();
-        if(running&&isShown()&&!reduced)postInvalidateDelayed(stage==1||landing?33:83);
+        if(running&&isShown()&&!reduced)postInvalidateOnAnimation();
     }
-    private void drawHeader(Canvas c){
+    private void drawHeader(Canvas c,long now,boolean reduced){
         art.stroke(0xFFAFAFAF,2.5f);c.drawLine(21,20,35,34,art.paint);c.drawLine(35,20,21,34,art.paint);
-        art.round(c,56,20,240,14,7,0xFFE5E5E5);
         int progress=session.getStage()==0?72:session.getStage()==1?144:session.getStage()==2?192:240;
-        art.round(c,56,20,progress,14,7,DakonArtwork.GREEN);
-        art.round(c,62,23,progress-14,4,2,0xFF89E219);
+        progressFill.draw(c,art,240,progress,now,reduced);
         art.stroke(host.isSoundEnabled()?0xFF777777:0xFFAFAFAF,2.5f);
         Path p=new Path();p.moveTo(321,23);p.lineTo(325,23);p.lineTo(331,18);p.lineTo(331,36);p.lineTo(325,31);p.lineTo(321,31);p.close();c.drawPath(p,art.paint);
         if(host.isSoundEnabled()){p.reset();p.moveTo(336,22);p.cubicTo(340,25,340,29,336,32);c.drawPath(p,art.paint);}
@@ -171,18 +169,7 @@ public final class DakonView extends View {
             int layer=c.saveLayerAlpha(x,y,x+48,y+48,enabled?255:95);
             float cx=x+24,cy=y+24;
             if(i<2)art.seed(c,cx,cy,i,15);
-            else{
-                art.stroke(0xFF777777,2.5f);
-                if(i==4){
-                    Path p=new Path();p.moveTo(cx-9,cy-3);p.lineTo(cx+2,cy-3);p.cubicTo(cx+15,cy-3,cx+12,cy+14,cx-2,cy+9);c.drawPath(p,art.paint);
-                    c.drawLine(cx-9,cy-3,cx-4,cy-8,art.paint);c.drawLine(cx-9,cy-3,cx-4,cy+2,art.paint);
-                }
-                if(i==5){
-                    c.drawLine(cx-8,cy-6,cx+8,cy-6,art.paint);c.drawLine(cx-3,cy-10,cx+3,cy-10,art.paint);
-                    Path p=new Path();p.moveTo(cx-6,cy-6);p.lineTo(cx-5,cy+10);p.lineTo(cx+5,cy+10);p.lineTo(cx+6,cy-6);c.drawPath(p,art.paint);
-                    c.drawLine(cx-2,cy-2,cx-2,cy+6,art.paint);c.drawLine(cx+2,cy-2,cx+2,cy+6,art.paint);
-                }
-            }
+            else toolIcons.draw(c,art,DakonLearningSession.UNDO,cx,cy);
             c.restoreToCount(layer);
         }
     }
@@ -230,7 +217,7 @@ public final class DakonView extends View {
         if(isToolId(id)){
             int tool=id-100;if(!toolEnabled(tool))return false;
             movingHole=0;boolean result;
-            if(tool==4)result=session.undo();else if(tool==5)result=session.clearBoard();else result=session.setTool(tool);
+            if(tool==4)result=session.undo();else result=session.setTool(tool);
             if(session.getStage()==0)bubble=tool<2?label(id):"Biji";
             if(result){host.playTap(false);changed();}
             return result;
@@ -273,7 +260,6 @@ public final class DakonView extends View {
         if(id==100)return "Biji biru";
         if(id==101)return "Biji koral";
         if(id==104)return "Urungkan";
-        if(id==105)return "Kosongkan papan";
         if(id==200)return actionLabel();
         if(id==201)return "Simpan dan keluar";
         if(id==203)return "Isi jawaban";
@@ -355,14 +341,14 @@ public final class DakonView extends View {
         }
         if(keyCode==KeyEvent.KEYCODE_DPAD_CENTER||keyCode==KeyEvent.KEYCODE_ENTER){perform(keyboardFocus);return true;}
         if(keyCode==KeyEvent.KEYCODE_TAB){
-            int[] ids={201,202,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,100,101,104,105,203,200};
+            int[] ids={201,202,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,100,101,104,203,200};
             int index=0;for(int i=0;i<ids.length;i++)if(ids[i]==keyboardFocus)index=i;
             int direction=event.isShiftPressed()?-1:1;
             for(int i=0;i<ids.length;i++){index=(index+direction+ids.length)%ids.length;if(enabled(ids[index])){keyboardFocus=ids[index];break;}}
         }
         else if(keyCode==KeyEvent.KEYCODE_DPAD_RIGHT){
             if(keyboardFocus>=1&&keyboardFocus<=24)keyboardFocus=Math.min(24,keyboardFocus+1);
-            else if(isToolId(keyboardFocus))keyboardFocus=keyboardFocus==101?104:Math.min(105,keyboardFocus+1);
+            else if(isToolId(keyboardFocus))keyboardFocus=keyboardFocus==101?104:Math.min(104,keyboardFocus+1);
             else if(keyboardFocus==201)keyboardFocus=202;
         }
         else if(keyCode==KeyEvent.KEYCODE_DPAD_LEFT){
@@ -374,7 +360,7 @@ public final class DakonView extends View {
             if(keyboardFocus>=1&&keyboardFocus<=18)keyboardFocus+=6;
             else if(keyboardFocus>=19&&keyboardFocus<=24){
                 int tool=keyboardFocus-19;
-                keyboardFocus=100+(tool==2?1:tool==3?4:tool);
+                keyboardFocus=100+(tool<=1?tool:tool==2?1:4);
             }
             else if(isToolId(keyboardFocus))keyboardFocus=session.getStage()==DakonSession.NAMBAHI?203:200;
             else if(keyboardFocus==203)keyboardFocus=200;

@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
@@ -20,15 +19,16 @@ import android.widget.ScrollView;
 /** Native game picker. Each game owns its own saved work. */
 public final class GameChooserActivity extends Activity {
     private static final float DESIGN_WIDTH = 360f;
-    private static final float DESIGN_HEIGHT = 1118f;
+    private static final float DESIGN_HEIGHT = 1352f;
     private static final float CARD_LEFT = 16f;
     private static final float CARD_WIDTH = 328f;
     private static final float CARD_HEIGHT = 210f;
-    private static final float[] CARD_TOP = {172f, 406f, 640f, 874f};
-    private static final String[] GAME_NAMES = {"Dakon", "Balap Karung", "Petak Umpet", "Engklek"};
-    private static final String[] GAME_ACTIVITIES = {".DakonMapActivity", ".BalapKarungMapActivity", ".PetakUmpetMapActivity", ".EngklekMapActivity"};
+    private static final float[] CARD_TOP = {172f, 406f, 640f, 874f, 1108f};
+    private static final int[] CARD_BASE = {0xFFE6B15E, 0xFFD4AA73, 0xFF96D6D2, 0xFFD4B9EE, 0xFF98B9E0};
+    private static final int[] CARD_FACE = {0xFFFFF2D9, 0xFFF5D7B0, 0xFFDCF6F2, 0xFFF3EAFE, 0xFFEAF4FF};
+    private static final String[] GAME_NAMES = {"Dakon", "Balap Karung", "Kelereng", "Petak Umpet", "Engklek"};
+    private static final String[] GAME_ACTIVITIES = {".DakonMapActivity", ".BalapKarungMapActivity", ".KelerengMapActivity", ".PetakUmpetMapActivity", ".EngklekMapActivity"};
 
-    private NaraRenderer nara;
     private ChooserLayout chooser;
     private boolean launching;
 
@@ -40,7 +40,6 @@ public final class GameChooserActivity extends Activity {
         } catch (RuntimeException error) {
             font = Typeface.create("sans-serif-rounded", Typeface.NORMAL);
         }
-        nara = new NaraRenderer(this);
         chooser = new ChooserLayout(this, font);
         FrameLayout safeArea = new FrameLayout(this);
         safeArea.setBackgroundColor(Color.WHITE);
@@ -95,7 +94,6 @@ public final class GameChooserActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         launching = false;
-        if (nara == null) nara = new NaraRenderer(this);
         if (chooser != null) chooser.surface.setRunning(true);
     }
 
@@ -104,25 +102,9 @@ public final class GameChooserActivity extends Activity {
         super.onPause();
     }
 
-    @Override protected void onStop() {
-        releaseNara();
-        super.onStop();
-    }
-
-    @Override protected void onDestroy() {
-        releaseNara();
-        super.onDestroy();
-    }
-
-    private void releaseNara() {
-        if (nara != null) {
-            nara.release();
-            nara = null;
-        }
-    }
-
     private final class ChooserLayout extends FrameLayout {
         final ChooserSurface surface;
+        final Button baraButton;
         final CardButton[] cards = new CardButton[GAME_NAMES.length];
         float contentScale = 1f;
         float contentLeft;
@@ -132,6 +114,12 @@ public final class GameChooserActivity extends Activity {
             setBackgroundColor(Color.WHITE);
             surface = new ChooserSurface(context, font);
             addView(surface);
+            baraButton = new Button(context);
+            baraButton.setBackgroundColor(Color.TRANSPARENT);
+            baraButton.setStateListAnimator(null);
+            baraButton.setContentDescription("Bangunkan Bara");
+            baraButton.setOnClickListener(v -> surface.wakeBara());
+            addView(baraButton);
             for (int index = 0; index < cards.length; index++) {
                 final int game = index;
                 CardButton button = new CardButton(context);
@@ -169,6 +157,8 @@ public final class GameChooserActivity extends Activity {
             contentLeft = (width - DESIGN_WIDTH * contentScale) * .5f;
             surface.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+            baraButton.measure(MeasureSpec.makeMeasureSpec(Math.round(118 * contentScale), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(Math.round(108 * contentScale), MeasureSpec.EXACTLY));
             for (CardButton card : cards) {
                 card.measure(MeasureSpec.makeMeasureSpec(Math.round(CARD_WIDTH * contentScale),
                                 MeasureSpec.EXACTLY),
@@ -179,6 +169,9 @@ public final class GameChooserActivity extends Activity {
 
         @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
             surface.layout(0, 0, right - left, bottom - top);
+            int baraX = Math.round(contentLeft + 238 * contentScale);
+            int baraY = Math.round(29 * contentScale);
+            baraButton.layout(baraX, baraY, baraX + baraButton.getMeasuredWidth(), baraY + baraButton.getMeasuredHeight());
             for (int index = 0; index < cards.length; index++) {
                 int x = Math.round(contentLeft + CARD_LEFT * contentScale);
                 int y = Math.round(CARD_TOP[index] * contentScale);
@@ -200,13 +193,22 @@ public final class GameChooserActivity extends Activity {
     private final class ChooserSurface extends View {
         private final DakonArtwork art;
         private final PetakUmpetArtwork hiddenShapes;
-        private final RectF naraBounds = new RectF(240, 26, 344, 132);
+        private final WelcomeIcons icons;
+        private final BaraClip sleepingBara;
+        private final BaraClip angryBara;
+        private final BaraClip.Pose sleepPose, reactionPose;
+        private long wakeTime = -1;
         private final long animationEpoch = SystemClock.uptimeMillis();
         private boolean running;
 
         ChooserSurface(Context context, Typeface font) {
             super(context);
             art = new DakonArtwork(context, font);
+            icons = new WelcomeIcons(art);
+            sleepingBara = BaraClip.load(context, "bara_sleep.bin");
+            angryBara = BaraClip.load(context, "bara_kesal.bin");
+            sleepPose = sleepingBara.newPose();
+            reactionPose = angryBara.newPose();
             hiddenShapes = new PetakUmpetArtwork(context, font);
             setContentDescription("NusMatika. Pilih permainan.");
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -215,7 +217,14 @@ public final class GameChooserActivity extends Activity {
 
         void setRunning(boolean value) {
             running = value;
+            if (!value) wakeTime = -1;
             if (value) invalidate();
+        }
+
+        void wakeBara() {
+            if (!running || wakeTime >= 0) return;
+            wakeTime = SystemClock.uptimeMillis();
+            invalidate();
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -227,26 +236,76 @@ public final class GameChooserActivity extends Activity {
             art.text(canvas, "NusMatika", 16, 76, 31, 900, DakonArtwork.INK, false);
             art.text(canvas, "Pilih permainan", 16, 130, 19, 750, 0xFF777777, false);
             boolean reduced = isReducedMotion();
-            if (nara != null) nara.draw(canvas, naraBounds,
-                    SystemClock.uptimeMillis() - animationEpoch, reduced);
+            long now = SystemClock.uptimeMillis();
+            int time = reduced ? 0 : (int)((now - animationEpoch) % sleepingBara.duration);
+            long age = wakeTime < 0 ? 0 : now - wakeTime;
+            if (age >= angryBara.duration) wakeTime = -1;
+            float anger = wakeTime < 0 ? 0f : reduced ? 1f : CharacterMotion.ease(
+                    Math.min(1f, Math.min(age / 240f, (angryBara.duration - age) / 520f)));
+            canvas.save();
+            canvas.translate(234, 9);
+            canvas.scale(.84f,.84f);
+            if (anger > 0f) {
+                sleepingBara.samplePose(time, sleepPose, null, 1f);
+                angryBara.samplePose(reduced ? 0 : (int)age, reactionPose, sleepPose, anger);
+                angryBara.drawPose(canvas, reactionPose);
+            } else sleepingBara.draw(canvas,time,1f);
+            canvas.restore();
+            if (wakeTime >= 0) {
+                canvas.save();
+                canvas.translate(331, 55);
+                float pulse = reduced ? 1f : 1f + .09f*(float)Math.sin(age*.012);
+                canvas.scale(pulse,pulse);
+                art.stroke(0xffd94638,2.8f);
+                for (int corner=0; corner<4; corner++) {
+                    canvas.drawArc(-10,-10,0,0,0,90,false,art.paint);
+                    canvas.rotate(90);
+                }
+                canvas.restore();
+            } else for (int i=0; i<2; i++) {
+                float phase = (time/(float)sleepingBara.duration + .28f + i*.5f) % 1f;
+                int alpha = Math.round(200f*(1f-anger)*(float)Math.sin(Math.PI*phase));
+                float x = 317 + 17*phase, y = 68 - 38*phase;
+                canvas.save();
+                canvas.rotate(-9+14*phase,x,y);
+                art.text(canvas,"z",x,y,9+7*phase,850,(alpha<<24)|0x536EA2,true);
+                canvas.restore();
+            }
             for (int index = 0; index < GAME_NAMES.length; index++) drawCard(canvas, index);
             canvas.restore();
-            if (running && isShown() && !reduced) postInvalidateDelayed(83L);
+            if (running && isShown() && !reduced) postInvalidateOnAnimation();
+            else if (running && reduced && wakeTime >= 0) postInvalidateDelayed(angryBara.duration - age);
+        }
+
+        private void drawEngklek(Canvas canvas, float top) {
+            int[][] cells = {{1, 0}, {0, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 2}};
+            for (int index = 0; index < cells.length; index++) {
+                float x = 58 + cells[index][0] * 37f;
+                float y = top + 22 + cells[index][1] * 37f;
+                art.round(canvas, x, y, 33, 33, 5, EngklekUi.FACE_COLORS[index]);
+            }
+            art.circle(canvas, 113, top + 76, 8, 0xFFE86435);
         }
 
         private void drawCard(Canvas canvas, int index) {
             boolean dakon = index == 0;
             float top = CARD_TOP[index];
             float pressed = chooser.cards[index].isPressed() ? 3f : 0f;
-            int base = dakon ? 0xFFE6B15E : index == 1 ? 0xFFD4AA73 : index == 2 ? 0xFFD4B9EE : 0xFF98B9E0;
-            int face = dakon ? 0xFFFFF2D9 : index == 1 ? 0xFFF5D7B0 : index == 2 ? 0xFFF3EAFE : 0xFFEAF4FF;
+            int base = CARD_BASE[index], face = CARD_FACE[index];
             art.round(canvas, CARD_LEFT, top + 5, CARD_WIDTH, CARD_HEIGHT - 5, 24, base);
             art.round(canvas, CARD_LEFT, top + pressed, CARD_WIDTH, CARD_HEIGHT - 5, 24, face);
             canvas.save();
             canvas.translate(0, pressed);
             if (dakon) drawMiniBoard(canvas);
             else if (index == 1) drawRacers(canvas);
-            else if (index == 2) hiddenShapes.icon(canvas, 150, top + 129, 1.4f);
+            else if (index == 2) {
+                canvas.save();
+                canvas.translate(170, top + 74);
+                canvas.scale(1.85f, 1.85f);
+                icons.marbleAngle(canvas);
+                canvas.restore();
+            }
+            else if (index == 3) hiddenShapes.icon(canvas, 150, top + 129, 1.4f);
             else drawEngklek(canvas, top);
             art.text(canvas, GAME_NAMES[index], 40, top + 178,
                     26, 900, DakonArtwork.INK, false);
@@ -261,17 +320,6 @@ public final class GameChooserActivity extends Activity {
                         CARD_LEFT + CARD_WIDTH - 2, top + CARD_HEIGHT - 2,
                         23, 23, art.paint);
             }
-        }
-
-        /** Ikon papan dan gaco Engklek; tidak membutuhkan aset tambahan. */
-        private void drawEngklek(Canvas canvas, float top) {
-            int[][] cells = {{1, 0}, {0, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 2}};
-            for (int index = 0; index < cells.length; index++) {
-                float x = 58 + cells[index][0] * 37f;
-                float y = top + 22 + cells[index][1] * 37f;
-                art.round(canvas, x, y, 33, 33, 5, EngklekUi.FACE_COLORS[index]);
-            }
-            art.circle(canvas, 113, top + 76, 8, 0xFFE86435);
         }
 
         private void drawMiniBoard(Canvas canvas) {

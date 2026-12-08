@@ -30,15 +30,19 @@ public final class BalapLearningStore implements LearningPathStore {
         }
     }
 
-    public BalapKarungSession loadSession(int level) { return progress.loadSession(level); }
-    public void saveSession(BalapKarungSession session) { progress.saveSession(session); persist(); }
+    public BalapKarungSession loadSession(int level) { BalapKarungSession s=progress.loadSession(level);
+        s.selectedUnit=preferences.getString("unit-"+level+"-"+s.getIndex(),"");return s; }
+    public void saveSession(BalapKarungSession session) { if(session.getStage()==1||session.getStage()==2)
+            preferences.edit().putString("unit-"+session.getLevel()+"-"+session.getIndex(),session.selectedUnit).apply();
+        progress.saveSession(session); persist(); }
     @Override public boolean hasSession(int level) { return progress.hasSession(level); }
     @Override public boolean isUnlocked(int level) { return progress.isUnlocked(level); }
     @Override public boolean isCompleted(int level) { return progress.isCompleted(level); }
     @Override public boolean isSessionComplete(int level) { return progress.isSessionComplete(level); }
     @Override public int currentLevel() { return progress.currentLevel(); }
     @Override public String progressTitle(int level) { return progress.progressTitle(level); }
-    @Override public void restartSession(int level) { progress.restartSession(level); persist(); }
+    @Override public void restartSession(int level) { for(int i=0;i<3;i++)preferences.edit().remove("unit-"+level+"-"+i).apply();
+        progress.restartSession(level); persist(); }
     public boolean isSoundEnabled() { return preferences.getBoolean("sound", false); }
     public void setSoundEnabled(boolean sound) { preferences.edit().putBoolean("sound", sound).apply(); }
 
