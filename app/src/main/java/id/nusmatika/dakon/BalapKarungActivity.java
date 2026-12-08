@@ -26,11 +26,13 @@ import android.widget.ScrollView;
 
 /** Separate module and preference file; no Dakon state is read or written here. */
 public final class BalapKarungActivity extends Activity implements BalapKarungView.Host {
+    private FrameLayout safe;
     private BalapLearningStore store;
     private BalapKarungSession session;
     private BalapKarungView game;
     private EditText answer,working;
-    private NaraRenderer nara;
+    private BaraTutor bara;
+    private android.widget.Button unit;
     private ToneGenerator tones;
     private Typeface font;
     private boolean updating,sound;
@@ -44,9 +46,23 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
         sound=store.isSoundEnabled();
         try{font=new Typeface.Builder(getAssets(),"fonts/Nunito.ttf").setFontVariationSettings("'wght' 650").build();}
         catch(RuntimeException error){font=Typeface.create("sans-serif-rounded",Typeface.NORMAL);}
-        nara=new NaraRenderer(this);
-        game=new BalapKarungView(this,session,nara,font,this);
+        bara=new BaraTutor(this);
+        game=new BalapKarungView(this,session,bara,font,this);
         game.setId(R.id.balap_canvas);
+        unit=new android.widget.Button(this);
+        unit.setAllCaps(false);unit.setTypeface(font);unit.setPadding(0,0,0,0);
+        unit.setTextColor(0xff365c6c);
+        android.graphics.drawable.GradientDrawable pill=new android.graphics.drawable.GradientDrawable();
+        pill.setColor(0xffe3f5fb);pill.setCornerRadius(12*getResources().getDisplayMetrics().density);
+        unit.setBackground(pill);unit.setStateListAnimator(null);
+        unit.setOnClickListener(v->{
+            hideKeyboard();
+            android.widget.PopupMenu menu=new android.widget.PopupMenu(this,unit);
+            for(String label:new String[]{"m","detik","m/detik"})menu.getMenu().add(label);
+            menu.setOnMenuItemClickListener(item->{
+                session.selectUnit(item.getTitle().toString());save();refresh();game.onEdited();return true;
+            });menu.show();
+        });
         answer=new EditText(this);working=new EditText(this);
         answer.setSingleLine(true);answer.setInputType(InputType.TYPE_CLASS_NUMBER);
         answer.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4)});
@@ -66,7 +82,7 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);scroll.setBackgroundColor(Color.WHITE);
         scroll.addView(new GameLayout(this),new ScrollView.LayoutParams(-1,-2));
-        FrameLayout safe=new FrameLayout(this);safe.setBackgroundColor(Color.WHITE);safe.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        safe=new FrameLayout(this);safe.setBackgroundColor(Color.WHITE);safe.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
         if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         safe.setOnApplyWindowInsetsListener((v,insets)->{
@@ -86,10 +102,12 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
         };
     }
     private final class GameLayout extends FrameLayout{
-        GameLayout(Context context){super(context);addView(game);addView(working);addView(answer);}
+        GameLayout(Context context){super(context);addView(game);addView(working);addView(answer);addView(unit);}
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int w=MeasureSpec.getSize(widthSpec);float s=w/360f;int h=Math.max(Math.round(740*s),MeasureSpec.getSize(heightSpec));
             setMeasuredDimension(w,h);game.measure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(h,MeasureSpec.EXACTLY));
+            unit.measure(MeasureSpec.makeMeasureSpec(Math.round(93*s),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.round(46*s),MeasureSpec.EXACTLY));
+            unit.setTextSize(TypedValue.COMPLEX_UNIT_PX,14*s);
             answer.measure(MeasureSpec.makeMeasureSpec(Math.round(236*s),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.round(54*s),MeasureSpec.EXACTLY));
             working.measure(MeasureSpec.makeMeasureSpec(Math.round(328*s),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.round(182*s),MeasureSpec.EXACTLY));
             answer.setTextSize(TypedValue.COMPLEX_UNIT_PX,20*s);answer.setPadding(Math.round(16*s),0,Math.round(4*s),0);
@@ -97,19 +115,29 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
         }
         @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
             game.layout(0,0,r-l,b-t);float s=(r-l)/360f;
+            unit.layout(Math.round(246*s),Math.round(609*s),Math.round(339*s),Math.round(655*s));
             answer.layout(Math.round(16*s),Math.round(605*s),Math.round(252*s),Math.round(659*s));
             working.layout(Math.round(16*s),Math.round(352*s),Math.round(344*s),Math.round(534*s));
         }
     }
     private void refresh(){
+        if (session != null && session.isLevelComplete() && safe != null) {
+            game.setRunning(false);
+            LevelCelebration.show(safe,font,this::onExit);
+            return;
+        }
+
         boolean exercise=session.getStage()==BalapKarungSession.NIROKKE||session.getStage()==BalapKarungSession.NAMBAHI;
         answer.setVisibility(exercise?View.VISIBLE:View.GONE);working.setVisibility(session.getStage()==BalapKarungSession.NAMBAHI?View.VISIBLE:View.GONE);
-        answer.setContentDescription("Jawaban "+(session.getQuestion().unknown==BalapKarungSession.Quantity.DISTANCE?"jarak":session.getQuestion().unknown==BalapKarungSession.Quantity.SPEED?"kecepatan":"waktu")+" dalam "+session.getQuestion().unit());
+        unit.setVisibility(exercise?View.VISIBLE:View.GONE);
+        unit.setText(session.selectedUnit.isEmpty()?"Satuan ▾":session.selectedUnit+" ▾");
+        unit.setContentDescription(session.selectedUnit.isEmpty()?"Pilih satuan":"Satuan: "+session.selectedUnit);
+        answer.setContentDescription("Jawaban "+(session.getQuestion().unknown==BalapKarungSession.Quantity.DISTANCE?"jarak":session.getQuestion().unknown==BalapKarungSession.Quantity.SPEED?"kecepatan":"waktu"));
         updating=true;
         if(!answer.getText().toString().equals(session.getAnswer())){answer.setText(session.getAnswer());answer.setSelection(answer.length());}
         if(!working.getText().toString().equals(session.getWorking())){working.setText(session.getWorking());working.setSelection(working.length());}
         updating=false;
-        game.setContentDescription(session.isLevelComplete()?(session.getLevel()<2 ? (session.getLevel()==0 ? "Niteni" : "Nirokke") : "Level 1")+" selesai. Kembali ke jalur."
+        game.setContentDescription(session.isLevelComplete()?"Level "+(session.getLevel()+1)+" selesai. Kembali ke jalur."
                 :session.isTriangleTutorial()?"Niteni. "+session.triangleTitle()+". "+(session.isTriangleLineIntro()?"":session.getQuestion().story+" ")+session.triangleInstruction()+" "+session.triangleCalculation()
                 :session.getStage()==BalapKarungSession.NAMBAHI?session.getQuestion().story:session.getStage()==BalapKarungSession.NIROKKE?session.getQuestion().formula()+". "+session.getQuestion().calculation():"Balap Karung");
         game.invalidate();
@@ -133,5 +161,5 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
     @Override public boolean isReducedMotion(){try{return Settings.Global.getFloat(getContentResolver(),Settings.Global.ANIMATOR_DURATION_SCALE,1f)==0;}catch(RuntimeException ignored){return false;}}
     @Override protected void onResume(){super.onResume();if(game!=null)game.setRunning(true);}
     @Override protected void onPause(){save();if(game!=null)game.setRunning(false);super.onPause();}
-    @Override protected void onDestroy(){if(nara!=null)nara.release();if(tones!=null)tones.release();super.onDestroy();}
+    @Override protected void onDestroy(){if(tones!=null)tones.release();super.onDestroy();}
 }

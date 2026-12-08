@@ -47,8 +47,10 @@ public final class DakonLearningSessionTest {
         check(count(s) == 0 && s.canUndo(), "removal can be undone in the expected task");
         s = roundTrip(s);
         check(s.undo() && count(s) == 1, "persisted undo restores removed seed");
-        check(!s.undo(), "cannot use undo to bypass clear task");
-        check(s.clearBoard() && count(s) == 0, "clear finishes last hands-on task");
+        check(!s.undo() && s.primaryEnabled(), "undo finishes the hands-on tutorial");
+        check(s.progressFraction() == 1f && s.highlightTool() == -1, "no further tool required");
+        DakonLearningSession old = roundTrip(s);
+        check(old.clearBoard() && roundTrip(old).primaryEnabled(), "old step six can finish after upgrade");
         check(s.primaryEnabled() && !s.isComplete(), "completion is explicit");
         check(!s.undo() && !s.tapHole(5), "completed tasks cannot be changed");
         s = roundTrip(s);

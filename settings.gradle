@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'NusMatika'
+rootProject.name = 'NusMatikaDakon'
 include ':app'

@@ -71,15 +71,17 @@ public final class WelcomeActivity extends Activity {
     private final class WelcomeSurface extends View {
         final DakonArtwork art;
         final WelcomeIcons icons;
+        final WelcomeBara bara;
         private boolean running,drawn;
         private long accumulated,tick;
         WelcomeSurface(Context context,Typeface font){
             super(context);art=new DakonArtwork(context,font);icons=new WelcomeIcons(art);
+            bara=new WelcomeBara(context.getAssets());
             // Rasterize this vector scene at the real viewport resolution.
             // This avoids blurred path masks and costly per-path GPU commands
             // on older HWUI renderers; other game screens keep their renderer.
             setLayerType(View.LAYER_TYPE_SOFTWARE,null);
-            setContentDescription("Buku NusMatika, karakter, dan lima ikon permainan tradisional.");
+            setContentDescription("Bara dan teman-teman menyambutmu di NusMatika.");
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);setFocusable(false);
         }
         void setRunning(boolean value){long now=SystemClock.uptimeMillis();if(running&&drawn)accumulated+=Math.max(0,now-tick);running=value;tick=now;if(value)invalidate();}
@@ -108,6 +110,7 @@ public final class WelcomeActivity extends Activity {
             human(c,ms,3,2,WelcomeCharacterArtwork.SACK,248,374,1.32f,-9,seconds,reduced);
             node=beginNode(c,ms,8,282,478,5,seconds,reduced);if(node>=0){icons.blocks(c,seconds,reduced);c.restoreToCount(node);}
 
+            bara.draw(c,ms,reduced);
             float pressed=content.begin.isPressed()?4:0;
             art.round(c,16,660,328,54,15,0xFF46A302);art.round(c,16,654+pressed,328,54,15,DakonArtwork.GREEN);
             art.text(c,"MULAI",180,688+pressed,17,850,DakonArtwork.INK,true);

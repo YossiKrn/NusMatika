@@ -20,3 +20,4 @@ public final class PetakUmpetAssemblyStore {
         preferences.edit().putString("board", model.encode()).apply();
     }
 }
+

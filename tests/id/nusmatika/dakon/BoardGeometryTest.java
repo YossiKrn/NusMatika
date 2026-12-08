@@ -32,11 +32,11 @@ public final class BoardGeometryTest {
         eq(-1,BoardGeometry.hitTool(184,534));
         eq(-1,BoardGeometry.hitTool(232,582));
         eq(4,BoardGeometry.hitTool(264,558));
-        eq(5,BoardGeometry.hitTool(320,558));
+        eq(-1,BoardGeometry.hitTool(320,558));
         eq(0,BoardGeometry.hitTool(16,534));
         eq(1,BoardGeometry.hitTool(120,582));
         eq(4,BoardGeometry.hitTool(240,534));
-        eq(5,BoardGeometry.hitTool(344-.01f,582));
+        eq(-1,BoardGeometry.hitTool(344-.01f,582));
         eq(-1,BoardGeometry.hitTool(68,558)); // Gap must not trigger a destructive tool.
         eq(-1,BoardGeometry.hitTool(320,600));
         // A compact pile must not hide an entire kind that the child placed.

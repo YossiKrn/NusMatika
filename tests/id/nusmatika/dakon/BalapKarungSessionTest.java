@@ -24,10 +24,27 @@ public final class BalapKarungSessionTest {
         run("unfinished level snapshots preserve attempts and require rechecking", BalapKarungSessionTest::levelResume);
         run("legacy progress migrates each stage without changing the old snapshot", BalapKarungSessionTest::legacyLevels);
         run("level completion unlocks in order and replay retains later progress", BalapKarungSessionTest::learningPath);
-        if (failures != 0) throw new AssertionError(failures + " tests failed");
+        measuredAnswers(); if (failures != 0) throw new AssertionError(failures + " tests failed");
         System.out.println("PASS: " + tests + " tests, " + assertions + " assertions");
     }
 
+    private static void measuredAnswers() {
+        for (int stage : new int[]{BalapKarungSession.NIROKKE, BalapKarungSession.NAMBAHI}) {
+            BalapKarungSession s = BalapKarungSession.forLevel(stage);
+            for (int i=0;i<3;i++) {
+                assert s.selectedUnit.isEmpty();
+                String unit=s.getQuestion().unit();
+                s.setAnswer(String.valueOf(s.getQuestion().expectedAnswer()));
+                assert s.submitMeasured()!=BalapKarungSession.Feedback.CORRECT;
+                s.selectUnit(unit.equals("detik")?"m":"detik");
+                assert s.submitMeasured()==BalapKarungSession.Feedback.INCORRECT;
+                s.selectUnit(unit);
+                assert s.submitMeasured()==BalapKarungSession.Feedback.CORRECT;
+                assert s.advance();
+            }
+            assert s.isLevelComplete();
+        }
+    }
     private static void raceMotion() {
         double[] speeds = {1.0, 1.5, 2.0, 3.0};
         double[] finishes = {12.0, 8.0, 6.0, 4.0};

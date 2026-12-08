@@ -47,7 +47,7 @@ public final class MainActivity extends Activity implements DakonView.Host {
         Typeface font;
         try { font=Typeface.createFromAsset(getAssets(),"fonts/Nunito.ttf"); }
         catch(RuntimeException error) { font=Typeface.create("sans-serif-rounded",Typeface.NORMAL); }
-        nara=new NaraRenderer(this);
+        nara=new NaraRenderer();
         game=new DakonView(this,session,nara,font,this);
         for(int index=0;index<answers.length;index++){
         final int field=index;
