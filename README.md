@@ -1,11 +1,12 @@
 # NusMatika
 
-Aplikasi Android native Java untuk pembelajaran matematika SD melalui permainan tradisional dan pendekatan Niteni, Nirokke, Nambahi. Versi V21 / 0.16.0 berisi seluruh progres sebelumnya, dengan empat permainan yang terhubung pada menu utama.
+Aplikasi Android native Java untuk pembelajaran matematika SD melalui permainan tradisional dan pendekatan Niteni, Nirokke, Nambahi. Versi V41 / 0.36.0 berisi seluruh progres sebelumnya, dengan lima permainan yang terhubung pada menu utama.
 
 | Permainan | Isi yang tersedia |
 | --- | --- |
 | Dakon | Kelipatan, faktor, KPK dan FPB; kegiatan 3N dan penyimpanan progres |
 | Balap Karung | Jarak, kecepatan rata-rata dan waktu; balapan serta latihan JKW |
+| Kelereng | Permainan kelereng dengan peta level, bidikan, dan LKPD. |
 | Petak Umpet | Tahap Belajar: cari kubus/balok yang tampak sebagian. Level 1: Nambahi, susun potongan menjadi bentuk L. Level 2: segera hadir. |
 | Engklek | Tahap Belajar: amati lipatan, lengkapi dan uraikan kubus/balok. Level 1: Nambahi, temukan pola dan berikan alasan. Level 2: segera hadir. |
 

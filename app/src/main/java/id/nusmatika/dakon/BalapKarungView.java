@@ -2,6 +2,8 @@ package id.nusmatika.dakon;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.graphics.Paint;
 import android.graphics.Color;
 import android.graphics.DashPathEffect;
 import android.graphics.Path;
@@ -28,14 +30,14 @@ public final class BalapKarungView extends View {
     }
     private final BalapKarungSession session;
     private final Host host;
-    private final NaraRenderer nara;
+    private final BaraTutor bara;
     private final DakonArtwork art;
+    private final LessonProgressFill progressFill = new LessonProgressFill();
     private final JkwTriangleArtwork triangle;
     private static final RectF INTRO_TRIANGLE=new RectF(16,142,344,558),EXAMPLE_TRIANGLE=new RectF(16,200,344,558);
     private static final RectF INLINE_TRIANGLE=new RectF(252,48,344,148);
     private static final int TRIANGLE=207;
-    private final long epoch=SystemClock.uptimeMillis();
-    private long tick=epoch;
+    private long tick=SystemClock.uptimeMillis(), animationMillis, afterRaceMillis;
     private double seconds;
     private boolean playing,running=true;
     private long tutorialMillis;
@@ -43,9 +45,10 @@ public final class BalapKarungView extends View {
     private int selected=2,pressed=-1,accessibilityFocus=-1,hovered=-1,keyboardFocus=203;
     private static final int ACTION=200,EXIT=201,SOUND=202,PLAY=203,REPLAY=204;
     private static final float FIELD_TOP=212,FIELD_HEIGHT=320,FIRST_GROUND=270,LANE_HEIGHT=80;
+    private final DashPathEffect startDashes=new DashPathEffect(new float[]{4,5},0);
 
-    public BalapKarungView(Context context,BalapKarungSession session,NaraRenderer nara,Typeface font,Host host){
-        super(context);this.session=session;this.nara=nara;this.host=host;art=new DakonArtwork(context,font);triangle=new JkwTriangleArtwork(context,font);
+    public BalapKarungView(Context context,BalapKarungSession session,BaraTutor bara,Typeface font,Host host){
+        super(context);this.session=session;this.bara=bara;this.host=host;art=new DakonArtwork(context,font);triangle=new JkwTriangleArtwork(context,font);
         keyboardFocus=session.isTriangleTutorial()?ACTION:session.getStage()==0?PLAY:ACTION;
         setBackgroundColor(Color.WHITE);setFocusable(true);setFocusableInTouchMode(true);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
@@ -60,23 +63,28 @@ public final class BalapKarungView extends View {
         if(active&&guided()&&correct()&&seconds<heroDuration())playing=true;
         if(active)invalidate();
     }
-    public void onEdited(){if(guided()&&!correct()){playing=false;seconds=0;}invalidate();}
+    public void onEdited(){if(guided()&&!correct()){playing=false;seconds=0;afterRaceMillis=0;}invalidate();}
     public void focusAction(){keyboardFocus=ACTION;invalidate();}
-    private void resetRace(){playing=false;seconds=0;selected=2;tick=SystemClock.uptimeMillis();accessibilityFocus=-1;
+    private void resetRace(){playing=false;seconds=0;afterRaceMillis=0;selected=2;tick=SystemClock.uptimeMillis();accessibilityFocus=-1;
         tutorialMillis=0;tutorialReadyAnnounced=false;
         keyboardFocus=session.isTriangleTutorial()?ACTION:session.getStage()==0?PLAY:ACTION;}
     private JkwTutorialMotion.Frame tutorialFrame(){return JkwTutorialMotion.at(session.getTriangleStep(),tutorialMillis,host.isReducedMotion(),session.triangleInstruction());}
     private void updateClock(){
-        long now=SystemClock.uptimeMillis();
+        updateClock(SystemClock.uptimeMillis());
+    }
+    private void updateClock(long frameTime){
+        long now=Math.max(tick,frameTime);
         if(running){
             long delta=Math.max(0,now-tick);
+            animationMillis+=delta;
             if(session.isTriangleTutorial())tutorialMillis+=delta;
             if(playing){seconds=Math.min(duration(),seconds+delta/1000.0);if(seconds>=duration())playing=false;}
+            else if(seconds>=duration())afterRaceMillis=Math.min(3000L,afterRaceMillis+delta);
         }
         tick=now;
     }
     private void playSolvedRace(){
-        seconds=0;tick=SystemClock.uptimeMillis();selected=2;
+        seconds=0;afterRaceMillis=0;tick=SystemClock.uptimeMillis();selected=2;
         if(host.isReducedMotion()){seconds=heroDuration();playing=false;}else playing=true;
     }
     private boolean actionEnabled(){
@@ -84,7 +92,7 @@ public final class BalapKarungView extends View {
         if(session.isTriangleTutorial())return tutorialFrame().ready;
         if(stage==BalapKarungSession.NITENI||stage==BalapKarungSession.COMPLETE)return true;
         if(correct())return !guided()||seconds>=heroDuration();
-        return session.canSubmit();
+        return session.canSubmit() && !session.selectedUnit.isEmpty();
     }
     private String actionLabel(){
         int stage=session.getStage();
@@ -100,10 +108,10 @@ public final class BalapKarungView extends View {
     }
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);if(getWidth()==0)return;
-        updateClock();c.save();c.scale(scale(),scale());
-        int stage=session.getStage();long elapsed=SystemClock.uptimeMillis()-epoch;
+        updateClock(getDrawingTime());c.save();c.scale(scale(),scale());
+        int stage=session.getStage();
         boolean reduced=host.isReducedMotion();
-        drawHeader(c);
+        drawHeader(c,reduced);
         int namedStage=session.isLevelComplete()?session.getLevel():stage;
         String stageName=namedStage==0?"Niteni":namedStage==1?"Nirokke":namedStage==2?"Nambahi":"Balap Karung";
         if(stage==1||stage==2)stageName+=" · "+(session.getIndex()+1)+"/3";
@@ -114,16 +122,22 @@ public final class BalapKarungView extends View {
         art.text(c,title,16,112,stage==3?27:24,850,DakonArtwork.INK,false);
         if(stage==1||stage==2)triangle.drawCompact(c,INLINE_TRIANGLE,session.triangleQuestionQuantity());
         if(stage==3){
-            nara.draw(c,new RectF(74,190,286,450),elapsed,reduced);
+            bara.draw(c,new RectF(74,190,286,450),animationMillis,reduced,BaraTutor.CHEER);
             if(session.isLevelComplete()){
-                art.text(c,(session.getLevel()<2 ? (session.getLevel()==0 ? "Niteni" : "Nirokke") : "Level 1")+" selesai",180,487,22,850,DakonArtwork.INK,true);
+                art.text(c,"Level "+(session.getLevel()+1)+" selesai",180,487,22,850,DakonArtwork.INK,true);
                 art.text(c,stageName+" tuntas!",180,521,17,800,0xFF3C8A00,true);
                 art.text(c,session.getLevel()<2?"Tahap berikutnya terbuka di jalur.":"Semua tahap Balap Karung tuntas.",180,557,14,700,0xFF777777,true);
             }
         }else if(session.isTriangleTutorial()){
             drawTutorial(c);
         }else{
-            nara.draw(c,new RectF(19,126,161,198),elapsed,reduced);
+            CharacterMotion.Cue cue=correct()?CharacterMotion.Cue.CORRECT
+                    :session.getFeedback()==BalapKarungSession.Feedback.INCORRECT?CharacterMotion.Cue.RETRY
+                    :CharacterMotion.Cue.IDLE;
+            int mood=correct()?(stage==2?BaraTutor.SURPRISE:BaraTutor.CHEER)
+                    :cue==CharacterMotion.Cue.RETRY?BaraTutor.PUZZLED
+                    :stage==2?BaraTutor.COUNT:BaraTutor.LISTEN;
+            bara.draw(c,new RectF(19,126,161,198),animationMillis,reduced,mood);
             if(stage==0){
                 art.text(c,BalapKarungSession.racerName(selected),174,146,17,800,DakonArtwork.INK,false);
                 art.text(c,number(Math.min(seconds,BalapKarungSession.raceFinishSeconds(selected)))+" detik",174,176,21,850,DakonArtwork.INK,false);
@@ -132,13 +146,13 @@ public final class BalapKarungView extends View {
                 art.text(c,formula,157,161,12.5f,800,0xFF777777,false);
                 art.text(c,session.getQuestion().calculation()+" = ?",157,188,21,850,DakonArtwork.INK,false);
             }
-            if(stage<2){drawTrack(c,elapsed,reduced);drawData(c);}
+            if(stage<2){drawTrack(c,reduced);drawData(c);}
             if(stage==0){
                 smallButton(c,PLAY,16,610,156,48,playing?"JEDA":seconds>=duration()?"MULAI LAGI":"MULAI");
                 smallButton(c,REPLAY,188,610,156,48,"ULANGI");
             }else if(stage==1){
                 drawAnswerBox(c);
-                if(session.getFeedback()==BalapKarungSession.Feedback.INCORRECT)art.text(c,"Coba hitung lagi.",157,205,12,800,0xFF777777,false);
+                if(session.getFeedback()==BalapKarungSession.Feedback.INCORRECT)art.text(c,"Periksa angka dan satuan.",157,205,12,800,0xFF777777,false);
                 if(correct())art.text(c,"Benar!",157,205,12,800,0xFF3C8A00,false);
             }else{
                 drawStory(c,session.getQuestion().story,16,235,328);
@@ -146,7 +160,7 @@ public final class BalapKarungView extends View {
                 art.round(c,16,352,328,182,15,0xFFF7F7F7);art.stroke(0xFFE5E5E5,2);c.drawRoundRect(16,352,344,534,15,15,art.paint);
                 art.text(c,"Jawaban",16,583,16,800,DakonArtwork.INK,false);drawAnswerBox(c);
                 if(correct())art.text(c,"Benar!",157,166,15,800,0xFF3C8A00,false);
-                else if(session.getFeedback()==BalapKarungSession.Feedback.INCORRECT)art.text(c,"Coba periksa hitunganmu.",151,166,13,800,DakonArtwork.INK,false);
+                else if(session.getFeedback()==BalapKarungSession.Feedback.INCORRECT)art.text(c,"Periksa angka dan satuan.",151,166,13,800,DakonArtwork.INK,false);
             }
         }
         boolean enabled=actionEnabled();float y=actionY(),press=pressed==ACTION&&enabled?4:0;
@@ -155,10 +169,7 @@ public final class BalapKarungView extends View {
         art.text(c,actionLabel(),180,y+34+press,17,850,enabled?DakonArtwork.INK:0xFFAFAFAF,true);
         if(accessibilityFocus>0){art.stroke(DakonArtwork.BLUE,2);c.drawRoundRect(bounds(accessibilityFocus),6,6,art.paint);}
         c.restore();
-        if(running&&isShown()){
-            if(session.isTriangleTutorial()&&!reduced)postInvalidateOnAnimation();
-            else if(!reduced||playing)postInvalidateDelayed(playing?33:83);
-        }
+        if(running&&isShown()&&(!reduced||playing))postInvalidateOnAnimation();
     }
     private void drawTutorial(Canvas c){
         JkwTutorialMotion.Frame frame=tutorialFrame();
@@ -186,17 +197,24 @@ public final class BalapKarungView extends View {
         }
         if(!line.isEmpty())art.text(c,line,x,y,size,weight,DakonArtwork.INK,false);
     }
-    private void drawHeader(Canvas c){
+    private void drawHeader(Canvas c,boolean reduced){
         art.stroke(0xFFAFAFAF,2.5f);c.drawLine(21,20,35,34,art.paint);c.drawLine(35,20,21,34,art.paint);
-        art.round(c,56,20,240,14,7,0xFFE5E5E5);
         float progress=session.getStage()==0?60:session.getStage()==1?90+session.getIndex()*20:session.getStage()==2?164+session.getIndex()*24:240;
         if(session.getLevel()==0&&session.getStage()==0)progress=240*session.getTriangleStep()/6f;
-        if(progress>0){art.round(c,56,20,progress,14,7,DakonArtwork.GREEN);if(progress>14)art.round(c,62,23,progress-14,4,2,0xFF89E219);}
+        progressFill.draw(c,art,240,progress,animationMillis,reduced);
         art.stroke(0xFFAFAFAF,2.5f);Path p=new Path();p.moveTo(321,23);p.lineTo(325,23);p.lineTo(331,18);p.lineTo(331,36);p.lineTo(325,31);p.lineTo(321,31);p.close();c.drawPath(p,art.paint);
         if(host.isSoundEnabled()){p.reset();p.moveTo(336,22);p.cubicTo(341,25,341,29,336,32);c.drawPath(p,art.paint);}
         else{c.drawLine(336,23,342,31,art.paint);c.drawLine(342,23,336,31,art.paint);}
     }
-    private void drawTrack(Canvas c,long elapsed,boolean reduced){
+    private Bitmap fieldArt;
+    private SackRacerArtwork.RaceSprites raceSprites;
+    private final RectF fieldBounds=new RectF(15,FIELD_TOP-1,345,FIELD_TOP+FIELD_HEIGHT+7);
+    private final Paint fieldPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+        super.onSizeChanged(w,h,oldW,oldH);
+        if(w!=oldW){fieldArt=null;raceSprites=null;}
+    }
+    private void drawField(Canvas c){
         art.round(c,16,FIELD_TOP+6,328,FIELD_HEIGHT,24,0xFFD4AA73);
         art.round(c,16,FIELD_TOP,328,FIELD_HEIGHT,24,0xFFF5D7A8);
         // Sparse, fixed pebbles keep the ground flat and illustrated rather than noisy.
@@ -209,17 +227,28 @@ public final class BalapKarungView extends View {
             }
             if(lane<3){art.stroke(0xFFFFF4DE,2);c.drawLine(30,ground+21,330,ground+21,art.paint);}
         }
-        art.stroke(0xFFC29761,2);art.paint.setPathEffect(new DashPathEffect(new float[]{4,5},0));c.drawLine(52,226,52,514,art.paint);art.paint.setPathEffect(null);
+        art.stroke(0xFFC29761,2);art.paint.setPathEffect(startDashes);c.drawLine(52,226,52,514,art.paint);art.paint.setPathEffect(null);
         for(int row=0;row<24;row++)for(int col=0;col<2;col++)art.round(c,309+col*5,226+row*12,5,12,0,(row+col)%2==0?0xFF9A714C:0xFFFFF8EB);
+    }
+    private void drawTrack(Canvas c,boolean reduced){
+        if(fieldArt==null){
+            float density=Math.min(4f,scale());
+            fieldArt=Bitmap.createBitmap((int)Math.ceil(fieldBounds.width()*density),
+                    (int)Math.ceil(fieldBounds.height()*density),Bitmap.Config.ARGB_8888);
+            Canvas buffer=new Canvas(fieldArt);
+            buffer.scale(fieldArt.getWidth()/fieldBounds.width(),fieldArt.getHeight()/fieldBounds.height());
+            buffer.translate(-fieldBounds.left,-fieldBounds.top);
+            drawField(buffer);
+            raceSprites=new SackRacerArtwork.RaceSprites(scale()*.64f);
+        }
+        c.drawBitmap(fieldArt,null,fieldBounds,fieldPaint);
         for(int i=0;i<4;i++){
             float ground=FIRST_GROUND+i*LANE_HEIGHT;
             double distance=guided()?session.getQuestion().distance:BalapKarungSession.RACE_DISTANCE;
             double speed=guided()?session.getQuestion().speed*BalapKarungSession.raceSpeed(i)/2.0:BalapKarungSession.raceSpeed(i);
             double position=Math.min(distance,seconds*speed);
-            float x=52+260*(float)(position/distance);
-            float phase=playing?(float)((seconds*2.4+i*.17)%1):0;
-            if(position>=distance)phase=0;
-            SackRacerArtwork.draw(c,i,x,ground,.64f,phase,reduced);
+            SackRacerArtwork.drawRace(c,raceSprites,i,52,260,ground,.64f,(float)seconds,(float)(distance/speed),
+                    afterRaceMillis*.001f,animationMillis*.001f,reduced);
             art.text(c,BalapKarungSession.racerName(i),33,ground+15,11.5f,800,i==selected?DakonArtwork.INK:0xFF795B3D,false);
             if(position>=distance)art.text(c,number(distance/speed)+" detik",274,ground+15,11.5f,800,0xFF795B3D,true);
         }
@@ -238,7 +267,7 @@ public final class BalapKarungView extends View {
     private void drawAnswerBox(Canvas c){
         int border=session.getFeedback()==BalapKarungSession.Feedback.INCORRECT?DakonArtwork.CORAL:correct()?DakonArtwork.GREEN:0xFFE5E5E5;
         art.round(c,16,605,328,54,15,0xFFF7F7F7);art.stroke(border,2);c.drawRoundRect(16,605,344,659,15,15,art.paint);
-        art.text(c,session.getQuestion().unit(),294,639,15,800,0xFF777777,true);
+        
     }
     private void drawStory(Canvas c,String story,float x,float baseline,float width){
         String line="";float y=baseline;art.paint.setTextSize(18);
@@ -282,7 +311,7 @@ public final class BalapKarungView extends View {
             if(id>=10&&id<14){selected=id-10;invalidate();sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);return true;}
             if(id==REPLAY){resetRace();invalidate();return true;}
             if(id==PLAY){
-                updateClock();if(playing)playing=false;else{if(seconds>=duration())seconds=0;playing=true;tick=SystemClock.uptimeMillis();if(host.isReducedMotion()){seconds=duration();playing=false;}}
+                updateClock();if(playing)playing=false;else{if(seconds>=duration()){seconds=0;afterRaceMillis=0;}playing=true;tick=SystemClock.uptimeMillis();if(host.isReducedMotion()){seconds=duration();playing=false;}}
                 invalidate();return true;
             }
         }
@@ -291,9 +320,9 @@ public final class BalapKarungView extends View {
             if(session.isLevelComplete()){host.onExit();return true;}
             if(stage==0||stage==3||correct()){session.advance();resetRace();host.onSessionChanged();}
             else{
-                BalapKarungSession.Feedback result=session.submitAnswer();host.onSessionChanged();host.playTap(result==BalapKarungSession.Feedback.CORRECT);
+                BalapKarungSession.Feedback result=session.submitMeasured();host.onSessionChanged();host.playTap(result==BalapKarungSession.Feedback.CORRECT);
                 if(result==BalapKarungSession.Feedback.CORRECT&&guided())playSolvedRace();
-                announceForAccessibility(result==BalapKarungSession.Feedback.CORRECT?"Benar.":"Coba periksa hitunganmu.");
+                announceForAccessibility(result==BalapKarungSession.Feedback.CORRECT?"Benar.":"Periksa angka dan satuan.");
             }
             sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);invalidate();return true;
         }

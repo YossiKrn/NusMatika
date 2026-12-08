@@ -75,6 +75,15 @@ public final class BalapKarungSession {
     public static final int TRIANGLE_RACE_STEP = 5;
     private int triangleStep = TRIANGLE_RACE_STEP;
     private Feedback feedback;
+    String selectedUnit="";
+    void selectUnit(String value){
+        if(!value.equals(selectedUnit)){selectedUnit=value;feedback=Feedback.NONE;}
+    }
+    Feedback submitMeasured(){
+        Feedback result=submitAnswer();
+        if(result==Feedback.CORRECT && !getQuestion().unit().equals(selectedUnit))feedback=Feedback.INCORRECT;
+        return feedback;
+    }
     private final String[] answers = new String[QUESTIONS.length];
     private final String[] working = new String[QUESTIONS.length];
 
@@ -193,6 +202,7 @@ public final class BalapKarungSession {
             }
         }
         feedback = Feedback.NONE;
+        selectedUnit="";
         if (stage != COMPLETE) {
             answers[currentSlot()] = "";
             working[currentSlot()] = "";

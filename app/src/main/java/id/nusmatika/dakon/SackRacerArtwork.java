@@ -1,6 +1,8 @@
 package id.nusmatika.dakon;
 
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.graphics.RectF;
 import android.graphics.Paint;
 import android.graphics.Path;
 
@@ -150,39 +152,152 @@ public final class SackRacerArtwork {
         }
     };
 
-    /**
-     * Draws one racer with feet at groundY and a shadow anchored to the ground.
-     * phase is one repeating 0..1 hop cycle; negative/overflow phases wrap.
-     * Head, neck, arms, hands and sack share one connected body transform.
-     * Reduced motion always draws a neutral, unsquashed pose.
-     */
+    // Cached artwork is ordered as rear hair, neck and sack, then front face.
+    private static final int[] BACK_COUNT = {1, 6, 1, 2};
+    private static final int[] FACE_START = {15, 20, 15, 16};
+    private static final int[] EYES_START = {19, 27, 18, 19};
+    private static final float[] EYE_LEFT_Y = {-55.5f, -54.5f, -55.5f, -55.5f};
+    private static final float[] EYE_RIGHT_Y = {-56, -55, -57.2f, -56};
+    private static final ThreadLocal<SackRaceMotion.Pose> MOTION =
+            ThreadLocal.withInitial(SackRaceMotion.Pose::new);
+
+    /** The six sack layers (edge through seam) precede the two gripping hands. */
+    static void drawEmptySack(Canvas canvas, float centerX, float groundY, float scale) {
+        int frame = canvas.save();
+        canvas.translate(centerX, groundY);
+        canvas.rotate(-7f, 0f, -20f * scale);
+        canvas.scale(scale, scale);
+        Paint paint = PAINT.get();
+        for (int i = 5; i <= 10; i++) drawPart(canvas, paint, RACERS[0][i]);
+        canvas.restoreToCount(frame);
+    }
+
+    /** Staged hop for small game illustrations. */
     public static void draw(Canvas canvas, int racer, float centerX, float groundY,
                             float scale, float phase, boolean reducedMotion) {
+        int actor = Math.floorMod(racer, RACERS.length);
+        SackRaceMotion.Pose motion = MOTION.get();
+        SackRaceMotion.preview(actor, finite(phase) ? phase : 0, reducedMotion, motion);
+        drawPose(canvas, actor, centerX, groundY, scale, motion,null);
+    }
+
+    /** Only the rigid parts are cached. Eyes, brows, the mouth and the moving
+     * shadow still follow the live pose. The map keeps its vector rendering. */
+    static final class RaceSprites {
+        private final Group[][] groups=new Group[4][3];
+        private final Paint filter=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        RaceSprites(float pixelsPerUnit){
+            float density=Math.max(1,Math.min(4,pixelsPerUnit*1.25f));
+            for(int actor=0;actor<4;actor++){
+                int[] split={0,BACK_COUNT[actor],FACE_START[actor],EYES_START[actor]};
+                for(int i=0;i<3;i++)groups[actor][i]=new Group(RACERS[actor],split[i],split[i+1],density);
+            }
+        }
+        void draw(Canvas c,int actor,int group){groups[actor][group].draw(c,filter);}
+    }
+
+    private static final class Group {
+        final Bitmap pixels;
+        final RectF bounds=new RectF();
+        Group(Part[] parts,int from,int to,float density){
+            RectF box=new RectF();
+            for(int i=from;i<to;i++){
+                parts[i].path.computeBounds(box,true);
+                box.inset(-1-parts[i].stroke,-1-parts[i].stroke);
+                bounds.union(box);
+            }
+            if(bounds.isEmpty()){pixels=null;return;}
+            pixels=Bitmap.createBitmap((int)Math.ceil(bounds.width()*density),
+                    (int)Math.ceil(bounds.height()*density),Bitmap.Config.ARGB_8888);
+            Canvas c=new Canvas(pixels);
+            c.scale(pixels.getWidth()/bounds.width(),pixels.getHeight()/bounds.height());
+            c.translate(-bounds.left,-bounds.top);
+            for(int i=from;i<to;i++)drawPart(c,PAINT.get(),parts[i]);
+        }
+        void draw(Canvas c,Paint filter){if(pixels!=null)c.drawBitmap(pixels,null,bounds,filter);}
+    }
+
+    static void drawRace(Canvas canvas, RaceSprites sprites, int actor, float startX, float trackWidth, float groundY, float scale,
+                         float seconds, float finish, float afterRace, float idleTime,
+                         boolean reducedMotion) {
+        SackRaceMotion.Pose motion = MOTION.get();
+        SackRaceMotion.race(actor, seconds, finish, afterRace, idleTime, reducedMotion, motion);
+        drawPose(canvas, actor, startX+trackWidth*motion.progress, groundY, scale, motion,sprites);
+    }
+
+    private static void drawPose(Canvas canvas, int id, float x, float y, float scale,
+                                 SackRaceMotion.Pose pose,RaceSprites sprites) {
         if (canvas == null || !(scale > 0f) || !finite(scale)
-                || !finite(centerX) || !finite(groundY)) return;
-        float p = finite(phase) ? phase - (float) Math.floor(phase) : 0f;
-        float hop = reducedMotion ? 0f : 8f * (float) Math.sin(Math.PI * p);
-        float wave = reducedMotion ? 0f : (float) Math.cos(Math.PI * 2f * p);
-        float tilt = reducedMotion ? 0f : 2.8f * (float) Math.sin(Math.PI * 2f * p);
+                || !finite(x) || !finite(y)) return;
         Paint paint = PAINT.get();
-        int checkpoint = canvas.save();
-        canvas.translate(centerX, groundY);
+        int frame = canvas.save();
+        canvas.translate(x, y);
         canvas.scale(scale, scale);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0x29315C48);
-        float shadowWidth = 24f * (1f - .2f * hop / 8f);
+        float shadowWidth = 24f - .36f * pose.lift;
         canvas.drawOval(-shadowWidth, -2f, shadowWidth, 5f, paint);
-        canvas.translate(0f, -hop);
-        canvas.rotate(tilt, 0f, -14f);
-        canvas.scale(1f + .018f * wave, 1f - .025f * wave);
-        int id = ((racer % RACERS.length) + RACERS.length) % RACERS.length;
-        for (Part part : RACERS[id]) {
-            paint.setColor(part.color);
-            paint.setStyle(part.stroke > 0f ? Paint.Style.STROKE : Paint.Style.FILL);
-            paint.setStrokeWidth(part.stroke);
-            canvas.drawPath(part.path, paint);
+        canvas.translate(0, -pose.lift);
+        canvas.rotate(pose.lean, 0, -3);
+        canvas.scale(1 - pose.stretch * .61f, 1 + pose.stretch);
+
+        Part[] parts = RACERS[id];
+        int head = canvas.save();
+        poseHead(canvas, pose);
+        if(sprites!=null)sprites.draw(canvas,id,0);
+        else for (int i = 0; i < BACK_COUNT[id]; i++) drawPart(canvas, paint, parts[i]);
+        canvas.restoreToCount(head);
+        if(sprites!=null)sprites.draw(canvas,id,1);
+        else for (int i = BACK_COUNT[id]; i < FACE_START[id]; i++) drawPart(canvas, paint, parts[i]);
+
+        head = canvas.save();
+        poseHead(canvas, pose);
+        int eyes = EYES_START[id];
+        if(sprites!=null)sprites.draw(canvas,id,2);
+        else for (int i = FACE_START[id]; i < eyes; i++) drawPart(canvas, paint, parts[i]);
+        drawEye(canvas, paint, parts[eyes], parts[eyes + 2], -5.3f, EYE_LEFT_Y[id], pose);
+        drawEye(canvas, paint, parts[eyes + 1], parts[eyes + 3], 6.7f, EYE_RIGHT_Y[id], pose);
+        int brow = canvas.save();
+        canvas.translate(0, -pose.brow);
+        drawPart(canvas, paint, parts[eyes + 4]);
+        drawPart(canvas, paint, parts[eyes + 5]);
+        canvas.restoreToCount(brow);
+        canvas.scale(1 + .16f * pose.smile, 1 + .38f * pose.smile, 2, -48);
+        for (int i = eyes + 6; i < parts.length; i++) drawPart(canvas, paint, parts[i]);
+        canvas.restoreToCount(head);
+        canvas.restoreToCount(frame);
+    }
+
+    private static void poseHead(Canvas c, SackRaceMotion.Pose pose) {
+        c.translate(0, pose.headY);
+        c.rotate(pose.head, 0, -46);
+    }
+
+    private static void drawEye(Canvas c, Paint paint, Part white, Part pupil,
+                                float x, float y, SackRaceMotion.Pose pose) {
+        int eye = c.save();
+        c.scale(1, 1 - .94f * pose.blink, x, y);
+        drawPart(c, paint, white);
+        if (pose.gaze != 0) {
+            c.clipPath(white.path);
+            c.translate(pose.gaze, 0);
         }
-        canvas.restoreToCount(checkpoint);
+        drawPart(c, paint, pupil);
+        c.restoreToCount(eye);
+        if (pose.blink > .55f) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.4f);
+            paint.setColor(0xFF48251F);
+            paint.setAlpha(Math.round(255 * CharacterMotion.ease((pose.blink - .55f) / .45f)));
+            c.drawArc(x - 4, y - 2, x + 4, y + 2.8f, 205, 130, false, paint);
+        }
+    }
+
+    private static void drawPart(Canvas canvas, Paint paint, Part part) {
+        paint.setColor(part.color);
+        paint.setStyle(part.stroke > 0f ? Paint.Style.STROKE : Paint.Style.FILL);
+        paint.setStrokeWidth(part.stroke);
+        canvas.drawPath(part.path, paint);
     }
 
     private static boolean finite(float value) {

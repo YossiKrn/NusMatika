@@ -25,6 +25,8 @@ public final class WelcomeCharacterArtwork {
     private static final ThreadLocal<Paint> BRUSH=new ThreadLocal<Paint>() {
         @Override protected Paint initialValue(){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);return p;}
     };
+    private static final ThreadLocal<CharacterMotion.TariPose> MAP_TARI =
+            ThreadLocal.withInitial(CharacterMotion.TariPose::new);
     private WelcomeCharacterArtwork(){}
     private static final Path BROAD=path("M -23 -17 Q -30 -13 -28 1 L -25 24 Q -23 33 -10 34 L 15 32 Q 27 31 27 19 L 24 -8 Q 23 -19 9 -20 Z");
     private static final Path BROAD_SIDE=path("M 15 -18 Q 25 -14 25 -5 L 27 20 Q 27 31 15 32 L 11 0 Z");
@@ -97,6 +99,11 @@ public final class WelcomeCharacterArtwork {
         float blink=reduced?0:Math.max(blink(t,2.2f+id*.37f),blink(t,8.1f-id*.31f));
         Paint p=BRUSH.get();int saved=c.save();c.translate(centerX,centerY);c.scale(scale,scale);
         c.rotate(finite(rotation)?rotation:0);c.scale(1f+breath*.009f,1f-breath*.009f);
+        if((id==0 && action==SIT) || (id==3 && action==POINT)){
+            WelcomeBimaTara.draw(c,p,id,breath,gesture,follow,gaze,blink,expression);
+            c.restoreToCount(saved);
+            return;
+        }
         if(action==SACK){
             sack(c,p,id,breath,follow,gaze,blink,expression);c.restoreToCount(saved);return;
         }
@@ -136,6 +143,82 @@ public final class WelcomeCharacterArtwork {
         head(c,p,id,gaze,blink,expression);c.restoreToCount(head);
         c.restoreToCount(torso);c.restoreToCount(saved);
     }
+    /** Tari's map pose has its own timing and keeps the original costume paths. */
+    static void drawMapTari(Canvas canvas, float scale, float seconds, boolean reduced) {
+        int id = 3;
+        CharacterMotion.TariPose motion = MAP_TARI.get();
+        CharacterMotion.mapTari(finite(seconds) ? seconds : 0, reduced, motion);
+        Paint p = BRUSH.get();
+        int figure = canvas.save();
+        canvas.scale(scale, scale);
+        canvas.translate(motion.x, motion.y);
+        canvas.rotate(motion.lean, 0, 24);
+        canvas.scale(1 - motion.stretch * .60f, 1 + motion.stretch, 0, 27);
+
+        int leg = canvas.save();
+        canvas.rotate(-motion.legs * .7f, -11, 34);
+        shape(canvas, p, TARI_FAR_LEG, 0xFF6F4DBC);
+        flatShoe(canvas, p, -10, 70, -16, 0xFFAC368F, 0xFF9174D1, .94f);
+        canvas.restoreToCount(leg);
+        leg = canvas.save();
+        canvas.rotate(motion.legs, 11, 34);
+        shape(canvas, p, TARI_NEAR_LEG, PANTS[id]);
+        flatShoe(canvas, p, 29, 69, -20, SHOES[id], 0xFFA88BEA, 1);
+        canvas.restoreToCount(leg);
+
+        arm(canvas, p, id, -1, 28 + motion.otherArm, -20 - motion.otherArm * .4f, .9f, false);
+        shape(canvas, p, TARI_TUNIC, SHIRT[id]);
+        shape(canvas, p, TARI_HEM, 0xFFF291D0);
+        arm(canvas, p, id, 1, -100 + motion.shoulder, 8 + motion.elbow, 1, true);
+
+        canvas.translate(-1, -39 + motion.headY);
+        canvas.rotate(-3 + motion.head, 0, 15);
+        shape(canvas, p, HIJAB, 0xFFF49AD9);
+        shape(canvas, p, HIJAB_SIDE, 0xFFE174C2);
+        shape(canvas, p, TARI_FACE, SKIN[id]);
+        float look = 1.2f + motion.lookX * .75f;
+        drawMapEye(canvas, p, -10, -2, 13, 11, look, motion.lookY, motion.blink);
+        drawMapEye(canvas, p, 7, -2, 10, 12, look, motion.lookY, motion.blink);
+        float brow = motion.brow;
+        arc(canvas, p, -18, -16 - brow, -6, -9 - brow, 205, 130, 2.6f, 0xFF66312B);
+        arc(canvas, p, 0, -16 - brow * .5f, 12, -9 - brow * .5f, 205, 130, 2.6f, 0xFF66312B);
+        int mouth = canvas.save();
+        canvas.scale(1, .45f + .55f * motion.smile, 0, 10);
+        shape(canvas, p, TARI_SMILE, 0xFF9F443D);
+        shape(canvas, p, TARI_TONGUE, 0xFFF47E72);
+        line(canvas, p, -2, 10, 9, 9, 2.2f, 0xFFFFF9EE);
+        canvas.restoreToCount(mouth);
+        shape(canvas, p, HIJAB_FOLD, 0xFFFFB6E6);
+        canvas.restoreToCount(figure);
+    }
+
+    private static void drawMapEye(Canvas c, Paint p, float x, float y, float w, float h,
+                                   float gaze, float down, float blink) {
+        int eye = c.save();
+        c.translate(x, y);
+        int inner = c.save();
+        c.scale(1, 1 - .91f * blink);
+        int alpha = Math.round(255 * Math.min(1, (1 - blink) / .3f));
+        fill(p, 0xFFFFFCEF);
+        p.setAlpha(alpha);
+        c.drawRoundRect(-w / 2, -h / 2, w / 2, h / 2, w * .43f, w * .43f, p);
+        float rx = w * .21f, ry = h * .27f;
+        gaze = CharacterMotion.clamp(gaze, -w * .24f, w * .24f);
+        down = CharacterMotion.clamp(down, -h * .17f, h * .17f) + h * .035f;
+        fill(p, INK);
+        p.setAlpha(alpha);
+        c.drawOval(gaze - rx, down - ry, gaze + rx, down + ry, p);
+        c.restoreToCount(inner);
+        if (blink > .6f) {
+            fill(p, INK);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2.3f);
+            p.setAlpha(Math.round(255 * (blink - .6f) / .4f));
+            c.drawArc(-w * .43f, -1.8f, w * .43f, 3.8f, 205, 130, false, p);
+        }
+        c.restoreToCount(eye);
+    }
+
     private static void drawTariLegs(Canvas c,Paint p,float follow){
         int s=c.save();c.rotate(follow*1.2f,0,30);
         shape(c,p,TARI_FAR_LEG,0xFF6F4DBC);
@@ -161,7 +244,7 @@ public final class WelcomeCharacterArtwork {
         shape(c, p, RAKA_EXTENDED_LEG, PANTS[1]);
         c.rotate(-13, 161, 98);
         oval(c, p, 150, 83, 170, 113, 0xFF4FAADB);
-        rr(c, p, 164, 69, 15, 34, 7.5f, SHOES[1]);
+        WelcomeRaka.shoe(c,p);
         c.restore();
         shape(c, p, RAKA_TUCKED_LEG, PANTS[1]);
 
@@ -169,10 +252,11 @@ public final class WelcomeCharacterArtwork {
         c.save();
         c.rotate(2 * gesture, 70, 70);
         limb(c, p, 72, 70, 74, 46, 14, SHIRT[1]);
-        limb(c, p, 74, 46, 71, 28, 12, SHADE[1]);
-        circle(c, p, 71, 27, 9, SHADE[1]);
+        limb(c, p, 74, 46, 71, 28, 12, SKIN[1]);
+        circle(c, p, 71, 27, 9, SKIN[1]);
         c.restore();
         shape(c, p, RAKA_JUMP_SHIRT, SHIRT[1]);
+        WelcomeRaka.shirtTrim(c,p);
         c.save();
         c.rotate(2.5f * gesture, 68, 88);
         limb(c, p, 69, 87, 43, 102, 18, SHIRT[1]);
@@ -183,7 +267,7 @@ public final class WelcomeCharacterArtwork {
         c.translate(49, 68);
         c.rotate(-12 + follow * 2);
         c.scale(1.08f, 1.08f);
-        head(c, p, 1, gaze, blink, expression);
+        WelcomeRaka.head(c, p, expression);
         c.restore();
         c.restore();
     }
@@ -197,13 +281,17 @@ public final class WelcomeCharacterArtwork {
         int saved=c.save();c.translate(0,-2.5f*follow);
         // Back rim, shirt, face and foreground gripping hands are ordered by depth.
         shape(c,p,SACK_BACK,0xFFAE7136);
-        rr(c,p,-21,-13,42,25,9,SHIRT[id]);
-        limb(c,p,-17,-9,-29,1,11,SHADE[id]);limb(c,p,-29,1,-25,13,10,SKIN[id]);
-        limb(c,p,17,-10,28,3,12,SKIN[id]);limb(c,p,28,3,26,14,11,SKIN[id]);
-        int h=c.save();c.translate(2,-39+breath);c.rotate(-6+follow*5,0,7);head(c,p,id,gaze,blink,expression);c.restoreToCount(h);
+        int skin=id==2?WelcomeNara.SKIN:SKIN[id];
+        rr(c,p,-21,-13,42,25,9,id==2?WelcomeNara.TEE:SHIRT[id]);
+        limb(c,p,-17,-9,-29,1,11,id==2?skin:SHADE[id]);limb(c,p,-29,1,-25,13,10,skin);
+        limb(c,p,17,-10,28,3,12,skin);limb(c,p,28,3,26,14,11,skin);
+        if(id==2)WelcomeNara.sleeves(c,p);
+        int h=c.save();c.translate(2,-39+breath);c.rotate(-6+follow*5,0,7);
+        if(id==2)WelcomeNara.head(c,p,gaze,blink,expression);else head(c,p,id,gaze,blink,expression);
+        c.restoreToCount(h);
         shape(c,p,SACK_FACE,0xFFE6B25B);shape(c,p,SACK_SIDE,0xFFC68A3D);shape(c,p,SACK_FACET,0xFFF5CB78);
         shape(c,p,SACK_RIM,0xFFF1C26A);
-        rr(c,p,-31,3,13,16,6,SKIN[id]);rr(c,p,20,5,13,16,6,SKIN[id]);
+        rr(c,p,-31,3,13,16,6,skin);rr(c,p,20,5,13,16,6,skin);
         c.restoreToCount(saved);
     }
     private static void leg(Canvas c,Paint p,int id,float x,float y,float angle,float thigh,float shin,float knee,float width,boolean near){
@@ -291,8 +379,8 @@ public final class WelcomeCharacterArtwork {
     private static float smooth(float t){return t*t*t*(t*(t*6-15)+10);}
     private static float sine(float phase){return (float)Math.sin(phase);}
     private static boolean finite(float v){return !Float.isNaN(v)&&!Float.isInfinite(v);}
-    private static void fill(Paint p,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);p.setAlpha(255);}
-    private static void shape(Canvas c,Paint p,Path path,int color){fill(p,color);c.drawPath(path,p);}
+    static void fill(Paint p,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);p.setAlpha(255);}
+    static void shape(Canvas c,Paint p,Path path,int color){fill(p,color);c.drawPath(path,p);}
     private static void rr(Canvas c,Paint p,float x,float y,float w,float h,float r,int color){fill(p,color);c.drawRoundRect(x,y,x+w,y+h,r,r,p);}
     private static void oval(Canvas c,Paint p,float l,float t,float r,float b,int color){fill(p,color);c.drawOval(l,t,r,b,p);}
     private static void circle(Canvas c,Paint p,float x,float y,float r,int color){fill(p,color);c.drawCircle(x,y,r,p);}
@@ -300,7 +388,7 @@ public final class WelcomeCharacterArtwork {
     private static void line(Canvas c,Paint p,float x1,float y1,float x2,float y2,float width,int color){fill(p,color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);c.drawLine(x1,y1,x2,y2,p);}
     private static void arc(Canvas c,Paint p,float l,float t,float r,float b,float start,float sweep,float width,int color){fill(p,color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);c.drawArc(l,t,r,b,start,sweep,false,p);}
     /** Small authoring parser used only once while immutable cached paths initialize. */
-    private static Path path(String source){
+    static Path path(String source){
         ArrayList<String> tokens=new ArrayList<>();Matcher m=Pattern.compile("[MLQCZ]|[-+]?(?:[0-9]*\\.)?[0-9]+").matcher(source);
         while(m.find())tokens.add(m.group());Path p=new Path();int i=0;
         while(i<tokens.size()){

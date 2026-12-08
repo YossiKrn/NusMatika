@@ -5,7 +5,6 @@ import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -33,6 +32,7 @@ import android.widget.Toast;
 
 /** Hosts each independent Dakon level with real Android inputs and accessible tools. */
 public final class DakonLearningActivity extends Activity implements DakonLearningView.Host {
+    private FrameLayout safe;
     private DakonLearningSession session;
     private DakonLearningStore store;
     private DakonLearningView game;
@@ -41,7 +41,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
     private EditText answer,working;
     private Button back,primary,hint;
     private Dialog hintDialog;
-    private final ToolButton[] tools=new ToolButton[6];
+    private final ToolButton[] tools=new ToolButton[5];
     private Typeface font;
     private boolean updating;
 
@@ -59,15 +59,15 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         answer=createInput(false);working=createInput(true);
         back=createButton("×");back.setContentDescription("Simpan dan kembali ke jalur");back.setTextColor(0xFFAFAFAF);
         back.setBackgroundColor(Color.TRANSPARENT);back.setOnClickListener(v->exit());
-        hint=createButton("Bantuan");hint.setContentDescription("Buka bantuan untuk soal ini");
-        hint.setTextColor(0xFF735099);hint.setOnClickListener(v->showHint());
+        hint=new ToolButton(this,DakonToolIcons.HELP);hint.setContentDescription("Buka bantuan untuk soal ini");
+        hint.setTooltipText("Bantuan");hint.setOnClickListener(v->showHint());
         primary=createButton("");primary.setOnClickListener(v->performPrimary());
-        int[] toolKinds={DakonSession.BLUE,DakonSession.CORAL,DakonLearningSession.PURPLE,DakonSession.REMOVE,DakonLearningSession.UNDO,DakonLearningSession.CLEAR};
+        int[] toolKinds={DakonSession.BLUE,DakonSession.CORAL,DakonLearningSession.PURPLE,DakonSession.REMOVE,DakonLearningSession.UNDO};
         for(int index=0;index<tools.length;index++){
             final int tool=toolKinds[index];
             tools[index]=new ToolButton(this,tool);
             tools[index].setOnClickListener(v->{
-                boolean changed=tool==100?session.undo():tool==101?session.clearBoard():session.selectTool(tool);
+                boolean changed=tool==DakonLearningSession.UNDO?session.undo():session.selectTool(tool);
                 if(changed)onBoardChanged();
             });
         }
@@ -75,7 +75,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);scroll.setBackgroundColor(Color.WHITE);
         scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
-        FrameLayout safe=new FrameLayout(this);safe.setBackgroundColor(Color.WHITE);
+        safe=new FrameLayout(this);safe.setBackgroundColor(Color.WHITE);
         safe.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
@@ -180,15 +180,22 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
     }
 
     private void refresh(){
+        if (session != null && session.isComplete() && safe != null) {
+            game.setRunning(false);
+            store.markComplete(session.getLevel());
+            LevelCelebration.show(safe,font,this::exit);
+            return;
+        }
+
         if(session==null||game==null)return;
         boolean board=game.boardVisible();
         for(int index=0;index<tools.length;index++){
             ToolButton button=tools[index];int tool=button.tool;
             boolean seed=tool==DakonSession.BLUE||tool==DakonSession.CORAL||tool==DakonLearningSession.PURPLE;
             button.setVisibility(board&&(tool!=DakonLearningSession.PURPLE||game.threeOperandTools())?View.VISIBLE:View.GONE);
-            button.setText(seed?session.seedLabel(tool):tool==DakonSession.REMOVE?"Hapus":tool==DakonLearningSession.UNDO?"Urungkan":"Kosongkan");
+            button.setText(seed?session.seedLabel(tool):tool==DakonSession.REMOVE?"Hapus":"Urungkan");
             boolean seedEnabled=session.getLevel()>=2||session.getTool()==tool||session.highlightTool()==tool;
-            boolean enabled=tool==DakonSession.REMOVE?session.canRemove():tool==DakonLearningSession.UNDO?session.canUndo():tool==DakonLearningSession.CLEAR?session.canClear():board&&seedEnabled;
+            boolean enabled=tool==DakonSession.REMOVE?session.canRemove():tool==DakonLearningSession.UNDO?session.canUndo():board&&seedEnabled;
             button.setEnabled(enabled);button.setAlpha(enabled?1f:.38f);
             boolean selected=(seed||tool==DakonSession.REMOVE)&&session.getTool()==tool;
             int color=tool==DakonSession.CORAL?DakonArtwork.CORAL:tool==DakonLearningSession.PURPLE?DakonArtwork.PURPLE:DakonArtwork.BLUE;
@@ -212,7 +219,6 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         game.setContentDescription(session.isComplete()?session.title()+" selesai. Kembali ke jalur."
                 :session.title()+". "+session.progressText()+". "+session.instruction()+". "+session.prompt());
         content.requestLayout();game.invalidate();
-        if(session.isComplete())store.markComplete(session.getLevel());
     }
 
     private void updateText(EditText field,String value){
@@ -265,11 +271,11 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
             int height=Math.max(Math.round(game.minimumHeight()*scale),MeasureSpec.getSize(heightSpec));
             setMeasuredDimension(width,height);measureAt(game,360,height/scale,scale);
             measureAt(back,48,48,scale);back.setTextSize(TypedValue.COMPLEX_UNIT_PX,30*scale);
-            measureAt(hint,104,44,scale);hint.setTextSize(TypedValue.COMPLEX_UNIT_PX,14*scale);
+            measureAt(hint,44,44,scale);
             boolean three=game.threeOperandTools();
             for(ToolButton tool:tools){
-                boolean action=tool.tool==DakonSession.REMOVE||tool.tool==DakonLearningSession.UNDO||tool.tool==DakonLearningSession.CLEAR;
-                measureAt(tool,three?104:60.8f,three&&action?54:68,scale);
+                boolean action=tool.tool==DakonSession.REMOVE||tool.tool==DakonLearningSession.UNDO;
+                measureAt(tool,three?(action?160:104):76,three&&action?54:68,scale);
                 tool.setTextSize(TypedValue.COMPLEX_UNIT_PX,(three?11:10)*scale);
                 tool.setPadding(0,Math.round((three&&action?26:31)*scale),0,Math.round(5*scale));
             }
@@ -284,11 +290,12 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
             float scale=(right-left)/360f;game.layout(0,0,right-left,bottom-top);
             place(back,4,3,48,48,scale);
-            place(hint,240,50,104,44,scale);
+            place(hint,300,50,44,44,scale);
             if(game.threeOperandTools()){
-                for(int index=0;index<tools.length;index++)place(tools[index],16+(index%3)*112,index<3?534:610,104,index<3?68:54,scale);
+                for(int i=0;i<3;i++) place(tools[i],16+i*112,534,104,68,scale);
+                for(int i=3;i<tools.length;i++) place(tools[i],16+(i-3)*168,610,160,54,scale);
             }else{
-                int slot=0;for(ToolButton tool:tools)if(tool.tool!=DakonLearningSession.PURPLE){place(tool,16+slot*66.8f,534,60.8f,68,scale);slot++;}
+                int slot=0;for(ToolButton tool:tools)if(tool.tool!=DakonLearningSession.PURPLE){place(tool,16+slot*84,534,76,68,scale);slot++;}
             }
             place(working,16,game.workingTop(),328,130,scale);
             place(answer,16,game.answerTop(),session.answerUnit().isEmpty()?328:228,54,scale);
@@ -300,6 +307,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
     private final class ToolButton extends Button {
         private final int tool;
         private final DakonArtwork art;
+        private final DakonToolIcons icons=new DakonToolIcons();
         ToolButton(Context context,int tool){
             super(context);this.tool=tool;art=new DakonArtwork(context,font);
             setLayerType(View.LAYER_TYPE_SOFTWARE,null);
@@ -310,23 +318,11 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
             float scale=game.designScale();if(scale<=0){super.onDraw(canvas);return;}
             canvas.save();canvas.scale(scale,scale);
             boolean seed=tool==DakonSession.BLUE||tool==DakonSession.CORAL||tool==DakonLearningSession.PURPLE;
-            float x=getWidth()/scale/2,y=game.threeOperandTools()&&!seed?16:20;
+            boolean help=tool==DakonToolIcons.HELP;
+            float x=getWidth()/scale/2,y=help?getHeight()/scale/2:game.threeOperandTools()&&!seed?16:20;
             if(seed)art.seed(canvas,x,y,tool,12);
-            else{
-                art.stroke(0xFF777777,2.2f);Path path=new Path();
-                if(tool==DakonSession.REMOVE){
-                    path.moveTo(x-9,y+4);path.lineTo(x-2,y-7);path.lineTo(x+8,y-1);path.lineTo(x+2,y+9);path.lineTo(x-4,y+9);path.close();canvas.drawPath(path,art.paint);
-                    canvas.drawLine(x-3,y-1,x+5,y+4,art.paint);
-                }else if(tool==100){
-                    path.moveTo(x-9,y-3);path.lineTo(x+2,y-3);path.cubicTo(x+15,y-3,x+12,y+12,x-2,y+8);canvas.drawPath(path,art.paint);
-                    canvas.drawLine(x-9,y-3,x-4,y-8,art.paint);canvas.drawLine(x-9,y-3,x-4,y+2,art.paint);
-                }else{
-                    canvas.drawLine(x-8,y-6,x+8,y-6,art.paint);canvas.drawLine(x-3,y-10,x+3,y-10,art.paint);
-                    path.moveTo(x-6,y-6);path.lineTo(x-5,y+10);path.lineTo(x+5,y+10);path.lineTo(x+6,y-6);canvas.drawPath(path,art.paint);
-                    canvas.drawLine(x-2,y-2,x-2,y+6,art.paint);canvas.drawLine(x+2,y-2,x+2,y+6,art.paint);
-                }
-            }
-            if(session.highlightTool()==tool){
+            else icons.draw(canvas,art,tool,x,y);
+            if(!help&&session.highlightTool()==tool){
                 art.stroke(0xFF3C8A00,1.8f);canvas.drawLine(x,3,x,8,art.paint);canvas.drawLine(x-3,5,x,8,art.paint);canvas.drawLine(x+3,5,x,8,art.paint);
             }
             canvas.restore();super.onDraw(canvas);

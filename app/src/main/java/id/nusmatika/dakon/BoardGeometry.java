@@ -22,6 +22,6 @@ public final class BoardGeometry {
     public static int hitTool(float x, float y) {
         if(!Float.isFinite(x)||!Float.isFinite(y)||x<16||x>=344||y<534||y>582)return -1;
         int tool=(int)((x-16)/56);
-        return (tool==0||tool==1||tool==4||tool==5)&&x<=16+tool*56+48?tool:-1;
+        return (tool==0||tool==1||tool==4)&&x<=16+tool*56+48?tool:-1;
     }
 }

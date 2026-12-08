@@ -32,9 +32,10 @@ public final class DakonLearningView extends View {
     private final DakonLearningSession session;
     private final Host host;
     private final DakonArtwork art;
+    private final LessonProgressFill progressFill = new LessonProgressFill();
     private final Paint wrappingPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private NaraRenderer nara;
-    private final long animationEpoch=SystemClock.uptimeMillis();
+    private final BaraTutor bara;
+    private long animationTick=SystemClock.uptimeMillis(), animationMillis;
     private boolean running=true;
     private int pressed,accessibilityFocus=-1,hovered=-1,keyboardHole=1;
 
@@ -43,7 +44,7 @@ public final class DakonLearningView extends View {
         this.session=session;this.host=host;
         art=new DakonArtwork(context,font);
         wrappingPaint.setTypeface(font);
-        nara=new NaraRenderer(context);
+        bara=new BaraTutor(context);
         setBackgroundColor(Color.WHITE);
         // This scrolling surface can exceed the screen height when the keyboard
         // opens. A software bitmap layer would exceed Android 9's drawing cache.
@@ -52,8 +53,14 @@ public final class DakonLearningView extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
-    void setRunning(boolean value){running=value;if(value)invalidate();}
-    void release(){running=false;if(nara!=null){nara.release();nara=null;}}
+    private long animationTime(){
+        long now=SystemClock.uptimeMillis();
+        if(running)animationMillis+=Math.max(0,now-animationTick);
+        animationTick=now;
+        return animationMillis;
+    }
+    void setRunning(boolean value){animationTime();running=value;if(value)invalidate();}
+    void release(){running=false;}
     float designScale(){return getWidth()/360f;}
     boolean boardVisible(){return !session.isWorksheet()&&!session.isComplete();}
     boolean threeOperandTools(){return boardVisible()&&session.operandCount()==3;}
@@ -103,16 +110,16 @@ public final class DakonLearningView extends View {
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);if(getWidth()==0)return;
         float scale=designScale();canvas.save();canvas.scale(scale,scale);
-        long elapsed=SystemClock.uptimeMillis()-animationEpoch;
+        long elapsed=animationTime();
         boolean reduced=host.isReducedMotion();
-        drawHeader(canvas);
+        progressFill.draw(canvas,art,288,288*session.progressFraction(),elapsed,reduced);
         String heading=promptInHeading()?session.prompt():session.isComplete()?"Selesai":session.title();
         boolean hint=session.canShowHint();
         String eyebrow=promptInHeading()||hint?session.title()+" · "+session.progressText():session.progressText();
         if(hint)eyebrow=eyebrow.replace(" / ","/");
         float eyebrowSize=14;
         art.text(canvas,"",16,76,eyebrowSize,800,0xFF777777,false);
-        float eyebrowWidth=art.paint.measureText(eyebrow),eyebrowAvailable=hint?216:328;
+        float eyebrowWidth=art.paint.measureText(eyebrow),eyebrowAvailable=hint?274:328;
         if(eyebrowWidth>eyebrowAvailable)eyebrowSize*=eyebrowAvailable/eyebrowWidth;
         art.text(canvas,eyebrow,16,76,eyebrowSize,800,0xFF777777,false);
         // Measure the actual weighted face so every question keeps both margins.
@@ -121,7 +128,12 @@ public final class DakonLearningView extends View {
         float headingWidth=art.paint.measureText(heading);
         if(headingWidth>328)headingSize*=328/headingWidth;
         art.text(canvas,heading,16,hint?122:112,headingSize,850,DakonArtwork.INK,false);
-        if(nara!=null)nara.draw(canvas,new RectF(19,hint?126:116,161,198),elapsed,reduced);
+        CharacterMotion.Cue cue=session.isComplete()?CharacterMotion.Cue.COMPLETE
+                :session.isFeedbackCorrect()?CharacterMotion.Cue.CORRECT
+                :session.feedback().isEmpty()?CharacterMotion.Cue.IDLE:CharacterMotion.Cue.RETRY;
+        int mood=cue==CharacterMotion.Cue.RETRY?BaraTutor.SAD:
+                session.getLevel()==1?BaraTutor.THINK:BaraTutor.LISTEN;
+        bara.draw(canvas,new RectF(19,hint?126:116,161,198),elapsed,reduced,mood);
         if(!session.isComplete()){
             List<String> instruction=lines(session.instruction(),191,14);
             float top=(hint?161:156)-(Math.min(4,instruction.size())*18)/2f;
@@ -151,24 +163,12 @@ public final class DakonLearningView extends View {
             art.stroke(DakonArtwork.BLUE,2);canvas.drawRoundRect(holeBounds(accessibilityFocus),8,8,art.paint);
         }
         canvas.restore();
-        if(running&&isShown()&&!reduced)postInvalidateDelayed(session.highlightHole()>0?33:83);
+        if(running&&isShown()&&!reduced)postInvalidateOnAnimation();
     }
 
     private void field(Canvas c,float x,float y,float w,float h){
         art.round(c,x,y,w,h,13,0xFFF7F7F7);
         art.stroke(0xFFE5E5E5,2);c.drawRoundRect(x,y,x+w,y+h,13,13,art.paint);
-    }
-
-    private void drawHeader(Canvas c){
-        art.round(c,56,20,288,14,7,0xFFE5E5E5);
-        float fraction=session.progressFraction();
-        fraction=Math.min(1,Math.max(0,fraction));
-        if(session.isComplete())fraction=1;
-        if(fraction>0){
-            float width=Math.max(14,288*fraction);
-            art.round(c,56,20,width,14,7,DakonArtwork.GREEN);
-            if(width>14)art.round(c,62,23,width-14,4,2,0xFF89E219);
-        }
     }
 
     private void drawBoardCues(Canvas c,long elapsed,boolean reduced){
