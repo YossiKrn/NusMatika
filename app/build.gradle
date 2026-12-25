@@ -15,10 +15,10 @@ if (hasLocalSigning && !rootProject.file(localSigning.storeFile).isFile()) {
 }
 
 android {
-    // Keep this identity unchanged for every update, including debug and release.
-    namespace 'id.nusmatika.dakon'
+    namespace 'id.nusmatika'
     compileSdk 35
     defaultConfig {
+        // Keep this identity unchanged for every update, including debug and release.
         applicationId 'id.nusmatika.dakon'
         minSdk 26
         targetSdk 35

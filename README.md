@@ -174,9 +174,11 @@ Perintah Bump menaikkan `versionCode` satu angka pada `version.properties`. Nomo
 
 ## Struktur kode
 
-- `app/src/main/java/id/nusmatika/dakon`: class per permainan; state/model, penyimpanan, renderer, view dan activity terpisah.
+- `app/src/main/java/id/nusmatika/feature`: satu folder per permainan (`dakon`, `balapkarung`, `kelereng`, `petakumpet`, `engklek`) dan `awal` untuk halaman pembuka, masuk, menu, dan pengaturan.
+- `app/src/main/java/id/nusmatika/core`: kode yang dipakai bersama, yaitu `karakter`, `peta`, `ui`, dan `data`.
+- `app/src/main/java/id/nusmatika/legacy`: halaman Dakon versi lama.
 - `app/src/main/assets`: font Nunito beserta lisensi OFL dan atlas karakter Nara.
-- `tests/id/nusmatika/dakon`: pengujian logika tanpa dependensi JUnit Android.
+- `tests/id/nusmatika`: susunan folder sama seperti kode; pengujian logika tanpa dependensi JUnit Android.
 - `scripts`: pengaturan lingkungan, pemeriksaan pemasangan, publikasi GitHub dan peningkatan versi.
 - `docs`: panduan, catatan perubahan dan hasil pengujian. Laporan V18 dan V19 adalah catatan historis. Lihat [perubahan V21](docs/PERUBAHAN_V21.md) dan [pengujian V21](docs/PENGUJIAN_V21.md).
 

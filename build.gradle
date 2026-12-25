@@ -11,7 +11,7 @@ def pureModels = ['DakonSession', 'BoardGeometry', 'WorksheetState', 'WorksheetL
         'KelerengLesson', 'MarbleShot']
 def logicClasses = layout.buildDirectory.dir('logic-tests')
 tasks.register('compileLogicTests', JavaCompile) {
-    source = files(pureModels.collect { "app/src/main/java/id/nusmatika/dakon/${it}.java" }) + fileTree('tests') { include '**/*.java' }
+    source = fileTree('app/src/main/java') { include pureModels.collect { "**/${it}.java".toString() } } + fileTree('tests') { include '**/*.java' }
     classpath = files()
     destinationDirectory = logicClasses
     sourceCompatibility = '1.8'
@@ -24,10 +24,13 @@ def testPrograms = ['DakonSessionTest', 'BoardGeometryTest', 'WorksheetStateTest
         'JkwTutorialMotionTest', 'WelcomeMotionTest', 'DakonLearningSessionTest', 'PetakUmpetSessionTest',
         'AssemblyModelTest', 'EngklekTest', 'GeometryCourseTest', 'KelerengTest']
 def logicTasks = testPrograms.collect { program ->
+    // The package follows the folder of the test file.
+    def testFile = fileTree('tests') { include "**/${program}.java" }.singleFile
+    def testClass = (file('tests').toPath().relativize(testFile.toPath()).join('.') - '.java')
     tasks.register("run${program}", JavaExec) {
         dependsOn 'compileLogicTests'
         classpath = files(logicClasses)
-        mainClass = "id.nusmatika.dakon.${program}"
+        mainClass = testClass
         enableAssertions = true
     }
 }
