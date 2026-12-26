@@ -1,0 +1,267 @@
+package id.nusmatika.core.template;
+
+import id.nusmatika.core.ui.DakonArtwork;
+import id.nusmatika.core.ui.LessonProgressFill;
+import id.nusmatika.core.ui.LevelCelebration;
+import id.nusmatika.core.ui.ThemeColor;
+
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.os.Build;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+// kerangka halaman soal
+public final class LessonPage {
+    public final GameUi ui;
+    private final Activity activity;
+    private final FrameLayout safe;
+    private final LinearLayout body;
+    private final ScrollView scroll;
+    private final TextView message;
+    private final Button main;
+    private final Track track;
+    private AnswerField writing;
+    private Runnable action = () -> { };
+    // agar papan tidak menyusut saat pesan muncul
+    private boolean keepMessageSpace;
+
+    public LessonPage(Activity activity, String closeDescription, Runnable onClose) {
+        this.activity = activity;
+        ui = new GameUi(activity);
+        safe = new FrameLayout(activity);
+        safe.setBackgroundColor(Color.WHITE);
+        LinearLayout column = vertical();
+        safe.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        fitSystemBars();
+
+        LinearLayout bar = ui.row();
+        bar.setPadding(ui.dp(4), 0, ui.dp(16), 0);
+        column.addView(bar, new LinearLayout.LayoutParams(-1, ui.dp(54)));
+        Button close = ui.plainButton("×", onClose);
+        close.setContentDescription(closeDescription);
+        close.setTextSize(32);
+        close.setTextColor(0xFF858C88);
+        close.setBackgroundColor(Color.TRANSPARENT);
+        bar.addView(close, new LinearLayout.LayoutParams(ui.dp(52), -1));
+        track = new Track(activity);
+        bar.addView(track, new LinearLayout.LayoutParams(0, ui.dp(24), 1));
+
+        scroll = new ScrollView(activity);
+        scroll.setFillViewport(true);
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(ui.dp(8));
+        scroll.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (bottom - top != oldBottom - oldTop) revealWriting();
+        });
+        column.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        body = vertical();
+        body.setPadding(ui.dp(16), ui.dp(5), ui.dp(16), ui.dp(16));
+        body.setFocusableInTouchMode(true);
+        body.setClipToPadding(false);
+        scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
+
+        LinearLayout footer = vertical();
+        footer.setPadding(ui.dp(16), ui.dp(5), ui.dp(16), ui.dp(12));
+        column.addView(footer, new LinearLayout.LayoutParams(-1, -2));
+        message = ui.text("", 15, true);
+        message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        message.setPadding(ui.dp(13), ui.dp(10), ui.dp(13), ui.dp(10));
+        message.setVisibility(View.GONE);
+        LinearLayout.LayoutParams above = new LinearLayout.LayoutParams(-1, -2);
+        above.bottomMargin = ui.dp(8);
+        footer.addView(message, above);
+        main = ui.plainButton("", () -> action.run());
+        main.setMinHeight(ui.dp(55));
+        main.setTextSize(17);
+        footer.addView(main, new LinearLayout.LayoutParams(-1, -2));
+        primaryEnabled(true);
+        activity.setContentView(safe);
+        safe.requestApplyInsets();
+    }
+
+    // kosongkan halaman
+    public void clear(boolean toTop) {
+        int position = toTop ? 0 : scroll.getScrollY();
+        writing = null;
+        keepMessageSpace = false;
+        showMessage();
+        body.removeAllViews();
+        body.requestFocus();
+        scroll.post(() -> scroll.scrollTo(0, position));
+    }
+    // judul
+    public void title(String small, String title) {
+        TextView above = ui.text(small, 14, true);
+        above.setTextColor(GameUi.MUTED);
+        add(above, 0);
+        add(ui.text(title, 26, true), 4);
+    }
+    public void instruction(String text) { add(ui.text(text, 16, false), 5); }
+
+    // papan, tinggi dalam dp
+    public void board(View board, int height) {
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, ui.dp(height));
+        place.topMargin = ui.dp(12);
+        body.addView(board, place);
+    }
+    // papan selebar layar
+    public void wideBoard(View board) { edgeToEdge(board, new LinearLayout.LayoutParams(-1, -2)); }
+    // papan mengisi ruang kosong
+    public void fullBoard(View board, int minHeight) {
+        keepMessageSpace = true;
+        showMessage();
+        board.setMinimumHeight(ui.dp(minHeight));
+        edgeToEdge(board, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+    private void edgeToEdge(View board, LinearLayout.LayoutParams place) {
+        place.setMargins(-body.getPaddingLeft(), ui.dp(12), -body.getPaddingRight(), 0);
+        body.addView(board, place);
+    }
+    // pasang elemen
+    public void add(View view) { add(view, 12); }
+    public void add(View view, int gap) {
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
+        place.topMargin = ui.dp(gap);
+        body.addView(view, place);
+        if (view instanceof AnswerField && !((AnswerField) view).numeric) followWriting((AnswerField) view);
+    }
+
+    // bilah progres, 0 sampai 1
+    public void progress(float part) { track.update(part); }
+
+    // tombol besar
+    public void primary(String text, Runnable action) {
+        this.action = action;
+        main.setText(text);
+    }
+    // tombol abu-abu
+    public void primaryEnabled(boolean enabled) {
+        ThemeColor theme = ThemeColor.current();
+        main.setEnabled(enabled);
+        main.setAlpha(1);
+        main.setTextColor(enabled ? GameUi.INK : 0xFF6F6F6F);
+        main.setBackground(enabled ? ui.raised(theme.face, theme.edge) : ui.raised(0xFFE5E5E5, 0xFFCFCFCF));
+    }
+    // tahan tombol sebentar
+    public void primaryBusy(boolean busy) {
+        main.setEnabled(!busy);
+        main.setAlpha(busy ? .65f : 1);
+    }
+
+    public void correct(String text) { say(text, 0xFFE8F8DA, 0xFF2F6B00); }
+    public void wrong(String text) { say(text, 0xFFFFE9E9, 0xFFA02C2C); }
+    public void clearMessage() { say("", 0, 0); }
+    private void say(String text, int paper, int ink) {
+        message.setText(text);
+        message.setTextColor(ink);
+        message.setBackground(ui.shape(paper, 0, 14));
+        showMessage();
+    }
+    private void showMessage() {
+        message.setVisibility(message.length() > 0 ? View.VISIBLE
+                : keepMessageSpace ? View.INVISIBLE : View.GONE);
+    }
+
+    // gulir ke elemen
+    public void scrollTo(View view) { scroll.smoothScrollTo(0, view.getTop()); }
+    public void hideKeyboard() {
+        View focused = activity.getCurrentFocus();
+        if (focused != null) ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE))
+                .hideSoftInputFromWindow(focused.getWindowToken(), 0);
+    }
+    // layar level selesai
+    public void celebrate(Runnable onBack) { LevelCelebration.show(safe, ui.bold, onBack); }
+
+    private LinearLayout vertical() {
+        LinearLayout column = new LinearLayout(activity);
+        column.setOrientation(LinearLayout.VERTICAL);
+        return column;
+    }
+    private void fitSystemBars() {
+        activity.getWindow().setStatusBarColor(Color.WHITE);
+        activity.getWindow().setNavigationBarColor(Color.WHITE);
+        if (Build.VERSION.SDK_INT >= 30) activity.getWindow().setDecorFitsSystemWindows(false);
+        activity.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        safe.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            } else view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+    }
+    // kotak alasan tetap terlihat saat mengetik
+    private void followWriting(AnswerField field) {
+        field.input.setOnFocusChangeListener((view, focused) -> {
+            if (!focused) return;
+            writing = field;
+            revealWriting();
+        });
+        field.input.addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (bottom - top != oldBottom - oldTop) revealWriting();
+        });
+        field.input.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) { revealWriting(); }
+            @Override public void afterTextChanged(android.text.Editable text) { }
+        });
+    }
+    private void revealWriting() {
+        AnswerField field = writing;
+        if (field == null || !field.input.hasFocus()) return;
+        scroll.post(() -> {
+            EditText input = field.input;
+            if (field != writing || !input.hasFocus() || input.getHeight() + ui.dp(12) > scroll.getHeight()) return;
+            int needed = field.getBottom() + ui.dp(12) - scroll.getHeight();
+            if (needed > scroll.getScrollY()) scroll.scrollTo(0, needed);
+        });
+    }
+
+    private final class Track extends View {
+        private final LessonProgressFill fill = new LessonProgressFill();
+        private final DakonArtwork art = new DakonArtwork(activity, ui.bold);
+        private float target;
+        private long until;
+
+        Track(Context context) {
+            super(context);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+        void update(float value) {
+            if (value != target) {
+                target = value;
+                until = SystemClock.uptimeMillis() + 490;
+            }
+            invalidate();
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            float unit = getResources().getDisplayMetrics().density, width = getWidth() / unit;
+            canvas.save();
+            canvas.translate(0, (getHeight() - 14 * unit) / 2);
+            canvas.scale(unit, unit);
+            canvas.translate(-56, -20);
+            long time = SystemClock.uptimeMillis();
+            boolean reduced = !ValueAnimator.areAnimatorsEnabled();
+            fill.draw(canvas, art, width, width * target, time, reduced);
+            canvas.restore();
+            if (!reduced && time < until) postInvalidateOnAnimation();
+        }
+    }
+}

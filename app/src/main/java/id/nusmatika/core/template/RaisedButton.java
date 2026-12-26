@@ -1,4 +1,4 @@
-package id.nusmatika.feature.kelereng;
+package id.nusmatika.core.template;
 
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.ThemeColor;
@@ -9,9 +9,9 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.widget.Button;
 
-/** Tombol putih timbul seperti di Pengaturan; tombol terpilih mengikuti warna tema. */
+// tombol putih timbul
 final class RaisedButton extends Button {
-    /** Tinggi bibir bawah dalam dp; termasuk dalam tinggi tombol. */
+    // tinggi bibir bawah
     static final int LIP = 4;
     private static final int LINE = 0xFFE5E5E5;
     private static final float RADIUS = 14;
