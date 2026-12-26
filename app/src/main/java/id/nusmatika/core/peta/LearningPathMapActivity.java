@@ -9,6 +9,7 @@ import id.nusmatika.core.karakter.RakaMapView;
 import id.nusmatika.core.karakter.TariMapArtwork;
 import id.nusmatika.core.karakter.WelcomeCharacterArtwork;
 import id.nusmatika.core.ui.DakonArtwork;
+import id.nusmatika.core.ui.MainButton;
 import id.nusmatika.core.ui.ThemeColor;
 import id.nusmatika.core.ui.WelcomeIcons;
 import id.nusmatika.feature.balapkarung.SackRacerArtwork;
@@ -25,7 +26,6 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -73,6 +73,7 @@ public abstract class LearningPathMapActivity extends Activity {
     private static final float DESIGN_WIDTH = 402f;
     private static final float HEADER_HEIGHT = 196f;
     private static final float MAP_TOP = 0f;
+    private static final long CUE_MILLIS = 2700L, CUE_LIFT_MILLIS = 1400L;
     private static final float NODE_WIDTH = 76f;
     private static final float NODE_HEIGHT = 64f;
     private static final float[] NODE_X = {.50f, .34f, .24f, .34f};
@@ -308,11 +309,10 @@ public abstract class LearningPathMapActivity extends Activity {
             card.addView(desc, descParams);
         }
 
-        Button start = unlocked ? startButton() : null;
+        MainButton start = unlocked ? new MainButton(this, "Mulai", () -> launchLesson(index)) : null;
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
         actionParams.topMargin = dp(14);
         if (start != null) {
-            start.setOnClickListener(view -> launchLesson(index));
             card.addView(start, actionParams);
         } else {
             TextView hint = label(lockedLevelMessage(index), 14, 0xFF61675E, false);
@@ -373,36 +373,6 @@ public abstract class LearningPathMapActivity extends Activity {
         text.setIncludeFontPadding(false);
         text.setLineSpacing(dp(2), 1f);
         return text;
-    }
-
-    private GradientDrawable rounded(int fill, int stroke, float radius) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(fill);
-        drawable.setCornerRadius(dp(radius));
-        if (stroke != Color.TRANSPARENT) drawable.setStroke(dp(2), stroke);
-        return drawable;
-    }
-
-    private Button startButton() {
-        Button button = new Button(this);
-        button.setText("Mulai");
-        button.setTextSize(16);
-        button.setTypeface(font);
-        button.setFontVariationSettings("'wght' 850");
-        button.setAllCaps(false);
-        button.setTextColor(DakonArtwork.INK);
-        button.setMinHeight(dp(50));
-        button.setMinimumHeight(dp(50));
-        button.setPadding(dp(12), dp(12), dp(12), dp(12));
-        android.content.res.ColorStateList colors = new android.content.res.ColorStateList(
-                new int[][]{new int[]{android.R.attr.state_pressed}, new int[]{}},
-                new int[]{ThemeColor.current().light, ThemeColor.current().face});
-        GradientDrawable background = rounded(ThemeColor.current().face, ThemeColor.current().edge, 13);
-        background.setColor(colors);
-        button.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x22000000), background, null));
-        button.setStateListAnimator(null);
-        return button;
     }
 
     /** Real Buttons provide touch, keyboard, and screen-reader semantics over the Canvas. */
@@ -550,6 +520,7 @@ public abstract class LearningPathMapActivity extends Activity {
 
     private final class MapLayout extends FrameLayout {
         final MapSurface surface;
+        final MovingPart[] moving;
         final BimaMapView bima;
         final RakaMapView raka;
         final MapButton[] nodes = new MapButton[levelCount()];
@@ -560,6 +531,12 @@ public abstract class LearningPathMapActivity extends Activity {
             setBackgroundColor(PAPER);
             surface = new MapSurface(context);
             addView(surface);
+            boolean ownCharacter = !sackRaceCourse() && !hiddenShapeCourse();
+            moving = new MovingPart[ownCharacter ? 2 : 1];
+            for (int index = 0; index < moving.length; index++) {
+                moving[index] = new MovingPart(context, index == 1);
+                addView(moving[index]);
+            }
             bima = sackRaceCourse() ? new BimaMapView(context) : null;
             if (bima != null) addView(bima);
             raka = hiddenShapeCourse() ? new RakaMapView(context) : null;
@@ -599,6 +576,7 @@ public abstract class LearningPathMapActivity extends Activity {
             }
             surface.setContentDescription("Jalur " + courseTitle() + ". Level " + (learning.currentLevel() + 1)
                     + ". " + levelTitle(learning.currentLevel()));
+            requestLayout(); // gelembung ikut pindah saat level bertambah
             surface.invalidate();
         }
 
@@ -609,6 +587,11 @@ public abstract class LearningPathMapActivity extends Activity {
             setMeasuredDimension(width, height);
             surface.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+            for (MovingPart part : moving) {
+                part.place(scale);
+                part.measure(MeasureSpec.makeMeasureSpec(part.spot.width(), MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(part.spot.height(), MeasureSpec.EXACTLY));
+            }
             if (bima != null) {
                 int imageWidth = Math.round(BimaMapView.WIDTH * scale);
                 int imageHeight = Math.round(imageWidth / BimaMapView.ASPECT);
@@ -629,6 +612,9 @@ public abstract class LearningPathMapActivity extends Activity {
 
         @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
             surface.layout(0, 0, getMeasuredWidth(), getMeasuredHeight());
+            for (MovingPart part : moving) {
+                part.layout(part.spot.left, part.spot.top, part.spot.right, part.spot.bottom);
+            }
             if (bima != null) {
                 int rightEdge = Math.round((DESIGN_WIDTH - 16f) * scale);
                 int y = Math.round(159f * scale);
@@ -649,6 +635,48 @@ public abstract class LearningPathMapActivity extends Activity {
             }
         }
 
+    }
+
+    /** Jendela kecil di atas peta: hanya bagian ini yang digambar ulang saat bergerak. */
+    private final class MovingPart extends View {
+        final Rect spot = new Rect();
+        private final boolean character;
+
+        MovingPart(Context context, boolean character) {
+            super(context);
+            this.character = character;
+            if (!hiddenShapeCourse()) setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        void place(float scale) {
+            RectF area = new RectF();
+            float x = nodeX(learning.currentLevel());
+            float y = nodeY(learning.currentLevel());
+            if (!character) area.set(x - 40f, y - 82f, x + 40f, y - 40f);
+            else if (useTariOnMap()) area.set(surface().tariBounds);
+            else if (marbleCourse()) area.set(213f, MAP_TOP + 169f, 374f, MAP_TOP + 329f);
+            else area.set(225f, MAP_TOP + 185f, 355f, nodeY(0) + 25f);
+            spot.set((int) Math.floor(area.left * scale), (int) Math.floor(area.top * scale),
+                    (int) Math.ceil(area.right * scale), (int) Math.ceil(area.bottom * scale));
+        }
+
+        private MapSurface surface() { return ((MapLayout) getParent()).surface; }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            long elapsed = SystemClock.uptimeMillis() - animationEpoch;
+            canvas.drawColor(PAPER);
+            canvas.translate(-getLeft(), -getTop());
+            surface().drawScene(canvas, elapsed, true);
+            if (!surface().running || !isShown() || motionReduced) return;
+            if (character) postInvalidateOnAnimation();
+            else if (surface().cueScale > .005f) {
+                long beat = elapsed % CUE_MILLIS;
+                if (beat < CUE_LIFT_MILLIS) postInvalidateOnAnimation();
+                else postInvalidateDelayed(CUE_MILLIS - beat);
+            }
+        }
     }
 
     private final class MapSurface extends View {
@@ -698,6 +726,12 @@ public abstract class LearningPathMapActivity extends Activity {
             bubble.op(tip, Path.Op.UNION);
         }
 
+        @Override public void invalidate() {
+            super.invalidate();
+            if (map == null) return;
+            for (MovingPart part : map.moving) part.invalidate();
+        }
+
         void setRunning(boolean value) {
             running = value;
             setActionCueVisible(levelPopover == null && !launching, false);
@@ -720,7 +754,7 @@ public abstract class LearningPathMapActivity extends Activity {
                     ? new OvershootInterpolator(1.2f) : new DecelerateInterpolator());
             cueAnimator.addUpdateListener(animation -> {
                 cueScale = (float) animation.getAnimatedValue();
-                invalidate();
+                map.moving[0].invalidate();
             });
             cueAnimator.start();
         }
@@ -728,7 +762,11 @@ public abstract class LearningPathMapActivity extends Activity {
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             if (map == null || map.scale <= 0f) return;
-            long elapsed = SystemClock.uptimeMillis() - animationEpoch;
+            drawScene(canvas, 0L, false);
+        }
+
+        /** moving = false: hanya bagian yang diam. */
+        void drawScene(Canvas canvas, long elapsed, boolean moving) {
             canvas.save();
             canvas.scale(map.scale, map.scale);
             canvas.save();
@@ -738,7 +776,12 @@ public abstract class LearningPathMapActivity extends Activity {
             canvas.restore();
             art.stroke(0xFFD4EAF4, 11f);
             canvas.drawPath(route, art.paint);
-            for (int index = 0; index < levelCount(); index++) drawNode(canvas, index, elapsed);
+            for (int index = 0; index < levelCount(); index++) drawNode(canvas, index, elapsed, moving);
+            if (moving) drawCharacter(canvas, elapsed);
+            canvas.restore();
+        }
+
+        private void drawCharacter(Canvas canvas, long elapsed) {
             if (useTariOnMap()) {
                 if (tari != null) tari.draw(canvas, tariBounds, elapsed, motionReduced);
             } else if (marbleCourse() && happyBara != null) {
@@ -757,13 +800,9 @@ public abstract class LearningPathMapActivity extends Activity {
                     canvas.restore();
                 }
             }
-            canvas.restore();
-            if (running && isShown() && !motionReduced && (!hiddenShapeCourse() || cueScale > .005f)) {
-                postInvalidateOnAnimation();
-            }
         }
 
-        private void drawNode(Canvas canvas, int index, long elapsed) {
+        private void drawNode(Canvas canvas, int index, long elapsed, boolean moving) {
             float x = nodeX(index);
             float y = nodeY(index);
             boolean current = index == learning.currentLevel();
@@ -773,7 +812,7 @@ public abstract class LearningPathMapActivity extends Activity {
             if (current) {
                 art.stroke(LINE, 6f);
                 canvas.drawOval(x - 47, y - 41, x + 47, y + 47, art.paint);
-                drawStartBubble(canvas, x, y - 73f, elapsed);
+                if (moving) drawStartBubble(canvas, x, y - 73f, elapsed);
             }
             art.fill(unlocked ? ThemeColor.current().edge : NODE_EDGE);
             canvas.drawOval(x - NODE_WIDTH / 2, y - NODE_HEIGHT / 2 + 8,
@@ -811,7 +850,7 @@ public abstract class LearningPathMapActivity extends Activity {
 
         private void drawStartBubble(Canvas canvas, float x, float top, long elapsed) {
             if (cueScale <= .005f) return;
-            float phase = elapsed % 2700L / 1400f;
+            float phase = elapsed % CUE_MILLIS / (float) CUE_LIFT_MILLIS;
             float lift = motionReduced || phase >= 1f ? 0f
                     : 1.7f * (1f - (float) Math.cos(phase * Math.PI * 2))
                             * Math.min(cueScale, 1f);

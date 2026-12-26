@@ -11,6 +11,8 @@ area aman layar, dan papan ketik sudah diurus template.
 | `Choices` | Hasil dari `ui.choices(...)` | Tidak |
 | `AnswerField` | Hasil dari `ui.number(...)` dan `ui.reason(...)` | Tidak |
 | `RaisedButton` | Gambar tombol timbul | Tidak |
+| `core/ui/MainButton` | Tombol utama semua permainan | Tidak, sudah dipasang `LessonPage` dan peta level |
+| `core/ui/GameStyle` | Huruf, warna, ukuran, dan sudut semua permainan | Hanya untuk halaman kanvas |
 
 Template peta level tetap di `core/peta/`.
 
@@ -114,6 +116,20 @@ tingginya dari lebar, seperti `EngklekBoardView` dan `PetakUmpetSceneView`, akan
 
 Pada pilihan: `select(nomor)`, `selected()`, `lock(true)`. Nomornya mulai dari 0; -1 berarti belum dipilih.
 Pada kotak isian: `value()`, `fill("...")`, `onChange(...)`, `limit(4)`, `lock(true)`, `beside(tombol)`.
+
+## Halaman yang digambar di kanvas: `GameStyle`
+
+Dakon dan Balap Karung menggambar halamannya sendiri, jadi memanggil gaya yang sama lewat `GameStyle`.
+Untuk mengubah gaya semua permainan, ubah angkanya di file itu.
+
+| Fungsi | Gunanya |
+|---|---|
+| `small(...)`, `title(...)` | Baris kecil dan judul. Mengecil sendiri kalau terlalu panjang. |
+| `label(...)` | Judul kotak isian |
+| `field(...)` | Kotak isian. Isiannya sendiri dari `ui.input(true)` untuk angka, `ui.input(false)` untuk tulisan. |
+| `message(...)` | Kotak pesan hijau atau merah |
+| `raised(...)` | Tombol putih timbul |
+| `font(context, GameStyle.BOLD)` | Huruf Nunito |
 
 ## Yang perlu diingat
 

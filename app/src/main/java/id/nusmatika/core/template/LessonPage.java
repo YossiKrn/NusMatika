@@ -1,9 +1,10 @@
 package id.nusmatika.core.template;
 
 import id.nusmatika.core.ui.DakonArtwork;
+import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.LessonProgressFill;
 import id.nusmatika.core.ui.LevelCelebration;
-import id.nusmatika.core.ui.ThemeColor;
+import id.nusmatika.core.ui.MainButton;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -30,7 +31,7 @@ public final class LessonPage {
     private final LinearLayout body;
     private final ScrollView scroll;
     private final TextView message;
-    private final Button main;
+    private final MainButton main;
     private final Track track;
     private AnswerField writing;
     private Runnable action = () -> { };
@@ -52,7 +53,7 @@ public final class LessonPage {
         Button close = ui.plainButton("×", onClose);
         close.setContentDescription(closeDescription);
         close.setTextSize(32);
-        close.setTextColor(0xFF858C88);
+        close.setTextColor(GameStyle.CLOSE);
         close.setBackgroundColor(Color.TRANSPARENT);
         bar.addView(close, new LinearLayout.LayoutParams(ui.dp(52), -1));
         track = new Track(activity);
@@ -75,16 +76,14 @@ public final class LessonPage {
         LinearLayout footer = vertical();
         footer.setPadding(ui.dp(16), ui.dp(5), ui.dp(16), ui.dp(12));
         column.addView(footer, new LinearLayout.LayoutParams(-1, -2));
-        message = ui.text("", 15, true);
+        message = ui.text("", GameStyle.MESSAGE, true);
         message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         message.setPadding(ui.dp(13), ui.dp(10), ui.dp(13), ui.dp(10));
         message.setVisibility(View.GONE);
         LinearLayout.LayoutParams above = new LinearLayout.LayoutParams(-1, -2);
         above.bottomMargin = ui.dp(8);
         footer.addView(message, above);
-        main = ui.plainButton("", () -> action.run());
-        main.setMinHeight(ui.dp(55));
-        main.setTextSize(17);
+        main = new MainButton(activity, "", () -> action.run());
         footer.addView(main, new LinearLayout.LayoutParams(-1, -2));
         primaryEnabled(true);
         activity.setContentView(safe);
@@ -103,12 +102,12 @@ public final class LessonPage {
     }
     // judul
     public void title(String small, String title) {
-        TextView above = ui.text(small, 14, true);
+        TextView above = ui.text(small, GameStyle.SMALL, true);
         above.setTextColor(GameUi.MUTED);
         add(above, 0);
-        add(ui.text(title, 26, true), 4);
+        add(ui.text(title, GameStyle.TITLE, true), 4);
     }
-    public void instruction(String text) { add(ui.text(text, 16, false), 5); }
+    public void instruction(String text) { add(ui.text(text, GameStyle.WRITING, false), 5); }
 
     // papan, tinggi dalam dp
     public void board(View board, int height) {
@@ -148,11 +147,8 @@ public final class LessonPage {
     }
     // tombol abu-abu
     public void primaryEnabled(boolean enabled) {
-        ThemeColor theme = ThemeColor.current();
-        main.setEnabled(enabled);
         main.setAlpha(1);
-        main.setTextColor(enabled ? GameUi.INK : 0xFF6F6F6F);
-        main.setBackground(enabled ? ui.raised(theme.face, theme.edge) : ui.raised(0xFFE5E5E5, 0xFFCFCFCF));
+        main.ready(enabled);
     }
     // tahan tombol sebentar
     public void primaryBusy(boolean busy) {
@@ -160,13 +156,13 @@ public final class LessonPage {
         main.setAlpha(busy ? .65f : 1);
     }
 
-    public void correct(String text) { say(text, 0xFFE8F8DA, 0xFF2F6B00); }
-    public void wrong(String text) { say(text, 0xFFFFE9E9, 0xFFA02C2C); }
+    public void correct(String text) { say(text, GameStyle.RIGHT_PAPER, GameStyle.RIGHT_INK); }
+    public void wrong(String text) { say(text, GameStyle.WRONG_PAPER, GameStyle.WRONG_INK); }
     public void clearMessage() { say("", 0, 0); }
     private void say(String text, int paper, int ink) {
         message.setText(text);
         message.setTextColor(ink);
-        message.setBackground(ui.shape(paper, 0, 14));
+        message.setBackground(ui.shape(paper, 0, GameStyle.MESSAGE_RADIUS));
         showMessage();
     }
     private void showMessage() {
@@ -182,7 +178,7 @@ public final class LessonPage {
                 .hideSoftInputFromWindow(focused.getWindowToken(), 0);
     }
     // layar level selesai
-    public void celebrate(Runnable onBack) { LevelCelebration.show(safe, ui.bold, onBack); }
+    public void celebrate(Runnable onBack) { LevelCelebration.show(safe, onBack); }
 
     private LinearLayout vertical() {
         LinearLayout column = new LinearLayout(activity);
@@ -236,7 +232,7 @@ public final class LessonPage {
 
     private final class Track extends View {
         private final LessonProgressFill fill = new LessonProgressFill();
-        private final DakonArtwork art = new DakonArtwork(activity, ui.bold);
+        private final DakonArtwork art = new DakonArtwork(activity);
         private float target;
         private long until;
 

@@ -3,6 +3,7 @@ package id.nusmatika.core.ui;
 import id.nusmatika.feature.dakon.BoardGeometry;
 import id.nusmatika.feature.dakon.DakonLearningSession;
 import id.nusmatika.feature.dakon.DakonSession;
+import id.nusmatika.feature.dakon.SeedMotion;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -11,21 +12,19 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.util.SparseArray;
 
 /** Native vector drawing of the approved board and two-tone seed shapes. */
 public final class DakonArtwork {
     public static final int INK=0xFF3C3C3C,BLUE=0xFF1CB0F6,CORAL=0xFFFF6B6B,PURPLE=0xFFA568E2,GREEN=0xFF58CC02;
     public final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Typeface font;
     private final Context context;
-    private final SparseArray<Typeface> weightedFonts=new SparseArray<>();
     private final Path blueOutline=new Path(),blueFace=new Path(),coralOutline=new Path(),coralFace=new Path();
     private final Path purpleOutline=new Path(),purpleFace=new Path();
     private final Matrix seedMatrix=new Matrix();
     private final Path seedOutlineDraw=new Path(),seedFaceDraw=new Path();
-    public DakonArtwork(Context context,Typeface font){
-        this.context=context;this.font=font;
+    public DakonArtwork(Context context,Typeface font){this(context);}
+    public DakonArtwork(Context context){
+        this.context=context;
         blueOutline.moveTo(-.94f,-.13f);blueOutline.cubicTo(-.83f,-.55f,-.53f,-.84f,-.10f,-.82f);blueOutline.cubicTo(.35f,-.89f,.82f,-.56f,.97f,-.18f);blueOutline.cubicTo(.98f,.15f,.78f,.60f,.43f,.77f);blueOutline.cubicTo(.07f,.89f,-.20f,.65f,-.38f,.45f);blueOutline.cubicTo(-.56f,.28f,-.94f,.26f,-.94f,-.13f);blueOutline.close();
         blueFace.moveTo(-.94f,-.13f);blueFace.cubicTo(-.83f,-.55f,-.53f,-.84f,-.10f,-.82f);blueFace.cubicTo(.35f,-.89f,.82f,-.56f,.97f,-.18f);blueFace.cubicTo(.98f,.03f,.83f,.33f,.50f,.45f);blueFace.cubicTo(.16f,.62f,-.05f,.40f,-.26f,.24f);blueFace.cubicTo(-.46f,.07f,-.66f,.17f,-.83f,.06f);blueFace.cubicTo(-.89f,.02f,-.92f,-.05f,-.94f,-.13f);blueFace.close();
         coralOutline.moveTo(-.73f,-.64f);coralOutline.cubicTo(-.55f,-.80f,-.15f,-.81f,.20f,-.75f);coralOutline.cubicTo(.60f,-.72f,.84f,-.47f,.84f,-.10f);coralOutline.lineTo(.84f,.32f);coralOutline.cubicTo(.77f,.60f,.53f,.78f,.20f,.77f);coralOutline.lineTo(-.40f,.70f);coralOutline.cubicTo(-.73f,.66f,-.90f,.43f,-.87f,.10f);coralOutline.lineTo(-.86f,-.27f);coralOutline.cubicTo(-.86f,-.43f,-.82f,-.53f,-.73f,-.64f);coralOutline.close();
@@ -38,15 +37,9 @@ public final class DakonArtwork {
     public void round(Canvas c,float x,float y,float w,float h,float radius,int color){fill(color);c.drawRoundRect(x,y,x+w,y+h,radius,radius,paint);}
     public void circle(Canvas c,float x,float y,float r,int color){fill(color);c.drawCircle(x,y,r,paint);}
     public void text(Canvas c,String text,float x,float baseline,float size,int weight,int color,boolean centered){
-        Typeface face=weightedFonts.get(weight);
-        if(face==null){
-            try{face=new Typeface.Builder(context.getAssets(),"fonts/Nunito.ttf").setFontVariationSettings("'wght' "+weight).build();}
-            catch(RuntimeException error){face=Typeface.create(font,weight>=700?Typeface.BOLD:Typeface.NORMAL);}
-            weightedFonts.put(weight,face);
-        }
         // Keep variation in the immutable Typeface. Resetting Paint's Typeface
         // then reusing an unchanged variation string can drop the weight on API28.
-        fill(color);paint.setTypeface(face);paint.setTextSize(size);
+        fill(color);paint.setTypeface(GameStyle.font(context,weight));paint.setTextSize(size);
         paint.setTextAlign(centered?Paint.Align.CENTER:Paint.Align.LEFT);c.drawText(text,x,baseline,paint);
     }
     public void seed(Canvas c,float x,float y,int kind,float radius){
@@ -98,7 +91,8 @@ public final class DakonArtwork {
     }
 
     /** Learning owns its seed order so all three operands retain their colors. */
-    public void board(Canvas c,DakonLearningSession session,int animatedHole){
+    public void board(Canvas c,DakonLearningSession session,SeedMotion motion,long now){
+        int moving=0;
         round(c,16,207,328,310,27,0xFFCD923A);
         round(c,16,202,328,310,27,0xFFE7AE54);
         round(c,16,199,328,310,27,0xFFFBD18A);
@@ -109,14 +103,32 @@ public final class DakonArtwork {
             circle(c,x,y,21,0xFFC68A34);
             circle(c,x,y+2.4f,18.4f,0xFFFFF0D3);
             int[] kinds=session.getSeeds(n),visible=visibleLearningSeeds(kinds);float[][] slots=slots(kinds.length);
-            for(int i=0;i<slots.length;i++)if(!(n==animatedHole&&i==kinds.length-1))seed(c,x+slots[i][0],y+2.4f+slots[i][1],visible[i],slots[i][2]);
+            float time=motion.progress(n,kinds.length,now);
+            if(time<1){
+                moving|=1<<n;
+                // Biji lama bergeser dari susunan sebelumnya.
+                float[][] old=slots(kinds.length+(motion.lifted(n)<0?-1:1));float slide=SeedMotion.slide(time);
+                for(int i=0;i<Math.min(old.length,slots.length);i++)seed(c,x+mix(old[i][0],slots[i][0],slide),y+2.4f+mix(old[i][1],slots[i][1],slide),visible[i],mix(old[i][2],slots[i][2],slide));
+            }else for(int i=0;i<slots.length;i++)seed(c,x+slots[i][0],y+2.4f+slots[i][1],visible[i],slots[i][2]);
             if(kinds.length>4){
                 round(c,x+6,y-23,19,17,6,0xFF79512B);
                 text(c,Integer.toString(kinds.length),x+15.5f,y-10,10,800,0xFFFFFFFF,true);
             }
             text(c,Integer.toString(n),x,y+38,15,800,0xFF79512B,true);
         }
+        // Biji yang bergerak digambar terakhir agar tidak tertutup lubang lain.
+        for(int n=1;moving!=0&&n<=24;n++)if((moving&1<<n)!=0){
+            int[] kinds=session.getSeeds(n),visible=visibleLearningSeeds(kinds);
+            int kind=motion.lifted(n);boolean lift=kind>=0;
+            float[][] slots=slots(kinds.length+(lift?1:0));int place=slots.length-1;
+            if(!lift){kind=kinds[kinds.length-1];while(place>0&&visible[place]!=kind)place--;}
+            float time=motion.progress(n,kinds.length,now);
+            seed(c,BoardGeometry.centerX(n)+slots[place][0],
+                    BoardGeometry.centerY(n)+2.4f+slots[place][1]-(lift?SeedMotion.liftHeight(time):SeedMotion.height(time)),kind,
+                    slots[place][2]*(lift?SeedMotion.liftSize(time):SeedMotion.size(time)));
+        }
     }
+    private static float mix(float from,float to,float amount){return from+(to-from)*amount;}
 
     private static int[] visibleLearningSeeds(int[] seeds){
         int[] visible=java.util.Arrays.copyOf(seeds,Math.min(4,seeds.length));

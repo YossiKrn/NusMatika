@@ -1,16 +1,17 @@
 package id.nusmatika.core.template;
 
+import id.nusmatika.core.ui.GameStyle;
+
 import android.content.Context;
-import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
-import android.graphics.drawable.RippleDrawable;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -18,24 +19,15 @@ import java.util.function.IntConsumer;
 
 // elemen satuan
 public final class GameUi {
-    public static final int INK = 0xFF383D3C, MUTED = 0xFF606967;
-    static final int LINE = 0xFFE5E5E5;
+    public static final int INK = GameStyle.INK, MUTED = GameStyle.MUTED;
     // huruf
     public final Typeface regular, bold;
     final Context context;
 
     public GameUi(Context context) {
         this.context = context;
-        regular = font(700, Typeface.NORMAL);
-        bold = font(850, Typeface.BOLD);
-    }
-    private Typeface font(int weight, int fallback) {
-        try {
-            return new Typeface.Builder(context.getAssets(), "fonts/Nunito.ttf")
-                    .setFontVariationSettings("'wght' " + weight).build();
-        } catch (RuntimeException error) {
-            return Typeface.create("sans-serif", fallback);
-        }
+        regular = GameStyle.font(context, GameStyle.REGULAR);
+        bold = GameStyle.font(context, GameStyle.BOLD);
     }
     public int dp(float value) {
         return Math.round(context.getResources().getDisplayMetrics().density * value);
@@ -51,7 +43,7 @@ public final class GameUi {
         return view;
     }
     // judul kecil
-    public TextView label(String value) { return text(value, 17, true); }
+    public TextView label(String value) { return text(value, GameStyle.LABEL, true); }
 
     // tombol putih
     public Button button(String title, Runnable action) {
@@ -88,6 +80,21 @@ public final class GameUi {
         return new AnswerField(this, label, hint, "", false);
     }
 
+    // isian tanpa kotak, untuk halaman yang digambar di kanvas
+    public EditText input(boolean numeric) {
+        EditText input = new EditText(context);
+        input.setTextSize(numeric ? GameStyle.NUMBER : GameStyle.WRITING);
+        input.setTypeface(numeric ? bold : regular);
+        input.setTextColor(INK);
+        input.setHintTextColor(GameStyle.HINT);
+        input.setBackgroundColor(Color.TRANSPARENT);
+        input.setInputType(numeric ? InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setGravity((numeric ? Gravity.CENTER_VERTICAL : Gravity.TOP) | Gravity.START);
+        if (numeric) input.setSingleLine(true);
+        return input;
+    }
+
     Button plainButton(String title, Runnable action) { return setUp(new Button(context), title, action); }
     private Button setUp(Button button, String title, Runnable action) {
         button.setText(title);
@@ -112,11 +119,5 @@ public final class GameUi {
         shape.setCornerRadius(dp(radius));
         if (line != 0) shape.setStroke(dp(2), line);
         return shape;
-    }
-    // bentuk tombol besar
-    Drawable raised(int face, int edge) {
-        LayerDrawable raised = new LayerDrawable(new Drawable[]{shape(edge, 0, 15), shape(face, 0, 15)});
-        raised.setLayerInset(1, 0, 0, 0, dp(4));
-        return new RippleDrawable(ColorStateList.valueOf(0x24000000), raised, null);
     }
 }

@@ -6,7 +6,7 @@ plugins {
 // The existing executable JVM tests live outside Android's JUnit source set.
 def pureModels = ['DakonSession', 'BoardGeometry', 'WorksheetState', 'WorksheetLayout',
         'BalapKarungSession', 'BalapLearningProgress', 'JkwTutorialMotion', 'WelcomeMotion',
-        'DakonLearningSession', 'PetakUmpetCatalog', 'PetakUmpetSession', 'PetakUmpetProgress',
+        'DakonLearningSession', 'SeedMotion', 'PetakUmpetCatalog', 'PetakUmpetSession', 'PetakUmpetProgress',
         'PetakUmpetAssemblyModel', 'EngklekNet', 'EngklekCatalog', 'EngklekSession', 'LearningPathStore', 'LearningPathProgress', 'GeometryLevelStore', 'PetakUmpetHiding',
         'KelerengLesson', 'MarbleShot']
 def logicClasses = layout.buildDirectory.dir('logic-tests')
@@ -21,7 +21,7 @@ tasks.register('compileLogicTests', JavaCompile) {
 }
 def testPrograms = ['DakonSessionTest', 'BoardGeometryTest', 'WorksheetStateTest',
         'BalapKarungSessionTest', 'JkwTutorialTest', 'JkwGuidedLessonTest',
-        'JkwTutorialMotionTest', 'WelcomeMotionTest', 'DakonLearningSessionTest', 'PetakUmpetSessionTest',
+        'JkwTutorialMotionTest', 'WelcomeMotionTest', 'DakonLearningSessionTest', 'SeedMotionTest', 'PetakUmpetSessionTest',
         'AssemblyModelTest', 'EngklekTest', 'GeometryCourseTest', 'KelerengTest']
 def logicTasks = testPrograms.collect { program ->
     // The package follows the folder of the test file.

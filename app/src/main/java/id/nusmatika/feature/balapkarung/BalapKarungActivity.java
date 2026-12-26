@@ -2,14 +2,15 @@ package id.nusmatika.feature.balapkarung;
 
 import id.nusmatika.R;
 import id.nusmatika.core.karakter.BaraTutor;
+import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.ui.DakonArtwork;
+import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.LevelCelebration;
 
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Build;
@@ -17,10 +18,8 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputFilter;
-import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
@@ -39,7 +38,6 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
     private BaraTutor bara;
     private UnitButton unit;
     private ToneGenerator tones;
-    private Typeface font;
     private boolean updating,sound;
 
     @Override public void onCreate(Bundle state){
@@ -49,12 +47,10 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
         if(!store.isUnlocked(level)){openMap();return;}
         session=store.loadSession(level);
         sound=store.isSoundEnabled();
-        try{font=new Typeface.Builder(getAssets(),"fonts/Nunito.ttf").setFontVariationSettings("'wght' 650").build();}
-        catch(RuntimeException error){font=Typeface.create("sans-serif-rounded",Typeface.NORMAL);}
         bara=new BaraTutor(this);
-        game=new BalapKarungView(this,session,bara,font,this);
+        game=new BalapKarungView(this,session,bara,this);
         game.setId(R.id.balap_canvas);
-        DakonArtwork unitArt=new DakonArtwork(this,font);
+        DakonArtwork unitArt=new DakonArtwork(this);
         unit=new UnitButton(this,unitArt);
         unit.setOnClickListener(v->{
             hideKeyboard();
@@ -62,19 +58,16 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
                 session.selectUnit(label);save();refresh();game.onEdited();
             });
         });
-        answer=new EditText(this);working=new EditText(this);
-        answer.setSingleLine(true);answer.setInputType(InputType.TYPE_CLASS_NUMBER);
+        GameUi ui=new GameUi(this);
+        answer=ui.input(true);working=ui.input(false);
         answer.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4)});
         answer.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        answer.setHint("Jawaban");answer.setGravity(Gravity.CENTER_VERTICAL);
-        working.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        answer.setHint("Jawaban");
         working.setFilters(new InputFilter[]{new InputFilter.LengthFilter(300)});
-        working.setGravity(Gravity.TOP|Gravity.START);
         working.setContentDescription("Caramu menghitung. Boleh dikosongkan.");
         working.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         for(EditText field:new EditText[]{answer,working}){
-            field.setTypeface(font);field.setTextColor(0xFF3C3C3C);field.setHintTextColor(0xFF777777);
-            field.setBackgroundColor(Color.TRANSPARENT);field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+            field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         }
         answer.addTextChangedListener(watcher(false));working.addTextChangedListener(watcher(true));
         answer.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_DONE){hideKeyboard();game.focusAction();return true;}return false;});
@@ -108,8 +101,8 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
             unit.measure(MeasureSpec.makeMeasureSpec(Math.round(UnitButton.WIDTH*s),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.round(UnitButton.HEIGHT*s),MeasureSpec.EXACTLY));
             answer.measure(MeasureSpec.makeMeasureSpec(Math.round(236*s),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.round(54*s),MeasureSpec.EXACTLY));
             working.measure(MeasureSpec.makeMeasureSpec(Math.round(328*s),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.round(182*s),MeasureSpec.EXACTLY));
-            answer.setTextSize(TypedValue.COMPLEX_UNIT_PX,20*s);answer.setPadding(Math.round(16*s),0,Math.round(4*s),0);
-            working.setTextSize(TypedValue.COMPLEX_UNIT_PX,18*s);int pad=Math.round(14*s);working.setPadding(pad,pad,pad,pad);
+            answer.setTextSize(TypedValue.COMPLEX_UNIT_PX,GameStyle.NUMBER*s);answer.setPadding(Math.round(16*s),0,Math.round(4*s),0);
+            working.setTextSize(TypedValue.COMPLEX_UNIT_PX,GameStyle.WRITING*s);int pad=Math.round(14*s);working.setPadding(pad,pad,pad,pad);
         }
         @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
             game.layout(0,0,r-l,b-t);float s=(r-l)/360f;
@@ -121,7 +114,7 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
     private void refresh(){
         if (session != null && session.isLevelComplete() && safe != null) {
             game.setRunning(false);
-            LevelCelebration.show(safe,font,this::onExit);
+            LevelCelebration.show(safe,this::onExit);
             return;
         }
 

@@ -3,6 +3,7 @@ package id.nusmatika.feature.dakon;
 import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.karakter.CharacterMotion;
 import id.nusmatika.core.ui.DakonArtwork;
+import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.LessonProgressFill;
 
 import android.content.Context;
@@ -12,7 +13,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -46,14 +46,14 @@ public final class DakonLearningView extends View {
     /** Lubang yang baru salah diketuk; ditandai merah sebentar. */
     private static final long WRONG_MILLIS=900;
     private int wrongHole;
+    private final SeedMotion motion=new SeedMotion();
     private long wrongSince;
     private int pressed,accessibilityFocus=-1,hovered=-1,keyboardHole=1;
 
-    DakonLearningView(Context context,DakonLearningSession session,Typeface font,Host host){
+    DakonLearningView(Context context,DakonLearningSession session,Host host){
         super(context);
         this.session=session;this.host=host;
-        art=new DakonArtwork(context,font);
-        wrappingPaint.setTypeface(font);
+        art=new DakonArtwork(context);
         bara=new BaraTutor(context);
         setBackgroundColor(Color.WHITE);
         // This scrolling surface can exceed the screen height when the keyboard
@@ -77,10 +77,12 @@ public final class DakonLearningView extends View {
     float toolsBottom(){return threeOperandTools()?664:602;}
     private float boardPromptTop(){return toolsBottom()+12;}
 
-    private List<String> lines(String text,float width,float size){
+    private List<String> lines(String text,float width,float size){return lines(text,width,size,GameStyle.REGULAR);}
+    private List<String> feedbackLines(){return lines(session.feedback(),302,GameStyle.MESSAGE,GameStyle.BOLD);}
+    private List<String> lines(String text,float width,float size,int weight){
         List<String> result=new ArrayList<>();
         if(text==null||text.isEmpty())return result;
-        wrappingPaint.setTextSize(size);
+        wrappingPaint.setTypeface(GameStyle.font(getContext(),weight));wrappingPaint.setTextSize(size);
         for(String paragraph:text.split("\\n",-1)){
             String line="";
             for(String word:paragraph.split(" +")){
@@ -95,7 +97,7 @@ public final class DakonLearningView extends View {
 
     private float drawWrapped(Canvas c,String text,float x,float top,float width,float size,float spacing,int color,int weight){
         float y=top+size;
-        for(String line:lines(text,width,size)){art.text(c,line,x,y,size,weight,color,false);y+=spacing;}
+        for(String line:lines(text,width,size,weight)){art.text(c,line,x,y,size,weight,color,false);y+=spacing;}
         return y-spacing;
     }
 
@@ -108,11 +110,14 @@ public final class DakonLearningView extends View {
     }
     float workingTop(){return Math.max(340,promptBottom()+40);}
     float answerTop(){return session.isWorksheet()?workingTop()+174:promptBottom()+36;}
-    float feedbackTop(){return session.isWorksheet()||session.isAnswerVisible()?answerTop()+80:promptBottom()+16;}
+    float feedbackTop(){return session.isWorksheet()||session.isAnswerVisible()?answerTop()+66:promptBottom()+6;}
+    /** Letak tombol selagi belum ada pesan. */
+    private float restingBottom(){return session.isWorksheet()?answerTop()+128:session.isAnswerVisible()?answerTop()+124:promptBottom()+60;}
+    private float messageBottom(){int count=feedbackLines().size();return count==0?0:feedbackTop()+GameStyle.messageHeight(count)+12;}
     float minimumActionTop(){
         if(session.isComplete())return 450;
-        if(session.isWorksheet())return feedbackTop()+Math.max(48,lines(session.feedback(),328,14).size()*20+14);
-        return Math.max(684+(threeOperandTools()?62:0),feedbackTop()+Math.max(44,lines(session.feedback(),328,14).size()*20+12));
+        if(session.isWorksheet())return Math.max(restingBottom(),messageBottom());
+        return Math.max(684+(threeOperandTools()?62:0),Math.max(restingBottom(),messageBottom()));
     }
     float minimumHeight(){return minimumActionTop()+78;}
     float actionTop(float designHeight){return Math.max(minimumActionTop(),designHeight-78);}
@@ -127,17 +132,8 @@ public final class DakonLearningView extends View {
         boolean hint=session.canShowHint();
         String eyebrow=promptInHeading()||hint?session.title()+" · "+session.progressText():session.progressText();
         if(hint)eyebrow=eyebrow.replace(" / ","/");
-        float eyebrowSize=14;
-        art.text(canvas,"",16,76,eyebrowSize,800,0xFF777777,false);
-        float eyebrowWidth=art.paint.measureText(eyebrow),eyebrowAvailable=hint?274:328;
-        if(eyebrowWidth>eyebrowAvailable)eyebrowSize*=eyebrowAvailable/eyebrowWidth;
-        art.text(canvas,eyebrow,16,76,eyebrowSize,800,0xFF777777,false);
-        // Measure the actual weighted face so every question keeps both margins.
-        float headingSize=27;
-        art.text(canvas,"",16,112,headingSize,850,DakonArtwork.INK,false);
-        float headingWidth=art.paint.measureText(heading);
-        if(headingWidth>328)headingSize*=328/headingWidth;
-        art.text(canvas,heading,16,hint?122:112,headingSize,850,DakonArtwork.INK,false);
+        GameStyle.small(canvas,art,eyebrow,16,76,hint?274:328);
+        GameStyle.title(canvas,art,heading,16,hint?122:112,328);
         CharacterMotion.Cue cue=session.isComplete()?CharacterMotion.Cue.COMPLETE
                 :session.isFeedbackCorrect()?CharacterMotion.Cue.CORRECT
                 :session.feedback().isEmpty()?CharacterMotion.Cue.IDLE:CharacterMotion.Cue.RETRY;
@@ -147,39 +143,34 @@ public final class DakonLearningView extends View {
         if(!session.isComplete()){
             List<String> instruction=lines(session.instruction(),191,14);
             float top=(hint?161:156)-(Math.min(4,instruction.size())*18)/2f;
-            drawWrapped(canvas,session.instruction(),153,top,191,14,18,DakonArtwork.INK,750);
+            drawWrapped(canvas,session.instruction(),153,top,191,14,18,GameStyle.INK,GameStyle.REGULAR);
         }
         if(session.isComplete()){
-            art.text(canvas,session.title()+" sudah selesai.",16,238,20,750,DakonArtwork.INK,false);
+            art.text(canvas,session.title()+" sudah selesai.",16,238,20,GameStyle.REGULAR,GameStyle.INK,false);
         }else if(boardVisible()){
-            art.board(canvas,session,0);
+            art.board(canvas,session,motion,SystemClock.uptimeMillis());
             drawBoardCues(canvas,elapsed,reduced);
             drawWrongHole(canvas,reduced);
-            if(!promptInHeading())drawWrapped(canvas,session.prompt(),16,boardPromptTop(),328,15,20,DakonArtwork.INK,750);
+            if(!promptInHeading())drawWrapped(canvas,session.prompt(),16,boardPromptTop(),328,15,20,GameStyle.INK,GameStyle.REGULAR);
         }else if(session.isWorksheet()){
-            drawWrapped(canvas,session.prompt(),16,216,328,20,27,DakonArtwork.INK,750);
-            art.text(canvas,"Caramu (boleh dikosongkan)",16,workingTop()-14,15,800,DakonArtwork.INK,false);
-            field(canvas,16,workingTop(),328,130);
+            drawWrapped(canvas,session.prompt(),16,216,328,20,27,GameStyle.INK,GameStyle.REGULAR);
+            GameStyle.label(canvas,art,"Caramu (boleh dikosongkan)",16,workingTop()-14);
+            GameStyle.field(canvas,art,16,workingTop(),328,130,GameStyle.LINE);
         }
         if(!session.isComplete()&&session.isAnswerVisible()){
-            art.text(canvas,"Jawaban",16,answerTop()-13,15,800,DakonArtwork.INK,false);
-            field(canvas,16,answerTop(),session.answerUnit().isEmpty()?328:228,54);
-            if(!session.answerUnit().isEmpty())drawWrapped(canvas,session.answerUnit(),258,answerTop()+13,86,15,19,0xFF777777,750);
+            GameStyle.label(canvas,art,"Jawaban",16,answerTop()-13);
+            GameStyle.field(canvas,art,16,answerTop(),session.answerUnit().isEmpty()?328:228,54,GameStyle.LINE);
+            if(!session.answerUnit().isEmpty())drawWrapped(canvas,session.answerUnit(),258,answerTop()+13,86,15,19,GameStyle.MUTED,GameStyle.REGULAR);
         }
         if(!session.isComplete()&&!session.feedback().isEmpty()){
-            drawWrapped(canvas,session.feedback(),16,feedbackTop(),328,14,20,
-                    session.isFeedbackCorrect()?0xFF3C8A00:DakonArtwork.INK,800);
+            List<String> feedback=feedbackLines();
+            GameStyle.message(canvas,art,feedback,16,feedbackTop(),328,GameStyle.messageHeight(feedback.size()),session.isFeedbackCorrect());
         }
         if(boardVisible()&&accessibilityFocus>=1&&accessibilityFocus<=24){
             art.stroke(DakonArtwork.BLUE,2);canvas.drawRoundRect(holeBounds(accessibilityFocus),8,8,art.paint);
         }
         canvas.restore();
         if(running&&isShown()&&!reduced)postInvalidateOnAnimation();
-    }
-
-    private void field(Canvas c,float x,float y,float w,float h){
-        art.round(c,x,y,w,h,13,0xFFF7F7F7);
-        art.stroke(0xFFE5E5E5,2);c.drawRoundRect(x,y,x+w,y+h,13,13,art.paint);
     }
 
     private void drawBoardCues(Canvas c,long elapsed,boolean reduced){
@@ -234,10 +225,24 @@ public final class DakonLearningView extends View {
     }
     @Override public boolean performClick(){super.performClick();return true;}
 
+    private void animateSeeds(int hole,int[] before){
+        if(!host.isReducedMotion())motion.change(hole,before,session.getSeeds(hole),SystemClock.uptimeMillis());
+    }
+    /** Batalkan langkah terakhir, dengan gerak biji kebalikannya. */
+    boolean undo(){
+        int[][] before=new int[25][];
+        for(int hole=1;hole<=24;hole++)before[hole]=session.getSeeds(hole);
+        if(!session.undo())return false;
+        for(int hole=1;hole<=24;hole++)animateSeeds(hole,before[hole]);
+        return true;
+    }
+
     private boolean tap(int hole){
         if(!boardVisible())return false;
+        int[] before=session.getSeeds(hole);
         if(session.tapHole(hole)){
             wrongHole=0;
+            animateSeeds(hole,before);
             // Pilihan jawaban yang salah diterima papan, tetapi tetap ditandai.
             if(session.isGuidingTaps()&&!session.feedback().isEmpty())markWrong(hole);
             else performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);

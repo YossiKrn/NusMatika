@@ -1,8 +1,9 @@
 package id.nusmatika.core.template;
 
+import id.nusmatika.core.ui.GameStyle;
+
 import android.text.Editable;
 import android.text.InputFilter;
-import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
@@ -27,32 +28,20 @@ public final class AnswerField extends LinearLayout {
         this.ui = ui;
         this.numeric = numeric;
         setOrientation(VERTICAL);
-        input = new EditText(ui.context);
+        input = ui.input(numeric);
         input.setId(View.generateViewId());
         TextView title = ui.label(label);
         title.setLabelFor(input.getId());
         addView(title, new LayoutParams(-1, -2));
 
         boolean withUnit = !unit.isEmpty();
-        input.setTextSize(numeric ? 19 : 16);
-        input.setTypeface(numeric ? ui.bold : ui.regular);
-        input.setTextColor(GameUi.INK);
-        input.setHintTextColor(0xFF6F6F6F);
-        input.setBackground(ui.shape(0xFFF7F7F7, GameUi.LINE, 15));
+        input.setBackground(ui.shape(GameStyle.PAPER, GameStyle.LINE, GameStyle.FIELD_RADIUS));
         int vertical = ui.dp(numeric ? 8 : 13);
         input.setPadding(ui.dp(16), vertical, ui.dp(withUnit ? 24 + 16 * unit.length() : 16), vertical);
         input.setMinHeight(ui.dp(numeric ? 54 : 76));
         limit(numeric ? 3 : 600);
-        input.setInputType(numeric ? InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        if (numeric) {
-            input.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-            input.setSingleLine(true);
-            input.setImeOptions(EditorInfo.IME_ACTION_NEXT);
-        } else {
-            input.setGravity(Gravity.TOP | Gravity.START);
-            input.setMaxLines(6);
-        }
+        if (numeric) input.setImeOptions(EditorInfo.IME_ACTION_NEXT);
+        else input.setMaxLines(6);
         input.setHint(hint);
         input.setContentDescription(label);
         input.addTextChangedListener(new TextWatcher() {

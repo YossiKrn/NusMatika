@@ -2,8 +2,6 @@ package id.nusmatika.core.ui;
 
 import android.content.Context;
 import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.TypedValue;
@@ -14,52 +12,38 @@ import java.io.*;
 
 public final class LevelCelebration extends FrameLayout {
     private final Stage stage;
-    private final Button back;
+    private final MainButton back;
     private final TextView title;
     private float unit;
 
-    public static void show(FrameLayout safe, Typeface font, Runnable returnToMap) {
+    public static void show(FrameLayout safe, Runnable returnToMap) {
         if(safe.getChildAt(0) instanceof LevelCelebration) return;
         safe.removeAllViews();
-        safe.addView(new LevelCelebration(safe.getContext(),font,returnToMap),new FrameLayout.LayoutParams(-1,-1));
+        safe.addView(new LevelCelebration(safe.getContext(),returnToMap),new FrameLayout.LayoutParams(-1,-1));
     }
 
-    private LevelCelebration(Context context, Typeface font, Runnable returnToMap) {
+    private LevelCelebration(Context context, Runnable returnToMap) {
         super(context);
         setBackgroundColor(Color.WHITE);
         title=new TextView(context);
         title.setText("Level selesai!");
-        title.setTypeface(font,Typeface.BOLD);
-        title.setTextColor(0xff353535);
+        title.setTypeface(GameStyle.font(context,GameStyle.BOLD));
+        title.setTextColor(GameStyle.INK);
         title.setGravity(Gravity.CENTER);
         stage=new Stage(context);
         addView(stage);
         addView(title);
-        back=new Button(context);
-        back.setText("Kembali ke jalur");
-        back.setAllCaps(false);
-        back.setPadding(0,0,0,0);
-        back.setTextColor(0xff25351a);
-        back.setTypeface(font,Typeface.BOLD);
-        back.setStateListAnimator(null);
-        back.setOnClickListener(v->returnToMap.run());
+        back=new MainButton(context,"Kembali ke jalur",returnToMap);
         addView(back);
-    }
-    private GradientDrawable rounded(int color) {
-        GradientDrawable bg=new GradientDrawable();
-        bg.setColor(color);bg.setCornerRadius(16*unit);return bg;
     }
     @Override protected void onMeasure(int w,int h) {
         int width=MeasureSpec.getSize(w),height=MeasureSpec.getSize(h);
         unit=Math.min(width/360f,height/640f);
         title.setTextSize(TypedValue.COMPLEX_UNIT_PX,32*unit);
-        back.setTextSize(TypedValue.COMPLEX_UNIT_PX,17*unit);
-        LayerDrawable bg=new LayerDrawable(new android.graphics.drawable.Drawable[]{rounded(ThemeColor.current().edge),rounded(ThemeColor.current().face)});
-        bg.setLayerInset(1,0,0,0,Math.round(5*unit));
-        back.setBackground(bg);
+        back.scale(unit);
         stage.measure(w,h);
         title.measure(w,exact(54*unit));
-        back.measure(exact(328*unit),exact(59*unit));
+        back.measure(exact(328*unit),exact(MainButton.HEIGHT*unit));
         setMeasuredDimension(width,height);
     }
     private int exact(float px){return MeasureSpec.makeMeasureSpec(Math.round(px),MeasureSpec.EXACTLY);}

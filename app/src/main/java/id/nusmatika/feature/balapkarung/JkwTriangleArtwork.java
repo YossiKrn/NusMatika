@@ -6,7 +6,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 
 /** Approved flat JKW triangle, including colored dividers and separated arrows. */
 public final class JkwTriangleArtwork {
@@ -14,8 +13,8 @@ public final class JkwTriangleArtwork {
     private final DakonArtwork art;
     private final Path outline = new Path(), lines = new Path();
 
-    public JkwTriangleArtwork(Context context, Typeface font) {
-        art = new DakonArtwork(context, font);
+    public JkwTriangleArtwork(Context context) {
+        art = new DakonArtwork(context);
         outline.moveTo(166,38); outline.quadTo(180,12,194,38); outline.lineTo(332,314);
         outline.quadTo(346,342,314,342); outline.lineTo(46,342); outline.quadTo(14,342,28,314); outline.close();
     }
