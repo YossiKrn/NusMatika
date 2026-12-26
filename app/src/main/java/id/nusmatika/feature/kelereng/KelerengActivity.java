@@ -22,6 +22,7 @@ import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -31,8 +32,7 @@ import android.widget.*;
 
 public final class KelerengActivity extends Activity implements KelerengBoard.Listener {
     private static final int INK=0xff383d3c, MUTED=0xff606967;
-    private static final int TEAL=0xff176b71, BLUE_LINE=0xff74c7cb, PALE=0xffe4f6f4;
-    private static final int WHITE=Color.WHITE, LINE=0xffdce1df;
+    private static final int TEAL=0xff176b71, WHITE=Color.WHITE, LINE=0xffe5e5e5;
     private static final String[] OBSERVE={"Kenali kelereng","Ke mana arahnya?","Baca sudutnya"};
     private KelerengLesson lesson;
     private KelerengStore store;
@@ -46,6 +46,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     private Typeface regular, bold;
     private final Button[] kinds=new Button[5], sectors=new Button[4];
     private EditText degrees, reason;
+    private TextView degreesLabel;
     private String note="";
     private boolean celebrating;
 
@@ -132,24 +133,29 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
 
     private GradientDrawable shape(int color,int edge,int radius){
         GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));
-        if(edge!=0)d.setStroke(dp(1.5f),edge);return d;
+        if(edge!=0)d.setStroke(dp(2),edge);return d;
     }
     private TextView text(String value,float size,boolean heavy){
         TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(INK);
         t.setIncludeFontPadding(false);t.setTypeface(heavy?bold:regular);
         return t;
     }
-    private Button button(String title,Runnable action){
-        Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setMinWidth(0);
+    /** Tombol putih timbul untuk alat dan pilihan jawaban. */
+    private Button option(String title,Runnable action){
+        Button b=setUp(new RaisedButton(this),title,action);
+        b.setMinHeight(dp(50));b.setMinimumHeight(dp(50));
+        b.setPadding(dp(5),dp(6),dp(5),dp(6+RaisedButton.LIP));
+        // Saat huruf HP dibesarkan, tulisan mengecil agar tetap satu baris.
+        b.setMaxLines(1);
+        b.setAutoSizeTextTypeUniformWithConfiguration(8,14,1,TypedValue.COMPLEX_UNIT_SP);return b;
+    }
+    private Button button(String title,Runnable action){return setUp(new Button(this),title,action);}
+    private Button setUp(Button b,String title,Runnable action){
+        b.setText(title);b.setAllCaps(false);b.setMinWidth(0);
         b.setMinimumWidth(0);b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));
         b.setTextSize(14);b.setTypeface(bold);b.setIncludeFontPadding(false);b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(5),dp(6),dp(5),dp(6));b.setStateListAnimator(null);styleOption(b,false);
+        b.setTextColor(INK);b.setPadding(dp(5),dp(6),dp(5),dp(6));b.setStateListAnimator(null);
         b.setOnClickListener(v->action.run());return b;
-    }
-    private void styleOption(Button b,boolean selected){
-        b.setSelected(selected);b.setTextColor(selected?TEAL:INK);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x18067f81),
-                shape(selected?PALE:WHITE,selected?BLUE_LINE:LINE,12),null));
     }
     private void add(View v,int gap){
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
@@ -157,13 +163,13 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     }
     private void cell(LinearLayout r,Button b){
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
-        if(r.getChildCount()>0)lp.leftMargin=dp(6);r.addView(b,lp);
+        if(r.getChildCount()>0)lp.leftMargin=dp(8);r.addView(b,lp);
     }
 
     private void render(boolean toTop){
         if(celebrating)return;
         int oldY=scroll.getScrollY();
-        body.removeAllViews();degrees=null;reason=null;
+        body.removeAllViews();degrees=null;degreesLabel=null;reason=null;
         java.util.Arrays.fill(kinds,null);java.util.Arrays.fill(sectors,null);
         KelerengLesson.Step s=lesson.current();
         String stage=KelerengLesson.STAGES[lesson.level];
@@ -193,7 +199,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         add(board,12);board.sync();
         if(lesson.level==0)addNarration(instruction);
         if(lesson.level==0 && lesson.page==1 && s.hit){
-            add(button("Ulangi sentilan",()->{
+            add(option("Ulangi sentilan",()->{
                 if(board.playing())return;
                 s.hit=false;render(false);fire();
             }),7);
@@ -205,21 +211,21 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         if(lesson.level>0 && !lesson.worksheet() && !s.correct && !retryBesideMeasure()){
             LinearLayout tools=row();add(tools,7);
             if(!s.hit){
-                cell(tools,button("Bidik pusat",()->{
+                cell(tools,option("Bidik pusat",()->{
                     if(board.playing())return;
                     s.aim=s.station;aimChanged();board.invalidate();
                 }));
-                if(lesson.level==2)cell(tools,button("Pindah posisi",this::moveStation));
+                if(lesson.level==2)cell(tools,option("Pindah posisi",this::moveStation));
             }else{
-                cell(tools,button("Bidik ulang",this::resetShot));
+                cell(tools,option("Bidik ulang",this::resetShot));
                 if(lesson.level==2 && s.ruler<2)
-                    cell(tools,button(s.ruler==0?"Pasang busur":"Sejajarkan 0°",this::placeRuler));
+                    cell(tools,option(s.ruler==0?"Pasang busur":"Sejajarkan 0°",this::placeRuler));
             }
         }
         if(lesson.worksheet()){
             LinearLayout choices=row();add(choices,7);
             for(int i=0;i<4;i++){
-                final int index=i;Button b=button(String.valueOf((char)('A'+i)),()->selectSector(index));
+                final int index=i;Button b=option(String.valueOf((char)('A'+i)),()->selectSector(index));
                 b.setContentDescription("Daerah "+(char)('A'+i));b.setEnabled(!s.correct);
                 sectors[i]=b;cell(choices,b);
             }
@@ -268,30 +274,33 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     }
     private void addAnswers(){
         KelerengLesson.Step s=lesson.current();
-        LinearLayout number=row();
-        TextView amount=text("Besar sudut",17,true);
-        number.addView(amount,new LinearLayout.LayoutParams(0,-2,1));
-        degrees=input(s.answer,true);amount.setLabelFor(degrees.getId());
-        number.addView(degrees,new LinearLayout.LayoutParams(dp(76),-2));
-        TextView unit=text("°",21,true);unit.setPadding(dp(5),0,dp(3),0);number.addView(unit);
+        degreesLabel=text("Besar sudut",17,true);add(degreesLabel,15);
+        degrees=input(s.answer,true);degreesLabel.setLabelFor(degrees.getId());
+        FrameLayout box=new FrameLayout(this);
+        box.addView(degrees,new FrameLayout.LayoutParams(-1,-2));
+        // Tanda derajat hanya digambar di atas kotak; sentuhannya tetap sampai ke kotak.
+        TextView unit=text("°",22,true);
+        unit.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.END|Gravity.CENTER_VERTICAL);
+        corner.setMarginEnd(dp(18));box.addView(unit,corner);
+        LinearLayout number=row();number.addView(box,new LinearLayout.LayoutParams(0,-2,1));
         if(retryBesideMeasure()){
-            Button retry=button("Bidik ulang",this::resetShot);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(90),-2);
-            lp.leftMargin=dp(8);number.addView(retry,lp);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(104),-1);
+            lp.leftMargin=dp(8);number.addView(option("Bidik ulang",this::resetShot),lp);
         }
-        add(number,13);
-        add(text("Jenis sudut",16,true),10);
+        add(number,8);
+        add(text("Jenis sudut",17,true),16);
         LinearLayout choiceRow=null;
         for(int i=0;i<KelerengLesson.KINDS.length;i++){
-            if(i==0 || i==3){choiceRow=row();add(choiceRow,5);}
+            if(i==0 || i==3){choiceRow=row();add(choiceRow,8);}
             final int index=i;
-            Button b=button(KelerengLesson.KINDS[i],()->{
+            Button b=option(KelerengLesson.KINDS[i],()->{
                 s.kind=index;note="";updateChoices();setFooter();save();
             });
             kinds[i]=b;b.setEnabled(!s.correct);cell(choiceRow,b);
         }
-        TextView reasonLabel=text(lesson.worksheet()?"Penjelasanmu":"Alasanmu",16,true);
-        add(reasonLabel,11);reason=input(s.reason,false);reasonLabel.setLabelFor(reason.getId());add(reason,5);
+        TextView reasonLabel=text(lesson.worksheet()?"Penjelasanmu":"Alasanmu",17,true);
+        add(reasonLabel,16);reason=input(s.reason,false);reasonLabel.setLabelFor(reason.getId());add(reason,8);
         reason.setOnFocusChangeListener((v,focused)->{if(focused)revealReason();});
         reason.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB)->{
             if(b-t!=oldB-oldT)revealReason();
@@ -309,12 +318,13 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     private EditText input(String initial,boolean numeric){
         KelerengLesson.Step entry=lesson.current();
         EditText e=new EditText(this);e.setId(View.generateViewId());
-        e.setTextSize(16);e.setTypeface(regular);e.setTextColor(INK);e.setHintTextColor(0xff6a7471);
-        e.setBackground(shape(0xfff7f9f8,LINE,12));e.setPadding(dp(12),dp(8),dp(12),dp(8));
-        e.setMinHeight(dp(numeric?44:66));e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(numeric?3:600)});
+        e.setTextSize(numeric?19:16);e.setTypeface(numeric?bold:regular);
+        e.setTextColor(INK);e.setHintTextColor(0xff6f6f6f);
+        e.setBackground(shape(0xfff7f7f7,LINE,15));e.setPadding(dp(16),dp(numeric?8:13),dp(numeric?40:16),dp(numeric?8:13));
+        e.setMinHeight(dp(numeric?54:76));e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(numeric?3:600)});
         e.setInputType(numeric?InputType.TYPE_CLASS_NUMBER:
                 InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        if(numeric){e.setGravity(Gravity.CENTER);e.setSingleLine(true);e.setImeOptions(EditorInfo.IME_ACTION_NEXT);}
+        if(numeric){e.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);e.setSingleLine(true);e.setImeOptions(EditorInfo.IME_ACTION_NEXT);}
         else {e.setGravity(Gravity.TOP|Gravity.START);e.setMaxLines(6);}
         e.setHint(numeric?"0–180":lesson.worksheet()?"Bagaimana kamu mendapat jawabannya?":"Mengapa kamu memilih jenis sudut itu?");
         e.setContentDescription(numeric?"Besar sudut dalam derajat":lesson.worksheet()?"Penjelasanmu":"Alasanmu");
@@ -332,8 +342,8 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     }
     private void updateChoices(){
         KelerengLesson.Step s=lesson.current();
-        for(int i=0;i<kinds.length;i++)if(kinds[i]!=null)styleOption(kinds[i],s.kind==i);
-        for(int i=0;i<sectors.length;i++)if(sectors[i]!=null)styleOption(sectors[i],s.sector==i);
+        for(int i=0;i<kinds.length;i++)if(kinds[i]!=null)kinds[i].setSelected(s.kind==i);
+        for(int i=0;i<sectors.length;i++)if(sectors[i]!=null)sectors[i].setSelected(s.sector==i);
     }
     private void setFooter(){
         KelerengLesson.Step s=lesson.current();
@@ -367,7 +377,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
             note=error;setFooter();
             if(lesson.worksheet() && (s.sector<0 || (lesson.opposite()?s.sector!=2:s.sector!=1 && s.sector!=3)))
                 scroll.smoothScrollTo(0,board.getTop());
-            else if(degrees!=null && s.answer.trim().isEmpty()) scroll.smoothScrollTo(0,((View)degrees.getParent()).getTop());
+            else if(degrees!=null && s.answer.trim().isEmpty()) scroll.smoothScrollTo(0,degreesLabel.getTop());
             else if(reason!=null && s.reason.trim().isEmpty()) scroll.smoothScrollTo(0,reason.getTop());
             return;
         }

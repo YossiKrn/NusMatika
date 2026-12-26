@@ -37,7 +37,26 @@ public final class JkwTutorialMotionTest {
         JkwTutorialMotion.Frame huge=JkwTutorialMotion.at(4,Long.MAX_VALUE,false,explanation);
         check(huge.ready&&huge.calculationAlpha==1&&huge.pulse>=0&&huge.pulse<=1,"large clock values remain bounded");
         check(JkwTutorialMotion.at(2,0,false,explanation).visibleChars==0,"new page clock restarts typing");
+        for(int step=1;step<5;step++){
+            // Halaman lama ditinggalkan di tengah denyut panahnya.
+            JkwTutorialMotion.Frame old=JkwTutorialMotion.at(step-1,10250,false,explanation);
+            JkwTutorialMotion.Frame before=old;
+            for(long ms=0;ms<9000;ms+=8){
+                JkwTutorialMotion.Frame now=JkwTutorialMotion.at(step,ms,false,explanation,old);
+                check(near(before.divideArrow,now.divideArrow)&&near(before.multiplyArrow,now.multiplyArrow),"arrows never jump between pages");
+                check(near(before.dividePulse,now.dividePulse)&&near(before.multiplyPulse,now.multiplyPulse),"arrow movement never jumps between pages");
+                check(near(before.button,now.button),"continue button changes color gradually");
+                check(before.divideLine<=now.divideLine&&before.multiplyLine<=now.multiplyLine,"lines already drawn stay drawn");
+                before=now;
+            }
+            check(before.ready&&before.button==1,"next page still finishes ready");
+        }
+        check(JkwTutorialMotion.leave(0)==1&&JkwTutorialMotion.move(0)==0&&JkwTutorialMotion.enter(0)==0,"page turn starts from the old page");
+        for(long ms=0;ms<700;ms++)
+            check(JkwTutorialMotion.leave(ms)==0||JkwTutorialMotion.enter(ms)==0&&JkwTutorialMotion.story(ms,false)==0,"old and new text never overlap");
+        check(JkwTutorialMotion.move(700)==1&&JkwTutorialMotion.enter(700)==1&&JkwTutorialMotion.story(700,true)==1,"page turn finishes quickly");
         System.out.println("PASS: JKW motion, "+assertions+" assertions");
     }
+    private static boolean near(float a,float b){return Math.abs(a-b)<.08f;}
     private static void check(boolean value,String message){assertions++;if(!value)throw new AssertionError(message);}
 }

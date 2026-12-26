@@ -24,9 +24,10 @@ public final class JkwTriangleArtwork {
     private float top(RectF b,float s) { return b.centerY()-226*s; }
 
     public void draw(Canvas c, RectF bounds, BalapKarungSession.Quantity hidden) {
-        drawAnimated(c,bounds,hidden,null);
+        drawAnimated(c,bounds,hidden,hidden,1,null);
     }
-    public void drawAnimated(Canvas c,RectF bounds,BalapKarungSession.Quantity hidden,JkwTutorialMotion.Frame frame){
+    /** Tulisan yang disembunyikan berganti dari {@code before} ke {@code hidden} seiring {@code change} 0..1. */
+    public void drawAnimated(Canvas c,RectF bounds,BalapKarungSession.Quantity before,BalapKarungSession.Quantity hidden,float change,JkwTutorialMotion.Frame frame){
         float s=scale(bounds);if(s<=0)return;
         int saved=c.save();c.translate(left(bounds,s),top(bounds,s));c.scale(s,s);
         int depth=c.save();c.translate(0,6);c.clipPath(outline);
@@ -37,13 +38,21 @@ public final class JkwTriangleArtwork {
         if(division>0){art.stroke(DIVIDE,8);c.drawLine(62,184,62+236*division,184,art.paint);}c.restoreToCount(face);
         if(multiplication<1){art.stroke(0xFFFFFFFF,8);art.paint.setStrokeCap(android.graphics.Paint.Cap.BUTT);c.drawLine(180,188,180,348,art.paint);}
         if(multiplication>0){art.stroke(MULTIPLY,8);art.paint.setStrokeCap(android.graphics.Paint.Cap.BUTT);c.drawLine(180,188,180,188+160*multiplication,art.paint);}
-        if(hidden!=BalapKarungSession.Quantity.DISTANCE){label(c,"J",180,120,66,900);label(c,"Jarak",180,150,19,850);}
-        if(hidden!=BalapKarungSession.Quantity.SPEED){label(c,"K",109,275,66,900);label(c,"Kecepatan",109,310,19,850);}
-        if(hidden!=BalapKarungSession.Quantity.TIME){label(c,"W",251,275,66,900);label(c,"Waktu",251,310,19,850);}
-        float pulse=frame==null?0:frame.pulse;
-        operation(c,true,frame==null?1:frame.divideArrow,frame!=null&&frame.activeOperation==JkwTutorialMotion.DIVIDE?pulse:0);
-        operation(c,false,frame==null?1:frame.multiplyArrow,frame!=null&&frame.activeOperation==JkwTutorialMotion.MULTIPLY?pulse:0);
+        part(c,"J","Jarak",180,120,150,shown(BalapKarungSession.Quantity.DISTANCE,before,hidden,change));
+        part(c,"K","Kecepatan",109,275,310,shown(BalapKarungSession.Quantity.SPEED,before,hidden,change));
+        part(c,"W","Waktu",251,275,310,shown(BalapKarungSession.Quantity.TIME,before,hidden,change));
+        operation(c,true,frame==null?1:frame.divideArrow,frame==null?0:frame.dividePulse);
+        operation(c,false,frame==null?1:frame.multiplyArrow,frame==null?0:frame.multiplyPulse);
         c.restoreToCount(saved);
+    }
+    private static float shown(BalapKarungSession.Quantity part,BalapKarungSession.Quantity before,BalapKarungSession.Quantity hidden,float change){
+        return JkwTutorialMotion.mix(before==part?0:1,hidden==part?0:1,change);
+    }
+    private void part(Canvas c,String letter,String name,float x,float letterY,float nameY,float alpha){
+        if(alpha<=0)return;
+        int layer=alpha<1?c.saveLayerAlpha(new RectF(x-62,letterY-60,x+62,nameY+10),Math.round(255*alpha)):c.save();
+        label(c,letter,x,letterY,66,900);label(c,name,x,nameY,19,850);
+        c.restoreToCount(layer);
     }
     private void operation(Canvas c,boolean division,float alpha,float pulse){
         if(alpha<=0)return;
