@@ -13,6 +13,7 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
@@ -42,6 +43,10 @@ public final class DakonLearningView extends View {
     private final BaraTutor bara;
     private long animationTick=SystemClock.uptimeMillis(), animationMillis;
     private boolean running=true;
+    /** Lubang yang baru salah diketuk; ditandai merah sebentar. */
+    private static final long WRONG_MILLIS=900;
+    private int wrongHole;
+    private long wrongSince;
     private int pressed,accessibilityFocus=-1,hovered=-1,keyboardHole=1;
 
     DakonLearningView(Context context,DakonLearningSession session,Typeface font,Host host){
@@ -149,6 +154,7 @@ public final class DakonLearningView extends View {
         }else if(boardVisible()){
             art.board(canvas,session,0);
             drawBoardCues(canvas,elapsed,reduced);
+            drawWrongHole(canvas,reduced);
             if(!promptInHeading())drawWrapped(canvas,session.prompt(),16,boardPromptTop(),328,15,20,DakonArtwork.INK,750);
         }else if(session.isWorksheet()){
             drawWrapped(canvas,session.prompt(),16,216,328,20,27,DakonArtwork.INK,750);
@@ -194,6 +200,23 @@ public final class DakonLearningView extends View {
         Path arrow=new Path();arrow.moveTo(x-4,top-2);arrow.lineTo(x,top+3);arrow.lineTo(x+4,top-2);c.drawPath(arrow,art.paint);
     }
 
+    /** Lingkaran merah bergoyang di lubang yang salah, lalu memudar. */
+    private void drawWrongHole(Canvas c,boolean reduced){
+        if(wrongHole==0)return;
+        long time=SystemClock.uptimeMillis()-wrongSince;
+        if(time>=WRONG_MILLIS){wrongHole=0;return;}
+        float shake=reduced?0:(float)(Math.sin(time/28.0)*4*Math.max(0,1-time/400f));
+        float x=BoardGeometry.centerX(wrongHole)+shake,y=BoardGeometry.centerY(wrongHole);
+        art.stroke(DakonArtwork.CORAL,3);
+        if(!reduced)art.paint.setAlpha(Math.round(255*Math.min(1,(WRONG_MILLIS-time)/300f)));
+        c.drawCircle(x,y,24.7f,art.paint);art.paint.setAlpha(255);
+        if(reduced)postInvalidateDelayed(WRONG_MILLIS-time);
+    }
+    private void markWrong(int hole){
+        wrongHole=hole;wrongSince=SystemClock.uptimeMillis();
+        performHapticFeedback(Build.VERSION.SDK_INT>=30?HapticFeedbackConstants.REJECT:HapticFeedbackConstants.LONG_PRESS);
+    }
+
     private int hit(float x,float y){return boardVisible()?BoardGeometry.hitHole(x,y):0;}
     @Override public boolean onTouchEvent(MotionEvent event){
         float scale=designScale();if(scale<=0)return false;
@@ -214,11 +237,17 @@ public final class DakonLearningView extends View {
     private boolean tap(int hole){
         if(!boardVisible())return false;
         if(session.tapHole(hole)){
-            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            wrongHole=0;
+            // Pilihan jawaban yang salah diterima papan, tetapi tetap ditandai.
+            if(session.isGuidingTaps()&&!session.feedback().isEmpty())markWrong(hole);
+            else performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             host.onBoardChanged();invalidate();sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
             return true;
         }
-        if(session.highlightHole()>0)announceForAccessibility("Ketuk lubang "+session.highlightHole());
+        if(session.isGuidingTaps()){
+            markWrong(hole);
+            announceForAccessibility(session.highlightHole()>0?"Ketuk lubang "+session.highlightHole():session.instruction());
+        }
         invalidate();return false;
     }
 

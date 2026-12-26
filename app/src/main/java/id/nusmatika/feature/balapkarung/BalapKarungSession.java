@@ -81,8 +81,18 @@ public final class BalapKarungSession {
     }
     Feedback submitMeasured(){
         Feedback result=submitAnswer();
+        if(selectedUnit.isEmpty())return feedback=Feedback.INVALID;
         if(result==Feedback.CORRECT && !getQuestion().unit().equals(selectedUnit))feedback=Feedback.INCORRECT;
         return feedback;
+    }
+    /** Sudah menekan Periksa, tetapi satuannya belum dipilih. */
+    boolean isUnitMissing(){return feedback==Feedback.INVALID&&canSubmit()&&selectedUnit.isEmpty();}
+    /** Pesan setelah jawaban salah: angkanya, satuannya, atau keduanya. */
+    String wrongPartMessage(){
+        if(isUnitMissing())return "Pilih satuannya dulu.";
+        if(feedback!=Feedback.INCORRECT)return "";
+        boolean number=parseAnswer(getAnswer())==getQuestion().expectedAnswer(),unit=getQuestion().unit().equals(selectedUnit);
+        return number?"Angka benar, cek satuannya.":unit?"Satuan benar, cek angkanya.":"Cek angka dan satuannya.";
     }
     private final String[] answers = new String[QUESTIONS.length];
     private final String[] working = new String[QUESTIONS.length];

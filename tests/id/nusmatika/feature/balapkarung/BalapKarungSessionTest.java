@@ -24,8 +24,35 @@ public final class BalapKarungSessionTest {
         run("unfinished level snapshots preserve attempts and require rechecking", BalapKarungSessionTest::levelResume);
         run("legacy progress migrates each stage without changing the old snapshot", BalapKarungSessionTest::legacyLevels);
         run("level completion unlocks in order and replay retains later progress", BalapKarungSessionTest::learningPath);
+        run("a wrong check names the part to fix", BalapKarungSessionTest::wrongPart);
         measuredAnswers(); if (failures != 0) throw new AssertionError(failures + " tests failed");
         System.out.println("PASS: " + tests + " tests, " + assertions + " assertions");
+    }
+
+    private static void wrongPart() {
+        for (int stage : new int[]{BalapKarungSession.NIROKKE, BalapKarungSession.NAMBAHI}) {
+            BalapKarungSession s = BalapKarungSession.forLevel(stage);
+            String right = String.valueOf(s.getQuestion().expectedAnswer());
+            eq("", s.wrongPartMessage(), "no message before checking");
+            for (String number : new String[]{right, "999"}) {
+                s.setAnswer(number);
+                eq(BalapKarungSession.Feedback.INVALID, s.submitMeasured(), "a missing unit is not a wrong answer");
+                eq("Pilih satuannya dulu.", s.wrongPartMessage(), "missing unit asks for the unit only");
+                check(s.isUnitMissing() && !s.advance(), "cannot continue without a unit");
+            }
+            s.selectUnit("detik");
+            check(!s.isUnitMissing() && s.wrongPartMessage().isEmpty(), "choosing a unit clears the hint");
+            s.setAnswer(right); s.submitMeasured();
+            eq("Angka benar, cek satuannya.", s.wrongPartMessage(), "only the unit is wrong");
+            s.setAnswer("999"); s.selectUnit("m");
+            eq("", s.wrongPartMessage(), "editing clears the message");
+            s.submitMeasured();
+            eq("Satuan benar, cek angkanya.", s.wrongPartMessage(), "only the number is wrong");
+            s.selectUnit("detik"); s.submitMeasured();
+            eq("Cek angka dan satuannya.", s.wrongPartMessage(), "both are wrong");
+            s.setAnswer(right); s.selectUnit("m"); s.submitMeasured();
+            eq("", s.wrongPartMessage(), "a correct answer has no wrong part");
+        }
     }
 
     private static void measuredAnswers() {

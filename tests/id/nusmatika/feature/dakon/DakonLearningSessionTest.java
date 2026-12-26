@@ -12,6 +12,7 @@ public final class DakonLearningSessionTest {
         check(new DakonLearningSession(2).progressText().contains("1 / 4"), "Nambahi now has four questions total");
         introRequiresEveryAction();
         guidedExamplesAndResume();
+        rejectedTapsAreWrongOnlyWhileGuided();
         independentBankAndCompleteFlow();
         newSessionsUseThreeKpkAndThreeFpb();
         retiredQuestionsLeaveOnlyUntouchedSaves();
@@ -58,6 +59,22 @@ public final class DakonLearningSessionTest {
         s = roundTrip(s);
         check(s.primaryAction() && s.isComplete(), "Selesai completes intro");
         check(roundTrip(s).isComplete(), "intro completion persists");
+    }
+
+    private static void rejectedTapsAreWrongOnlyWhileGuided() {
+        DakonLearningSession s = new DakonLearningSession(0);
+        check(!s.tapHole(4) && s.isGuidingTaps(), "intro reacts to a wrong hole");
+        s.tapHole(5);
+        check(!s.tapHole(5) && s.isGuidingTaps(), "intro reacts when a tool is needed first");
+        s.selectTool(DakonSession.BLUE); s.tapHole(5); s.selectTool(DakonSession.REMOVE); s.tapHole(5); s.undo();
+        check(!s.isGuidingTaps(), "finished intro has no wrong hole");
+        s = new DakonLearningSession(1);
+        check(!s.tapHole(1) && s.isGuidingTaps(), "guide reacts to a wrong hole");
+        while (s.highlightHole() > 0) s.tapHole(s.highlightHole());
+        check(s.isGuidingTaps(), "choosing the answer is still guided");
+        s.tapHole(12);
+        check(s.isFeedbackCorrect() && !s.isGuidingTaps(), "solved example has no wrong hole");
+        check(!new DakonLearningSession(2).isGuidingTaps(), "independent board stays free");
     }
 
     private static void guidedExamplesAndResume() {

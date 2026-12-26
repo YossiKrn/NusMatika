@@ -47,6 +47,9 @@ public final class BalapKarungView extends View {
     private double seconds;
     private boolean playing,running=true;
     private long tutorialMillis;
+    /** Jeda singkat agar ketukan ganda di PERIKSA tidak ikut menekan LANJUT. */
+    private static final long NEXT_DELAY=600;
+    private long solvedAt;
     private boolean tutorialReadyAnnounced;
     /** Halaman tutorial sekarang, dan halaman yang baru saja ditinggalkan. */
     private TutorialPage page,leaving;
@@ -117,8 +120,8 @@ public final class BalapKarungView extends View {
         int stage=session.getStage();
         if(session.isTriangleTutorial())return tutorialFrame().ready;
         if(stage==BalapKarungSession.NITENI||stage==BalapKarungSession.COMPLETE)return true;
-        if(correct())return !guided()||seconds>=heroDuration();
-        return session.canSubmit() && !session.selectedUnit.isEmpty();
+        if(correct())return true;
+        return session.canSubmit();
     }
     private String actionLabel(){
         int stage=session.getStage();
@@ -198,15 +201,15 @@ public final class BalapKarungView extends View {
                 smallButton(c,REPLAY,188,610,156,48,"ULANGI");
             }else if(stage==1){
                 drawAnswerBox(c);
-                if(session.getFeedback()==BalapKarungSession.Feedback.INCORRECT)art.text(c,"Periksa angka dan satuan.",157,205,12,800,0xFF777777,false);
-                if(correct())art.text(c,"Benar!",157,205,12,800,0xFF3C8A00,false);
+                art.text(c,session.wrongPartMessage(),157,206,13,800,DakonArtwork.INK,false);
+                if(correct())art.text(c,"Benar!",157,206,13,800,0xFF3C8A00,false);
             }else{
                 drawStory(c,session.getQuestion().story,16,235,328);
                 art.text(c,"Caramu menghitung",16,337,16,800,DakonArtwork.INK,false);
                 art.round(c,16,352,328,182,15,0xFFF7F7F7);art.stroke(0xFFE5E5E5,2);c.drawRoundRect(16,352,344,534,15,15,art.paint);
                 art.text(c,"Jawaban",16,583,16,800,DakonArtwork.INK,false);drawAnswerBox(c);
                 if(correct())art.text(c,"Benar!",157,166,15,800,0xFF3C8A00,false);
-                else if(session.getFeedback()==BalapKarungSession.Feedback.INCORRECT)art.text(c,"Periksa angka dan satuan.",151,166,13,800,DakonArtwork.INK,false);
+                else art.text(c,session.wrongPartMessage(),151,166,13,800,DakonArtwork.INK,false);
             }
         }
         c.restoreToCount(layer);
@@ -352,7 +355,8 @@ public final class BalapKarungView extends View {
     private void drawAnswerBox(Canvas c){
         int border=session.getFeedback()==BalapKarungSession.Feedback.INCORRECT?DakonArtwork.CORAL:correct()?DakonArtwork.GREEN:0xFFE5E5E5;
         art.round(c,16,605,328,54,15,0xFFF7F7F7);art.stroke(border,2);c.drawRoundRect(16,605,344,659,15,15,art.paint);
-        
+        // Garis merah di sekeliling tombol Satuan yang belum dipilih.
+        if(session.isUnitMissing()){art.stroke(DakonArtwork.CORAL,2.5f);c.drawRoundRect(244.5f,607.5f,340.5f,656.5f,13,13,art.paint);}
     }
     private void drawStory(Canvas c,String story,float x,float baseline,float width){
         String line="";float y=baseline;art.paint.setTextSize(18);
@@ -402,6 +406,7 @@ public final class BalapKarungView extends View {
         }
         if(id==ACTION&&actionEnabled()){
             int stage=session.getStage();
+            if(guided()&&correct()&&SystemClock.uptimeMillis()-solvedAt<NEXT_DELAY)return true;
             if(session.isLevelComplete()){host.onExit();return true;}
             if(stage==0||stage==3||correct()){
                 TutorialPage left=null;
@@ -410,8 +415,8 @@ public final class BalapKarungView extends View {
             }
             else{
                 BalapKarungSession.Feedback result=session.submitMeasured();host.onSessionChanged();host.playTap(result==BalapKarungSession.Feedback.CORRECT);
-                if(result==BalapKarungSession.Feedback.CORRECT&&guided())playSolvedRace();
-                announceForAccessibility(result==BalapKarungSession.Feedback.CORRECT?"Benar.":"Periksa angka dan satuan.");
+                if(result==BalapKarungSession.Feedback.CORRECT&&guided()){solvedAt=SystemClock.uptimeMillis();playSolvedRace();}
+                announceForAccessibility(result==BalapKarungSession.Feedback.CORRECT?"Benar.":session.wrongPartMessage());
             }
             sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);invalidate();return true;
         }

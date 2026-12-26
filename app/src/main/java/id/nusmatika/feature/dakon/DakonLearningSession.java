@@ -177,6 +177,8 @@ public final class DakonLearningSession {
         }
         return !isWorksheet()&&editHole(hole);
     }
+    /** Langkah dituntun: ketukan yang ditolak berarti lubangnya belum tepat. */
+    public boolean isGuidingTaps(){return !complete&&(level==0&&introStep<5||level==1&&result!=CORRECT);}
     public boolean canUndo(){return !complete&&!history.isEmpty()&&(level==0&&introStep==4||level>=2&&!isWorksheet());}
     public boolean canClear(){return !complete&&board.hasSeeds()&&(level==0&&introStep==5||level>=2&&!isWorksheet());}
     public boolean canRemove(){return !complete&&(level==0&&introStep==3||level>=2&&!isWorksheet());}
