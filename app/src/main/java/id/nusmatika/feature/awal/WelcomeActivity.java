@@ -1,5 +1,7 @@
 package id.nusmatika.feature.awal;
 
+import id.nusmatika.core.ui.GameAudio;
+
 import id.nusmatika.core.karakter.WelcomeCharacterArtwork;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.ThemeColor;
@@ -57,7 +59,7 @@ public final class WelcomeActivity extends Activity {
             begin=new Button(context){@Override public void refreshDrawableState(){super.refreshDrawableState();if(surface!=null)surface.invalidate();}};
             begin.setText("Mulai");begin.setContentDescription("Mulai");begin.setTextColor(Color.TRANSPARENT);begin.setBackgroundColor(Color.TRANSPARENT);
             begin.setStateListAnimator(null);begin.setElevation(0);begin.setAllCaps(false);begin.setPadding(0,0,0,0);begin.setMinWidth(0);begin.setMinHeight(0);begin.setMinimumWidth(0);begin.setMinimumHeight(0);
-            begin.setOnClickListener(v->start());addView(begin);
+            GameAudio.onClick(begin, () -> start());addView(begin);
         }
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int w=MeasureSpec.getSize(widthSpec),h=MeasureSpec.getSize(heightSpec);setMeasuredDimension(w,h);

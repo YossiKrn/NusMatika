@@ -21,6 +21,7 @@ public final class EngklekBoardView extends View {
     private boolean cuboid, editable;
     private final EngklekHopperArtwork hopper = new EngklekHopperArtwork();
     private int currentCell = -1;
+    private int suggestion = -1;
     private float fromX, fromY, toX, toY;
     private float jump, touchX, touchY;
     private ValueAnimator animation;
@@ -45,8 +46,13 @@ public final class EngklekBoardView extends View {
         editable = canEdit;
         setContentDescription("Papan engklek, " + Long.bitCount(mask) + " dari 6 sisi dipilih. "
                 + (box ? "Ukuran bidang dalam satuan. " : "Setiap kotak adalah persegi satu satuan. ")
-                + (canEdit ? "Ketuk kotak, atau gunakan tombol Pilih kotak dengan daftar." : "Pola pengamatan."));
+                + (canEdit ? "Ketuk kotak, atau buka Daftar kotak." : "Amati polanya."));
         if (geometryChanged) requestLayout();
+        invalidate();
+    }
+
+    void suggest(int cell) {
+        suggestion = cell;
         invalidate();
     }
 
@@ -75,17 +81,25 @@ public final class EngklekBoardView extends View {
                 if (row == 0) text(canvas, String.valueOf(column + 1), x + width / 2, top / 2, 12, EngklekUi.MUTED);
                 boolean chosen = EngklekNet.contains(selected, cell);
                 boolean locked = EngklekNet.contains(fixed, cell) && editable;
+                boolean highlight = editable && !chosen && suggestion == cell;
                 paint.setStyle(Paint.Style.FILL);
-                paint.setColor(locked ? 0xFFCCE6FF : chosen
+                paint.setColor(highlight ? 0xFFE2F8E8 : locked ? 0xFFCCE6FF : chosen
                         ? EngklekUi.FACE_COLORS[colorIndex++ % 6] : 0xFFF5F7FA);
                 canvas.drawRect(bounds[cell], paint);
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(EngklekUi.dp(getContext(), locked ? 2 : 1));
                 paint.setColor(locked ? EngklekUi.BLUE : 0xFFB7C6D7);
                 canvas.drawRect(bounds[cell], paint);
+                if (highlight) {
+                    float d = EngklekUi.dp(getContext(), 2);
+                    paint.setStrokeWidth(d);
+                    paint.setColor(0xFF008578);
+                    canvas.drawRoundRect(x + d, y + d, x + width - d, y + height - d, d, d, paint);
+                }
                 String label = cuboid ? EngklekNet.width(true, cell) + "×" + EngklekNet.height(true, cell)
-                        : chosen ? "✓" : "";
-                text(canvas, label, x + width / 2, y + height / 2, 12, EngklekUi.INK);
+                        : chosen ? "✓" : highlight ? "+" : "";
+                text(canvas, label, x + width / 2, y + height / 2, highlight && !cuboid ? 22 : 12,
+                        highlight ? 0xFF006E64 : EngklekUi.INK);
                 x += width;
             }
             y += height;

@@ -28,6 +28,16 @@ public final class EngklekSession {
     public boolean isDecomposition() { return task().kind == EngklekCatalog.BUILD && task().initial == 0; }
     public boolean referenceOpened() { return !isDecomposition() || unfolded; }
     public boolean canSelect() { return task().editable() && referenceOpened(); }
+    boolean observingClosed() { return task().kind == EngklekCatalog.OBSERVE && folded && !unfolded; }
+    int remaining() { return 6 - Long.bitCount(selected); }
+
+    /** Petunjuk hanya menandai satu kotak bila anak masih mengikuti contoh. */
+    int suggestedCell() {
+        if (complete() || task().kind != EngklekCatalog.BUILD || !canSelect()
+                || (selected & ~task().reference) != 0) return -1;
+        long missing = task().reference & ~selected;
+        return missing == 0 ? -1 : Long.numberOfTrailingZeros(missing);
+    }
     public void openReference() { if (isDecomposition()) { folded = true; unfolded = true; } }
     public int discoveredCount() { return discoveries.size() + 1; }
     public EngklekCatalog.Task task() {
@@ -36,15 +46,15 @@ public final class EngklekSession {
 
     public String toggle(int cell) {
         if (complete() || !task().editable()) return "Pola ini untuk diamati.";
-        if (!canSelect()) return "Buka rusuk dan bentangkan contoh bangun terlebih dahulu.";
+        if (!canSelect()) return "Buka contohnya dulu, ya.";
         if (cell < 0 || cell >= EngklekNet.COLUMNS * EngklekNet.ROWS) return "";
-        if (EngklekNet.contains(task().initial, cell)) return "Bidang biru sudah ditetapkan.";
+        if (EngklekNet.contains(task().initial, cell)) return "Kotak biru sudah terpasang. Pilih kotak kosong.";
         if (!EngklekNet.contains(selected, cell) && Long.bitCount(selected) == 6) {
-            return "Enam sisi sudah dipilih. Batalkan satu pilihan untuk menggantinya.";
+            return "Sudah 6 kotak. Ketuk satu pilihanmu untuk melepasnya.";
         }
         selected ^= 1L << cell;
         passed = false;
-        return "Terpilih " + Long.bitCount(selected) + " dari 6 sisi.";
+        return "";
     }
 
     public void choose(int value) {
@@ -78,12 +88,12 @@ public final class EngklekSession {
         EngklekCatalog.Task activity = task();
         if (activity.kind == EngklekCatalog.OBSERVE) {
             return passed ? "Pengamatan selesai. Kamu boleh melanjutkan."
-                    : "Tekan Lipat sampai selesai, lalu Bentangkan sampai selesai.";
+                    : "Ketuk Lipat pola, lalu Buka pola.";
         }
         if (activity.kind == EngklekCatalog.JUDGE || activity.kind == EngklekCatalog.GIFT) {
-            if (choice < 0 || reason < 0) return "Pilih jawaban dan alasannya terlebih dahulu.";
+            if (choice < 0 || reason < 0) return choice < 0 ? "Pilih jawaban dulu, ya." : "Sekarang pilih alasannya.";
             if (choice != activity.correctChoice) return "Jawaban belum tepat. " + activity.hint;
-            if (reason != activity.correctReason) return "Jawabanmu tepat, tetapi alasannya perlu diperiksa lagi.";
+            if (reason != activity.correctReason) return "Jawabanmu benar! Coba pilih alasan lain.";
             passed = true;
             return "Benar! " + EngklekCatalog.REASONS[reason];
         }
@@ -92,7 +102,7 @@ public final class EngklekSession {
         if (activity.kind == EngklekCatalog.OTHER_NET && !passed) {
             String pattern = EngklekNet.canonical(selected);
             if (pattern.equals(EngklekNet.canonical(activity.reference))) {
-                return "Ini masih sama dengan contoh setelah diputar atau dicerminkan. Coba pola lain.";
+                return "Pola yang diputar atau dibalik masih sama. Coba pindahkan satu kotak.";
             }
             for (long found : discoveries) if (pattern.equals(EngklekNet.canonical(found))) {
                 return "Pola ini sudah kamu temukan. Coba susunan lain.";

@@ -68,6 +68,9 @@ public final class EngklekFoldView extends View {
         });
         value.start();
     }
+    void finishAnimation() {
+        if (animation != null) animation.end();
+    }
     public void stop() {
         if (animation != null) animation.cancel();
         animation = null;
@@ -134,8 +137,9 @@ public final class EngklekFoldView extends View {
         }
         return panels;
     }
-    private double px(V vertex) { return vertex.x * .87 - vertex.z * .50; }
-    private double py(V vertex) { return vertex.y * .90 + vertex.x * .23 + vertex.z * .40; }
+    // Saat terbuka, arah dan ukuran sisi sama seperti pada papan pilihan.
+    private double px(V v) { return v.x - fraction * (v.x * .13 + v.z * .50); }
+    private double py(V v) { return v.y + fraction * (-v.y * .10 + v.x * .23 + v.z * .40); }
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -176,9 +180,15 @@ public final class EngklekFoldView extends View {
             paint.setStrokeWidth(EngklekUi.dp(getContext(), 1.5f));
             paint.setColor(!result.valid && fraction > .8f ? 0xFFCB374F : EngklekUi.INK);
             canvas.drawPath(path, paint);
+            if (cuboid && fraction < .01f) {
+                V center = panel.vertices[0].plus(panel.vertices[2]).times(.5);
+                String size = EngklekNet.width(true, panel.cell) + "×" + EngklekNet.height(true, panel.cell);
+                label(canvas, size, (float) (offsetX + px(center) * scale),
+                        (float) (offsetY + py(center) * scale) + EngklekUi.dp(getContext(), 4), 12, EngklekUi.INK);
+            }
         }
-        String state = Math.round(fraction * 90) + "° · " + (fraction < .01f ? "jaring-jaring terbuka"
-                : fraction < .99f ? "melipat pada rusuk" : result.valid ? "bangun tertutup" : "lipatan gagal");
+        String state = fraction < .01f ? "Pola terbuka"
+                : fraction < .99f ? "Lihat gerak sisinya" : result.valid ? "Semua sisi menutup" : "Belum bisa menutup";
         label(canvas, state, getWidth() / 2f, getHeight() - inset / 2, 13,
                 fraction > .99f && !result.valid ? 0xFFCB374F : EngklekUi.INK);
     }

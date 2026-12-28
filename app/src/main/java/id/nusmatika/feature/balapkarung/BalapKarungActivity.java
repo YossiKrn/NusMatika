@@ -1,8 +1,11 @@
 package id.nusmatika.feature.balapkarung;
 
+import id.nusmatika.core.ui.GameAudio;
+
 import id.nusmatika.R;
 import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.template.GameUi;
+import id.nusmatika.core.template.LessonVoice;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.LevelCelebration;
@@ -11,8 +14,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
-import android.media.AudioManager;
-import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -37,7 +38,7 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
     private EditText answer,working;
     private BaraTutor bara;
     private UnitButton unit;
-    private ToneGenerator tones;
+    private LessonVoice voice;
     private boolean updating,sound;
 
     @Override public void onCreate(Bundle state){
@@ -47,12 +48,13 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
         if(!store.isUnlocked(level)){openMap();return;}
         session=store.loadSession(level);
         sound=store.isSoundEnabled();
+        voice=new LessonVoice(this,sound,()->game.invalidate());
         bara=new BaraTutor(this);
         game=new BalapKarungView(this,session,bara,this);
         game.setId(R.id.balap_canvas);
         DakonArtwork unitArt=new DakonArtwork(this);
         unit=new UnitButton(this,unitArt);
-        unit.setOnClickListener(v->{
+        GameAudio.onClick(unit,()->{
             hideKeyboard();
             UnitMenu.show(unit,unitArt,new String[]{"m","detik","m/detik"},session.selectedUnit,label->{
                 session.selectUnit(label);save();refresh();game.onEdited();
@@ -114,10 +116,16 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
     private void refresh(){
         if (session != null && session.isLevelComplete() && safe != null) {
             game.setRunning(false);
+            voice.pause();
             LevelCelebration.show(safe,this::onExit);
             return;
         }
 
+        voice.guide(session.isTriangleTutorial() ? session.triangleInstruction()
+                : session.getStage()==BalapKarungSession.NITENI ? "Ketuk Mulai. Lihat siapa yang sampai duluan."
+                : session.getStage()==BalapKarungSession.NIROKKE ? session.getQuestion().formula()
+                        + ". Hitung hasilnya, lalu pilih satuan."
+                : session.getQuestion().story);
         boolean exercise=session.getStage()==BalapKarungSession.NIROKKE||session.getStage()==BalapKarungSession.NAMBAHI;
         answer.setVisibility(exercise?View.VISIBLE:View.GONE);working.setVisibility(session.getStage()==BalapKarungSession.NAMBAHI?View.VISIBLE:View.GONE);
         unit.setVisibility(exercise?View.VISIBLE:View.GONE);
@@ -147,10 +155,10 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
     }
     @Override public void onExit(){hideKeyboard();save();openMap();}
     @Override public boolean isSoundEnabled(){return sound;}
-    @Override public void onSoundToggle(){sound=!sound;store.setSoundEnabled(sound);playTap(false);game.invalidate();}
-    @Override public void playTap(boolean correct){if(sound)try{if(tones==null)tones=new ToneGenerator(AudioManager.STREAM_MUSIC,25);tones.startTone(correct?ToneGenerator.TONE_PROP_ACK:ToneGenerator.TONE_PROP_BEEP,correct?100:35);}catch(RuntimeException ignored){}}
+    @Override public void onSoundToggle(){sound=!sound;store.setSoundEnabled(sound);if(sound!=voice.enabled())voice.toggle();game.invalidate();}
+    @Override public void playTap(boolean correct){if(sound)GameAudio.answer(correct);}
     @Override public boolean isReducedMotion(){try{return Settings.Global.getFloat(getContentResolver(),Settings.Global.ANIMATOR_DURATION_SCALE,1f)==0;}catch(RuntimeException ignored){return false;}}
-    @Override protected void onResume(){super.onResume();if(game!=null)game.setRunning(true);}
-    @Override protected void onPause(){save();if(game!=null)game.setRunning(false);super.onPause();}
-    @Override protected void onDestroy(){if(tones!=null)tones.release();super.onDestroy();}
+    @Override protected void onResume(){super.onResume();if(game!=null)game.setRunning(true);if(voice!=null&&!session.isLevelComplete())voice.resume();}
+    @Override protected void onPause(){if(voice!=null)voice.pause();save();if(game!=null)game.setRunning(false);super.onPause();}
+    @Override protected void onDestroy(){if(voice!=null)voice.release();super.onDestroy();}
 }

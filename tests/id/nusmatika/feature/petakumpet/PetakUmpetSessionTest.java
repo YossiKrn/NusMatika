@@ -1,12 +1,10 @@
 package id.nusmatika.feature.petakumpet;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Random;
 import java.util.Set;
+import static id.nusmatika.feature.petakumpet.PetakUmpetCatalog.Kind.BALOK;
+import static id.nusmatika.feature.petakumpet.PetakUmpetCatalog.Kind.KUBUS;
 
 /** Executable checks for mathematical geometry, collection conservation and replay. */
 public final class PetakUmpetSessionTest {
@@ -14,6 +12,7 @@ public final class PetakUmpetSessionTest {
     private PetakUmpetSessionTest(){}
     public static void main(String[] args){
         assemblyGeometry();searchLessons();countingAndAssembly();snapshots();progressAndReplay();
+        fourChallenges();
         System.out.println("PASS: Petak Umpet, "+assertions+" assertions");
     }
     private static void assemblyGeometry(){
@@ -45,7 +44,7 @@ public final class PetakUmpetSessionTest {
             }
         }
         check(visited.equals(occupied),"L is one connected solid");
-        for(int level=0;level<2;level++)for(int i=0;i<PetakUmpetCatalog.ITEM_COUNT;i++){
+        for(int level=0;level<PetakUmpetProgress.LEVEL_COUNT;level++)for(int i=0;i<PetakUmpetCatalog.ITEM_COUNT;i++){
             PetakUmpetCatalog.Bounds b=PetakUmpetCatalog.sceneBounds(level,i);
             check(b.left>=0&&b.top>=0&&b.right<=360&&b.bottom<=310,"every piece fits the actual scene viewport");
             check(PetakUmpetCatalog.hitItem(level,b.centerX(),b.centerY())==i,"drawn piece and touch geometry agree");
@@ -55,80 +54,300 @@ public final class PetakUmpetSessionTest {
             }
         }
     }
-    private static void searchLessons(){
-        Random random=new Random(18);
-        for(int level=0;level<2;level++)for(int iteration=0;iteration<80;iteration++){
-            PetakUmpetSession s=new PetakUmpetSession(level);
-            check(s.showsMarkers()==(level==0),"only Niteni reveals markers");
-            check(!s.finish(),"an incomplete search cannot earn a completed level");
-            check(!s.find(-1)&&!s.find(6),"invalid or decorative objects are not collectible");
-            List<Integer> order=new ArrayList<Integer>();for(int i=0;i<6;i++)order.add(i);Collections.shuffle(order,random);
-            int found=0;
-            for(int id:order){
-                check(s.find(id),"any search order is accepted");found++;
-                check(!s.find(id)&&s.foundCount()==found,"a repeated click cannot duplicate inventory");
-                String before=s.encode();s=PetakUmpetSession.restore(level,before);
-                check(before.equals(s.encode())&&s.isFound(id),"leaving and reopening preserves collection");
-                check(!s.isComplete(),"finding the last piece never auto-enters the next lesson");
-            }
-            check(s.foundCount(PetakUmpetCatalog.Kind.BALOK)==4&&s.foundCount(PetakUmpetCatalog.Kind.KUBUS)==2,"all six found shapes form the complete assembly kit");
-            check(s.primaryEnabled()&&s.finish()&&s.isComplete(),"explicit completion after collection");
-            check(!s.showsMarkers()&&!s.find(0),"completion hides all search interactions");
-        }
-    }
-    private static void countingAndAssembly(){
-        PetakUmpetSession s=new PetakUmpetSession(2);
-        check(!s.showsMarkers()&&!s.find(0),"assembly cannot collect extra pieces");
-        check(!s.finish()&&!s.assemble(),"no shortcut from a blank worksheet to completion");
-        for(String bad:new String[]{"","-1","2.0","dua","１２","9999999999999999"}){
-            s.setBalokAnswer(bad);s.setKubusAnswer("2");
-            check(s.checkAnswers()==PetakUmpetSession.Feedback.INVALID,"invalid counts receive explicit feedback");
-        }
-        s.setBalokAnswer("3");s.setKubusAnswer("2");String before=s.getBalokAnswer()+s.getKubusAnswer();
-        check(s.checkAnswers()==PetakUmpetSession.Feedback.INCORRECT,"incorrect numeric decomposition is rejected");
-        check(before.equals(s.getBalokAnswer()+s.getKubusAnswer()),"wrong checks retain all written answers");
-        check(!s.assemble(),"incorrect counts cannot assemble the L");
-        s.setBalokAnswer("4");
-        check(s.getFeedback()==PetakUmpetSession.Feedback.NONE&&!s.assemble(),"typing the right answer never auto-checks it");
-        check(s.checkAnswers()==PetakUmpetSession.Feedback.CORRECT,"correct block and cube counts accepted");
-        check(s.assemble()&&!s.isComplete(),"assembly is separate from level completion");
-        s.setBalokAnswer("0");check(s.getBalokAnswer().equals("4"),"already assembled work cannot be changed underneath the visual");
-        check(s.finish()&&s.isComplete(),"explicit finish completes Nambahi");
-        check(s.encode().equals(PetakUmpetSession.restore(2,s.encode()).encode()),"completed assembly survives restart");
-        PetakUmpetSession faces=new PetakUmpetSession(2);faces.setBalokAnswer("8");faces.setKubusAnswer("2");
-        check(faces.checkAnswers()==PetakUmpetSession.Feedback.INCORRECT,"unit volume is not mistaken for number of blocks");
-    }
-    private static void snapshots(){
-        for(int level=0;level<3;level++){
-            for(String invalid:new String[]{"", "PU2|0|0|||0|0", "PU1|0|64|||0|0", "PU1|0|0|||1|1", "PU1|0|0|||0|1", "PU1|2|63|0033|0032|1|1", "PU1|2|0|0034|0032|1|1", "PU1|2|63|zzzz|0032|0|0", "PU1|2|63|0034|0032|0|1", "PU1|9|0|||0|0"}){
-                PetakUmpetSession restored=PetakUmpetSession.restore(level,invalid);
-                check(!restored.isComplete()&&!restored.isAssembled(),"malformed or inconsistent saves fail atomically");
-            }
-        }
-        PetakUmpetSession s=new PetakUmpetSession(2);s.setBalokAnswer("3");s.setKubusAnswer("2");s.checkAnswers();
-        PetakUmpetSession restored=PetakUmpetSession.restore(2,s.encode());
-        check(restored.getBalokAnswer().equals("3")&&restored.getKubusAnswer().equals("2"),"draft answers survive process death");
-        check(restored.getFeedback()==PetakUmpetSession.Feedback.NONE,"transient wrong feedback is not restored as earned progress");
-    }
-    private static void progressAndReplay(){
-        PetakUmpetProgress p=new PetakUmpetProgress(null,0);
-        check(p.isUnlocked(0)&&!p.isUnlocked(1)&&!p.isUnlocked(2)&&p.inventoryMask()==0,"only the first node is initially open");
-        PetakUmpetSession forged=new PetakUmpetSession(2);forged.setBalokAnswer("4");forged.setKubusAnswer("2");forged.checkAnswers();forged.assemble();forged.finish();p.saveSession(forged);
-        check(!p.hasSession(2)&&p.getCompletedMask()==0,"locked work cannot create unlocks");
-        for(int level=0;level<2;level++){
-            PetakUmpetSession s=p.loadSession(level);for(int id=0;id<6;id++)s.find(id);s.finish();p.saveSession(s);
-            check(p.isUnlocked(level+1),"completion unlocks exactly the next node");
-        }
-        check(p.inventoryMask()==63,"Nambahi inventory is earned by completing Nirokke");
-        p.saveSession(forged);check(p.currentLevel()==2&&p.isCompleted(2),"last node completion is retained");
-        p.restartSession(1);PetakUmpetSession replay=p.loadSession(1);replay.find(4);p.saveSession(replay);
-        check(p.isCompleted(1)&&p.isUnlocked(2)&&p.inventoryMask()==63,"unfinished replay cannot remove a previously earned collection");
-        String[] saved=new String[3];for(int i=0;i<3;i++)saved[i]=p.encodedSession(i);
-        PetakUmpetProgress reopened=new PetakUmpetProgress(saved,p.getCompletedMask());
-        check(reopened.loadSession(1).isFound(4)&&reopened.loadSession(1).foundCount()==1,"replay resumes at the exact found subset");
-        check(reopened.isCompleted(2)&&reopened.isUnlocked(2),"later unlock history survives reopening during replay");
-        check(new PetakUmpetProgress(null,4).getCompletedMask()==0,"a lone later flag cannot open earlier lessons");
-    }
     private static String cell(int x,int y,int z){return x+","+y+","+z;}
     private static void check(boolean condition,String message){assertions++;if(!condition)throw new AssertionError(message);}
+    private static PetakUmpetSession roundTrip(PetakUmpetSession s) {
+        String data = s.encode();
+        PetakUmpetSession copy = PetakUmpetSession.restore(s.getLevel(), data);
+        check(copy.encode().equals(data), "exact progress restored");
+        return copy;
+    }
+
+    private static void searchLessons() {
+        PetakUmpetSession example = new PetakUmpetSession(0);
+        check(example.showsMarkers(), "only Raka demonstrates the first search");
+        for (int i = 0; i < 12; i++) {
+            check(!example.finish() && !example.finishPractice(2), "no skipped demonstration");
+            check(!example.find(i % 6), "tapping never advances Niteni");
+            check(example.nextExample(), "Next advances without a student answer");
+            example = roundTrip(example);
+            check(example.foundCount() == Math.min(6, i + 1), "one example at a time");
+            check(example.built() == Math.max(0, i - 5), "assembly follows collection");
+        }
+        check(!example.nextExample() && example.finish(), "explicit end after final example");
+        check(roundTrip(example).isComplete(), "Niteni stays complete");
+
+        for (int mask = 0; mask < 64; mask++) {
+            for (int stage = 0; stage < 2; stage++) {
+                PetakUmpetSession s = PetakUmpetSession.restore(stage, "PU1|" + stage + "|" + mask + "|||0|0");
+                check(s.getFoundMask() == mask, "migrate every old collection");
+                for (int i = 0; i < 6; i++) {
+                    if (s.isFound(i)) continue;
+                    check(s.nextItem() == i, "skip collected pieces from old saves");
+                    int before = s.getFoundMask();
+                    if (stage == 0) check(s.nextExample(), "resume tutorial");
+                    else {
+                        check(!s.nextExample() && !s.showsMarkers(), "practice needs input");
+                        for (int wrong = -1; wrong <= 6; wrong++) if (wrong != i) {
+                            check(!s.find(wrong) && s.getFoundMask() == before, "wrong tap never adds a piece");
+                        }
+                        check(s.find(i) && !s.find(i), "collect once");
+                    }
+                    s = roundTrip(s);
+                }
+                check(s.isBuilding() && !s.finish() && !s.finishPractice(2), "search alone cannot finish");
+                check(s.foundCount(PetakUmpetCatalog.Kind.BALOK) == 4
+                        && s.foundCount(PetakUmpetCatalog.Kind.KUBUS) == 2, "whole inventory");
+            }
+        }
+        PetakUmpetSession practice = new PetakUmpetSession(1);
+        for (int i = 0; i < 6; i++) practice.find(i);
+        for (int i = 0; i < 6; i++) {
+            PetakUmpetAssemblyModel board = PetakUmpetGuide.build(practice.built());
+            PetakUmpetGuide.Step step = PetakUmpetGuide.step(i);
+            String before = board.encode();
+            check(!practice.placeGuided(board, (step.item + 1) % 6, step.x, step.y), "wrong shape");
+            check(!practice.placeGuided(board, step.item, 0, 0), "wrong cell");
+            check(before.equals(board.encode()) && practice.built() == i, "mistakes preserve board");
+            if (step.height == 2) {
+                check(!practice.placeGuided(board, step.item, step.x, step.y), "rotation required");
+                check(board.rotate(step.item), "manual rotation");
+            }
+            check(practice.placeGuided(board, step.item, step.x, step.y), "correct drop advances");
+            check(board.encode().equals(PetakUmpetGuide.build(i + 1).encode()), "exact replay of guided board");
+            practice = roundTrip(practice);
+        }
+        check(!PetakUmpetGuide.build(6).isSolved(), "tutorial does not solve independent challenge");
+        practice.setPracticeAnswer("2");
+        check(!practice.finishPractice(2), "practice needs written support");
+        practice.setPracticeAnswer("3");
+        practice.setReason("Ada satu di kiri dan satu di kanan.");
+        practice = roundTrip(practice);
+        check(!practice.finish() && !practice.finishPractice(3), "wrong answer does not pass");
+        practice.setPracticeAnswer("2");
+        check(practice.finishPractice(2) && !practice.finishPractice(2), "pass once, after retry");
+        check(roundTrip(practice).isComplete(), "typed practice answer persists");
+    }
+
+    private static PetakUmpetAssemblyModel solved() {
+        PetakUmpetAssemblyModel m = new PetakUmpetAssemblyModel();
+        m.rotate(3); m.rotate(5);
+        for (int i = 0; i < 6; i++) {
+            PetakUmpetCatalog.Piece p = PetakUmpetCatalog.piece(i);
+            check(m.place(i, p.x, 6 - p.z - p.height), "L template fits");
+        }
+        return m;
+    }
+
+    private static void countingAndAssembly() {
+        PetakUmpetSession s = new PetakUmpetSession(2);
+        PetakUmpetAssemblyModel m = PetakUmpetGuide.build(6);
+        check(s.isSearch() && s.foundCount() == 0 && !s.nextExample() && !s.finish(), "Nambahi starts empty");
+        for (int i = 0; i < 6; i++) {
+            check(s.isSearch() && s.nextItem() == i && !s.beginCounting(solved()), "find every piece before assembly");
+            check(!s.find((i + 1) % 6) && s.foundCount() == i, "wrong piece does not count");
+            check(s.find(i) && !s.find(i), "collect each piece exactly once");
+            s = roundTrip(s);
+            check(s.foundCount() == i + 1, "Nambahi saves every find");
+        }
+        check(!s.isSearch() && !s.isBuilding() && !s.isCounting(), "go directly to the L board, not the practice gate");
+        check(s.foundCount(PetakUmpetCatalog.Kind.BALOK) == 4
+                && s.foundCount(PetakUmpetCatalog.Kind.KUBUS) == 2, "complete inventory");
+        check(!s.beginCounting(m), "six pieces in another shape rejected");
+        s.setAnswer(BALOK, "4");
+        s.setAnswer(KUBUS, "2");
+        check(!s.hasAnswer() && !s.assemble(m), "cannot bypass assembly");
+        m = solved();
+        String before = m.encode();
+        check(s.beginCounting(m) && !s.hasAnswer(), "no automatic counts");
+        check(s.checkAnswers() == PetakUmpetSession.Feedback.INVALID, "blank is not an answer");
+        s.setAnswer(BALOK, "3");
+        s.setAnswer(KUBUS, "3");
+        s.setReason("Aku menghitung satu per satu.");
+        check(s.checkAnswers() == PetakUmpetSession.Feedback.INCORRECT && !s.finish(), "wrong allowed");
+        s = roundTrip(s);
+        check(s.getAnswer(BALOK).equals("3") && s.getAnswer(KUBUS).equals("3"), "incorrect counts preserved");
+        check(before.equals(m.encode()) && !s.assemble(m), "retry preserves drag positions");
+        s.setAnswer(BALOK, "4");
+        s.setAnswer(KUBUS, "2");
+        check(!s.assemble(m) && !s.finish(), "explicit check still required");
+        check(s.checkAnswers() == PetakUmpetSession.Feedback.CORRECT, "correct counts");
+        check(!s.assemble(PetakUmpetGuide.build(6)), "wrong shape still rejected");
+        check(s.assemble(m) && !s.isComplete(), "finish is separate");
+        s.setAnswer(BALOK, "2");
+        s.setAnswer(KUBUS, "4");
+        check(s.getAnswer(BALOK).equals("4"), "lock only after correct check");
+        check(roundTrip(s).finish(), "correct pass survives reload");
+        check(s.finish() && roundTrip(s).isComplete(), "level complete");
+    }
+
+    private static void snapshots() {
+        for (int i = 0; i < PetakUmpetProgress.LEVEL_COUNT; i++) {
+            for (String invalid : new String[]{"", "PU2|0|0|||0|0", "PU1|0|64|||0|0",
+                    "PU1|0|0|||1|1", "PU1|0|0|||0|1", "PU1|2|63|0033|0032|1|1",
+                    "PU1|2|0|0034|0032|1|1", "PU1|2|63|zzzz|0032|0|0", "PU1|2|63|0034|0032|0|1",
+                    "PU2|1|3|||0|1|6|0", "PU2|1|63|||0|1|7|0", "PU2|0|63|||0|1|2|0", "PU1|9|0|||0|0"}) {
+                PetakUmpetSession s = PetakUmpetSession.restore(i, invalid);
+                check(!s.isComplete() && !s.isAssembled() && s.built() == 0, "malformed save rejected");
+            }
+        }
+        check(PetakUmpetSession.restore(1, "PU1|1|63|||0|1").isComplete(), "preserve historical stage");
+        check(PetakUmpetSession.restore(2, "PU1|2|63|0034|0032|1|1").isComplete(), "preserve historical L");
+        PetakUmpetSession old = PetakUmpetSession.restore(2, "PU1|2|63|0034|0032|1|0");
+        check(old.isCounting() && !old.hasAnswer() && !old.finish(), "clear old automatic answer only");
+        check(PetakUmpetSession.restore(2, "PU2|2|63|||0|0|0|0").isSearch(), "old automatic inventory needs search");
+        check(PetakUmpetSession.restore(2, "PU2|2|63|||0|0|0|1").isCounting(), "keep an existing counting task");
+        check(PetakUmpetSession.restore(2, "PU3|2|31|||0|0|0|1").isSearch(), "partial inventory cannot reach counting");
+        check(roundTrip(PetakUmpetSession.restore(2, "PU3|2|63|0034|0032|1|1|0|1")).isComplete(),
+                "finished multiple-choice work is credited without inventing a reason");
+        PetakUmpetSession pending = PetakUmpetSession.restore(2, "PU3|2|63|0034|0032|1|0|0|1");
+        check(pending.isCounting() && !pending.isAssembled() && pending.hasAnswer() && !pending.hasReason(),
+                "unfinished older work can be completed by adding a reason");
+        check(!pending.finish() && !pending.assemble(solved()), "new rationale required on unfinished work");
+        pending.editLayout();
+        check(!pending.hasAnswer() && !pending.isCounting() && !pending.isSearch(), "editing layout clears old counts");
+        for (String bad : new String[]{
+                "PU4|2|63|0|1|1|1|||4|2|||", "PU4|2|63|0|1|0|0|||4|2|1||",
+                "PU4|2|31|0|1|0|0|||4|2|||", "PU4|2|63|0|1|0|0||gggg|4|2|||",
+                "PU4|2|63|0|1|0|0|||44|123|||", "PU4|2|63|0|1|1|1||003100200032|4|2|||"}) {
+            check(PetakUmpetSession.restore(2, bad).isSearch(), "reject corrupted answers and stages");
+        }
+    }
+
+    private static void progressAndReplay() {
+        PetakUmpetProgress p = new PetakUmpetProgress(null, 0);
+        check(p.isUnlocked(0) && !p.isUnlocked(1) && !p.isUnlocked(2) && p.inventoryMask() == 0, "start");
+        PetakUmpetSession done = PetakUmpetSession.restore(2, "PU1|2|63|0034|0032|1|1");
+        p.saveSession(done);
+        check(!p.hasSession(2) && p.getCompletedMask() == 0, "locked work cannot create unlocks");
+        PetakUmpetSession example = p.loadSession(0);
+        for (int i = 0; i < 12; i++) example.nextExample();
+        example.finish(); p.saveSession(example);
+        check(p.isUnlocked(1) && !p.isUnlocked(2) && p.inventoryMask() == 0, "only practice opens");
+        PetakUmpetSession practice = PetakUmpetSession.restore(1, "PU2|1|63|||0|0|6|0");
+        practice.setPracticeAnswer("1");
+        practice.setReason("Aku menghitung tiang gerbang.");
+        practice.finishPractice(1); p.saveSession(practice);
+        check(!p.isUnlocked(2), "wrong answer keeps lock");
+        practice.setPracticeAnswer("2");
+        practice.finishPractice(2); p.saveSession(practice);
+        check(p.isUnlocked(2) && p.inventoryMask() == 63, "earned inventory");
+        p.saveSession(done); p.restartSession(1);
+        PetakUmpetSession replay = p.loadSession(1);
+        replay.find(0); p.saveSession(replay);
+        String[] saved = {p.encodedSession(0), p.encodedSession(1), p.encodedSession(2)};
+        PetakUmpetProgress reopened = new PetakUmpetProgress(saved, p.getCompletedMask());
+        check(reopened.loadSession(1).isFound(0) && reopened.loadSession(1).foundCount() == 1, "resume replay");
+        check(reopened.isCompleted(2) && reopened.isUnlocked(2) && reopened.inventoryMask() == 63,
+                "earlier replay never erases later completion");
+        reopened.restartSession(2);
+        PetakUmpetSession challenge = reopened.loadSession(2);
+        check(challenge.foundCount() == 0 && challenge.find(0), "replaying Nambahi requires a new search");
+        reopened.saveSession(challenge);
+        check(reopened.loadSession(2).nextItem() == 1 && reopened.progressTitle(2).startsWith("1 dari 6"),
+                "resume Nambahi at the next piece");
+        check(new PetakUmpetProgress(null, 4).getCompletedMask() == 0, "invalid flag ignored");
+    }
+
+    private static PetakUmpetAssemblyModel placePattern(int stage, int left, int top) {
+        PetakUmpetAssemblyModel m = new PetakUmpetAssemblyModel(stage);
+        for (int i = 0; i < PetakUmpetCatalog.ITEM_COUNT; i++) {
+            if (m.targetHeight(i) == 2) check(m.rotate(i), "rotate template block");
+            check(m.w[i] == m.targetWidth(i) && m.h[i] == m.targetHeight(i), "correct piece dimensions");
+            check(m.place(i, m.targetX(i) + left, m.targetY(i) + top), "nonoverlapping design");
+        }
+        return m;
+    }
+
+    private static void fourChallenges() {
+        check(PetakUmpetProgress.LEVEL_COUNT == 6, "two introductory stages and four challenges");
+        PetakUmpetProgress progress = new PetakUmpetProgress(null, 3);
+        int[][] totals = {{4, 2, 0, 0, 0}, {2, 2, 0, 2, 0}, {2, 1, 1, 0, 2}, {1, 1, 2, 1, 1}};
+        Set<String> patterns = new HashSet<>();
+        for (int stage = 2; stage < 6; stage++) {
+            check(progress.currentLevel() == stage && progress.isUnlocked(stage), "next level opens in sequence");
+            check(!progress.isUnlocked(stage + 1), "cannot skip any new challenge");
+            PetakUmpetSession s = progress.loadSession(stage);
+            PetakUmpetAssemblyModel board = placePattern(stage, 0, 0);
+            check(board.isSolved() && placePattern(stage, 1, 1).isSolved(), "translation independent");
+            check(!s.beginCounting(board), "search required even with a finished board");
+            Set<Integer> locations = new HashSet<>();
+            Set<String> cells = new HashSet<>();
+            for (int i = 0; i < 6; i++) {
+                PetakUmpetCatalog.Piece p = PetakUmpetCatalog.piece(stage, i);
+                check(locations.add(PetakUmpetCatalog.spot(stage, i)), "distinct hiding spots");
+                check(p.volume() > 0, "every piece has volume");
+                PetakUmpetCatalog.Bounds peek = PetakUmpetHiding.visible(stage, i);
+                check(PetakUmpetCatalog.hitItem(stage, peek.centerX(), peek.centerY()) == i, "exposed part is tappable");
+                if (stage > 2) {
+                    String clue = PetakUmpetGuide.searchLine(stage, i);
+                    check(clue.contains(p.label().toLowerCase(java.util.Locale.ROOT))
+                            && clue.contains(PetakUmpetCatalog.location(stage, i)), "clue names actual item and location");
+                }
+                check(s.nextItem() == i && s.find(i) && !s.find(i), "one search per piece");
+                s = roundTrip(s);
+                for (int x = p.x; x < p.x + p.width; x++) {
+                    for (int z = p.z; z < p.z + p.height; z++)
+                        check(cells.add(cell(x, 0, z)), "no overlap in the template");
+                }
+            }
+            check(patterns.add(new java.util.TreeSet<>(cells).toString()), "different silhouettes");
+            for (int i = 0; i < 6; i++) {
+                PetakUmpetCatalog.Piece p = PetakUmpetCatalog.piece(stage, i);
+                if (p.z > 0) check(cells.contains(cell(p.x, 0, p.z - 1)), "supported piece");
+                if (p.kind == PetakUmpetCatalog.Kind.LIMAS || p.kind == PetakUmpetCatalog.Kind.PRISMA)
+                    check(!cells.contains(cell(p.x, 0, p.z + 1)), "roof never supports a piece");
+            }
+            PetakUmpetAssemblyModel restored = PetakUmpetAssemblyModel.restore(board.encode());
+            check(restored != null && restored.level == stage && restored.isSolved(), "restore the correct board");
+            check(!s.beginCounting(placePattern(stage == 2 ? 3 : 2, 0, 0)), "reject board from another level");
+            if (stage >= 3) {
+                int a = 1, b = 2;
+                int x = restored.x[a], y = restored.y[a];
+                restored.x[a] = restored.x[b]; restored.y[a] = restored.y[b];
+                restored.x[b] = x; restored.y[b] = y;
+                check(!restored.isSolved(), "matching silhouette with swapped shape types fails");
+            }
+            check(s.beginCounting(board) && !s.hasAnswer(), "no pre-filled answer on any challenge");
+            s.setReason("Satu per satu");
+            s.setAnswer(BALOK, "01");
+            s = roundTrip(s);
+            check(s.hasReason() && !s.hasAnswer() && "01".equals(s.getAnswer(BALOK)),
+                    "a partially filled form survives reopening");
+            s.setReason("");
+            s.setAnswer(BALOK, "");
+            s.setAnswer(BALOK, "-1");
+            s.setAnswer(BALOK, "123");
+            check(s.getAnswer(BALOK).isEmpty(), "reject signs and numbers longer than two digits");
+            check(PetakUmpetCatalog.kinds(stage).length == stage, "one additional shape type per challenge");
+            for (PetakUmpetCatalog.Kind kind : PetakUmpetCatalog.Kind.values()) {
+                int count = totals[stage - 2][kind.ordinal()];
+                check(s.foundCount(kind) == count, "numeric key derived from the actual inventory");
+                if (count == 0) continue;
+                s.setAnswer(kind, Integer.toString(count));
+                s = roundTrip(s);
+            }
+            check(s.hasAnswer() && !s.hasReason() && s.checkAnswers() == PetakUmpetSession.Feedback.INVALID,
+                    "all right counts still require an explanation");
+            s.setReason("123 !! ");
+            check(!s.hasReason() && !s.assemble(board), "digits alone are not an explanation");
+            s.setReason("Aku hitung satu-satu | dari kiri\nke kanan.");
+            s = roundTrip(s);
+            check(s.getReason().contains("|") && s.getReason().contains("\n"), "reason saved verbatim");
+            check(s.checkAnswers() == PetakUmpetSession.Feedback.CORRECT, "typed counts correct");
+            s.setReason("Aku menghitung dari atas.");
+            check(!s.assemble(board), "editing invalidates checked answer");
+            check(s.checkAnswers() == PetakUmpetSession.Feedback.CORRECT && s.assemble(board)
+                    && s.finish(), "every stage completes");
+            progress.saveSession(roundTrip(s));
+            check(progress.isCompleted(stage), "completion credited");
+        }
+        int all = progress.getCompletedMask();
+        progress.restartSession(2);
+        check(all == 63 && progress.getCompletedMask() == all && progress.isCompleted(5),
+                "old levels can be replayed without losing new ones");
+        PetakUmpetProgress older = new PetakUmpetProgress(null, 7);
+        check(older.currentLevel() == 3 && older.isUnlocked(3) && !older.isUnlocked(4),
+                "returning players continue with the first new challenge");
+    }
 }

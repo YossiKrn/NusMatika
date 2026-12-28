@@ -12,11 +12,14 @@ public final class PetakUmpetAssemblyStore {
                 "nusmatika-petak-umpet-susun", Context.MODE_PRIVATE);
     }
 
-    PetakUmpetAssemblyModel load() {
-        return PetakUmpetAssemblyModel.restore(preferences.getString("board", null));
+    private String key(int level) { return level == 2 ? "board" : "board-" + level; }
+
+    PetakUmpetAssemblyModel load(int level) {
+        PetakUmpetAssemblyModel m = PetakUmpetAssemblyModel.restore(preferences.getString(key(level), null));
+        return m != null && m.level == level ? m : null;
     }
 
     void save(PetakUmpetAssemblyModel model) {
-        preferences.edit().putString("board", model.encode()).apply();
+        preferences.edit().putString(key(model.level), model.encode()).apply();
     }
 }

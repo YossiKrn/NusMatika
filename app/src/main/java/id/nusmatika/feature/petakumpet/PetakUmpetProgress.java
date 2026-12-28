@@ -2,7 +2,7 @@ package id.nusmatika.feature.petakumpet;
 
 /** Earned unlocks and the Nirokke collection survive replay of earlier lessons. */
 public final class PetakUmpetProgress {
-    public static final int LEVEL_COUNT=3;
+    public static final int LEVEL_COUNT=PetakUmpetCatalog.LEVEL_COUNT;
     private final String[] snapshots=new String[LEVEL_COUNT];
     private int completedMask;
     public PetakUmpetProgress(String[] encoded,int completed){
@@ -28,7 +28,10 @@ public final class PetakUmpetProgress {
     public String progressTitle(int level){
         require(level);if(!hasSession(level))return "Siap dimulai";
         PetakUmpetSession s=loadSession(level);
-        return s.isComplete()?"Level selesai":level<2?s.foundCount()+" dari 6 bangun ditemukan":s.isAssembled()?"Susunan L sudah terbentuk":"Hitung penyusun bentuk L";
+        if (s.isComplete()) return "Level selesai";
+        if (s.isSearch()) return s.foundCount() + (level == 0 ? " dari 6 contoh diamati" : " dari 6 bangun ditemukan");
+        if (level < 2) return "Gerbang · " + s.built() + " dari 6 bangun terpasang";
+        return (s.isCounting() ? "Hitung penyusun " : "Susun ") + PetakUmpetCatalog.title(level);
     }
     private static boolean valid(int level){return level>=0&&level<LEVEL_COUNT;}
     private static void require(int level){if(!valid(level))throw new IllegalArgumentException("Unknown Petak Umpet level");}

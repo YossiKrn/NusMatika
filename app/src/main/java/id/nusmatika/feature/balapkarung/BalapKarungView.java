@@ -1,5 +1,7 @@
 package id.nusmatika.feature.balapkarung;
 
+import id.nusmatika.core.ui.GameAudio;
+
 import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.karakter.CharacterMotion;
 import id.nusmatika.core.ui.DakonArtwork;
@@ -390,6 +392,7 @@ public final class BalapKarungView extends View {
     }
     @Override public boolean performClick(){super.performClick();return true;}
     private boolean activate(int id){
+        if(id!=SOUND)GameAudio.tap();
         if(id==205&&(guided()||session.getStage()==2)){host.onRequestInput(false);return true;}
         if(id==206&&session.getStage()==2){host.onRequestInput(true);return true;}
         if(id==EXIT){host.onExit();return true;}if(id==SOUND){host.onSoundToggle();return true;}
@@ -429,7 +432,7 @@ public final class BalapKarungView extends View {
     }
     private String label(int id){
         if(id==TRIANGLE)return JkwTriangleArtwork.description(session.triangleQuestionQuantity());
-        if(id==ACTION)return actionLabel();if(id==EXIT)return "Simpan dan kembali";if(id==SOUND)return host.isSoundEnabled()?"Matikan efek suara":"Aktifkan efek suara";
+        if(id==ACTION)return actionLabel();if(id==EXIT)return "Simpan dan kembali";if(id==SOUND)return host.isSoundEnabled()?"Matikan suara dan petunjuk":"Nyalakan suara dan petunjuk";
         if(id==PLAY)return playing?"Jeda balapan":"Mulai balapan";if(id==REPLAY)return "Ulangi balapan";
         int racer=id-10;return BalapKarungSession.racerName(racer)+", jarak 12 meter, waktu "+number(BalapKarungSession.raceFinishSeconds(racer))+" detik, kecepatan "+number(BalapKarungSession.raceSpeed(racer))+" meter per detik";
     }

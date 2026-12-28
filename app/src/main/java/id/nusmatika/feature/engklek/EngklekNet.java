@@ -73,7 +73,7 @@ public final class EngklekNet {
     public static Result inspect(long mask, boolean cuboid) {
         List<Face> faces = new ArrayList<>();
         if ((mask & ~BOARD_MASK) != 0 || Long.bitCount(mask) != 6) {
-            return new Result(false, "Pilih tepat 6 bidang sisi terlebih dahulu.", faces);
+            return new Result(false, "Pilih 6 kotak dulu, ya.", faces);
         }
         Face[] visited = new Face[COLUMNS * ROWS];
         int first = Long.numberOfTrailingZeros(mask);
@@ -103,22 +103,21 @@ public final class EngklekNet {
             }
         }
         if (faces.size() != 6) return new Result(false,
-                "Semua sisi harus tersambung melalui rusuk. Sentuhan sudut saja belum cukup.", faces);
+                "Sambungkan tepi kotak. Jangan hanya sudutnya.", faces);
         if (inconsistent) return new Result(false,
-                "Lipatan saling menghalangi. Ada sisi bertumpuk dan bangun tidak menutup.", faces);
+                "Ada sisi yang bertumpuk. Coba pindahkan satu kotak.", faces);
         List<String> normals = new ArrayList<>();
         for (Face face : faces) {
             String normal = Arrays.toString(face.normal);
             if (normals.contains(normal)) return new Result(false,
-                    "Ada dua sisi yang menempati arah yang sama: bertumpuk, sehingga sisi lain terbuka.", faces);
+                    "Dua sisi bertumpuk. Coba pindahkan satu kotak.", faces);
             normals.add(normal);
         }
         if (cuboid && !dimensionsMatch(faces)) return new Result(false,
-                "Ukuran sisi belum cocok. Balok 3 × 2 × 1 memerlukan 2 sisi 3 × 2,"
-                        + " 2 sisi 3 × 1, dan 2 sisi 2 × 1 dengan rusuk yang cocok.", faces);
+                "Cari sepasang kotak untuk tiap ukuran 3 × 2, 3 × 1, dan 2 × 1.", faces);
         return new Result(true, cuboid
-                ? "Benar! Tiga pasang sisi yang sesuai menutup menjadi balok 3 × 2 × 1."
-                : "Benar! Enam persegi menutup menjadi kubus tanpa sisi bertumpuk.", faces);
+                ? "Pas! Polamu membentuk balok 3 × 2 × 1."
+                : "Pas! Enam persegi membentuk kubus.", faces);
     }
 
     private static Face neighbour(Face face, int cell, int direction) {

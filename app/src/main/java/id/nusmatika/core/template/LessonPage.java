@@ -28,6 +28,7 @@ public final class LessonPage {
     public final GameUi ui;
     private final Activity activity;
     private final FrameLayout safe;
+    private final LinearLayout bar;
     private final LinearLayout body;
     private final ScrollView scroll;
     private final TextView message;
@@ -47,7 +48,7 @@ public final class LessonPage {
         safe.addView(column, new FrameLayout.LayoutParams(-1, -1));
         fitSystemBars();
 
-        LinearLayout bar = ui.row();
+        bar = ui.row();
         bar.setPadding(ui.dp(4), 0, ui.dp(16), 0);
         column.addView(bar, new LinearLayout.LayoutParams(-1, ui.dp(54)));
         Button close = ui.plainButton("×", onClose);
@@ -90,12 +91,22 @@ public final class LessonPage {
         safe.requestApplyInsets();
     }
 
+    // Aksi opsional sesudah bilah progres. Tidak mengambil ruang pada halaman lain.
+    public void addHeaderAction(View button) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48));
+        params.leftMargin = ui.dp(6);
+        bar.addView(button, params);
+    }
+
     // kosongkan halaman
     public void clear(boolean toTop) {
         int position = toTop ? 0 : scroll.getScrollY();
         writing = null;
         keepMessageSpace = false;
         showMessage();
+        int firstAction = bar.indexOfChild(track) + 1;
+        if (bar.getChildCount() > firstAction)
+            bar.removeViews(firstAction, bar.getChildCount() - firstAction);
         body.removeAllViews();
         body.requestFocus();
         scroll.post(() -> scroll.scrollTo(0, position));

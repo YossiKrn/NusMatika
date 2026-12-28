@@ -1,6 +1,10 @@
 package id.nusmatika.feature.engklek;
 
+import id.nusmatika.core.ui.GameAudio;
+
 import id.nusmatika.core.peta.LearningCourse;
+import id.nusmatika.core.template.LessonVoice;
+import id.nusmatika.core.template.GameUi;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -15,6 +19,7 @@ import android.widget.TextView;
 public final class EngklekNambahiActivity extends Activity
         implements EngklekBoardView.Host, EngklekFoldView.Host {
     private EngklekStore store;
+    private LessonVoice voice;
     private EngklekSession session;
     private EngklekBoardView board;
     private EngklekFoldView preview;
@@ -28,16 +33,17 @@ public final class EngklekNambahiActivity extends Activity
         int level = 2;
         if (!store.isUnlocked(level)) { finish(); return; }
         session = store.load(level);
+        voice = new LessonVoice(this, state != null && state.getBoolean("guide"), null);
         render();
     }
 
     private void render() {
         if (preview != null) preview.stop();
         LinearLayout page = EngklekUi.column(this);
-        EngklekUi.add(page, EngklekUi.button(this, "‹ Peta Engklek", this::finish), 0);
+        if (!session.complete()) EngklekUi.navigation(this, page, "‹ Peta Engklek", voice);
         EngklekUi.add(page, EngklekUi.text(this,
                 "Engklek · Level 1 · Nambahi", 14, true), 16);
-        if (session.complete()) { renderCompletion(page); return; }
+        if (session.complete()) { voice.pause(); renderCompletion(page); return; }
         EngklekCatalog.Task task = session.task();
         ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(EngklekCatalog.count(session.level()));
@@ -61,43 +67,39 @@ public final class EngklekNambahiActivity extends Activity
         fold = EngklekUi.button(this, "Lipat", this::foldAction);
         EngklekUi.add(page, fold, 10);
         if (task.kind == EngklekCatalog.OTHER_NET) {
-            EngklekUi.add(page, EngklekUi.button(this, "Lihat contoh awal", () ->
-                    new AlertDialog.Builder(this).setTitle("Contoh jaring-jaring kubus")
-                            .setMessage("Pada papan yang sama, pilih B2, C1, C2, C3, C4, D2."
-                                    + " Pola barumu harus berbeda, termasuk setelah diputar dan dicerminkan.")
-                            .setPositiveButton("Mengerti", null).show()), 8);
+            EngklekUi.add(page, EngklekUi.button(this, "Lihat contoh", () -> {
+                EngklekBoardView sample = new EngklekBoardView(this);
+                sample.configure(false, task.reference, 0, false);
+                new AlertDialog.Builder(this).setTitle("Contoh pola kubus")
+                        .setView(sample).setPositiveButton("Kembali", null).show();
+            }), 8);
         }
         feedback = EngklekUi.text(this, "", 15, false);
         feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         EngklekUi.add(page, feedback, 14);
-        EngklekUi.add(page, EngklekUi.button(this, "Petunjuk", () -> {
+        Button hint = EngklekUi.button(this, "Petunjuk", () -> {
             message = task.hint;
+            voice.say(message);
             refresh();
-        }), 8);
+        });
         primary = EngklekUi.button(this, "Periksa", this::primaryAction);
-        EngklekUi.add(page, primary, 12);
+        EngklekUi.add(page, new GameUi(this).row(hint, primary), 8);
         EngklekUi.install(this, page);
         refresh();
         save();
     }
 
     private void addBoardTools(LinearLayout page) {
-        EngklekUi.add(page, EngklekUi.text(this,
-                "Biru = sisi yang sudah tersedia. Tokoh melompat ke pilihanmu."
-                        + (session.task().cuboid ? " Angka pada bidang menunjukkan ukuran dalam satuan." : ""),
-                13, false), 4);
-        EngklekUi.add(page, EngklekUi.button(this, "Pilih kotak dengan daftar", this::showCellList), 8);
-        Button reset = EngklekUi.button(this, session.task().kind == EngklekCatalog.OTHER_NET
-                ? "Bersihkan / cari pola lagi" : "Ulangi pilihan", () -> {
+        Button choose = EngklekUi.button(this, "Daftar kotak", this::showCellList);
+        Button reset = EngklekUi.button(this, "Pilih ulang", () -> {
             session.resetTask();
             preview.stop();
-            message = session.task().kind == EngklekCatalog.OTHER_NET
-                    ? "Pilihan dikembalikan ke awal. Pola yang sudah ditemukan tetap disimpan."
-                    : "Pilihan dikembalikan ke bidang-bidang awal.";
+            board.clearHop();
+            message = "Papan kosong lagi. Pola yang kamu temukan tetap tersimpan.";
             save();
             refresh();
         });
-        EngklekUi.add(page, reset, 8);
+        EngklekUi.add(page, new GameUi(this).row(choose, reset), 8);
     }
 
     private void showCellList() {
@@ -109,7 +111,7 @@ public final class EngklekNambahiActivity extends Activity
                     + (EngklekNet.contains(session.task().initial, cell) ? " · sudah tersedia"
                     : EngklekNet.contains(session.selected(), cell) ? " · terpilih" : "");
         }
-        new AlertDialog.Builder(this).setTitle("Pilih baris dan kolom")
+        new AlertDialog.Builder(this).setTitle("Pilih kotak")
                 .setItems(labels, (dialog, cell) -> onCellSelected(cell))
                 .setNegativeButton("Tutup", null).show();
     }
@@ -141,6 +143,7 @@ public final class EngklekNambahiActivity extends Activity
             return;
         }
         message = session.check();
+        GameAudio.answer(session.passed());
         save();
         refresh();
         if ((session.task().kind == EngklekCatalog.OTHER_NET || session.passed())
@@ -154,28 +157,30 @@ public final class EngklekNambahiActivity extends Activity
         if (session.complete() || preview == null) return;
         EngklekCatalog.Task task = session.task();
         long mask = session.previewMask();
-        boolean reference = task.editable() && Long.bitCount(mask) < 6 && task.initial == 0;
+        voice.guide(message.equals(task.hint) ? message : session.passed()
+                ? session.taskIndex() == EngklekCatalog.count(session.level()) - 1
+                    ? "Bagus! Ketuk Selesai." : "Ketuk Lanjut untuk mencoba kegiatan berikutnya."
+                : task.instruction);
         boolean judgement = task.kind == EngklekCatalog.JUDGE || task.kind == EngklekCatalog.GIFT;
-        long previewMask = reference ? task.reference : mask;
         board.configure(task.cuboid, task.kind == EngklekCatalog.GIFT ? 0 : mask,
                 task.initial, task.editable());
         board.setVisibility(task.kind == EngklekCatalog.GIFT ? View.GONE : View.VISIBLE);
-        counter.setText(task.kind == EngklekCatalog.OTHER_NET
-                ? "Pola kubus dikenal: " + session.discoveredCount() + " / 11 (termasuk contoh). "
-                    + Long.bitCount(mask) + " / 6 sisi dipilih."
-                : task.editable() ? Long.bitCount(mask) + " / 6 sisi dipilih"
-                : task.cuboid ? "Ukuran bidang ditampilkan dalam satuan." : "Enam bidang persegi sama besar.");
-        previewTitle.setText(reference ? "Contoh " + task.solidName() + " yang diuraikan"
-                : judgement ? "Periksa lipatan setelah menjawab" : "Pratinjau lipatan");
-        preview.setPattern(previewMask, task.cuboid, false);
-        preview.setVisibility(judgement && !session.passed() ? View.GONE : View.VISIBLE);
-        fold.setVisibility(judgement && !session.passed() ? View.GONE : View.VISIBLE);
-        fold.setText(preview.closed() ? "Bentangkan" : "Lipat");
-        fold.setEnabled(!preview.moving() && EngklekNet.inspect(previewMask, task.cuboid).faces.size() == 6);
+        counter.setVisibility(task.editable() ? View.VISIBLE : View.GONE);
+        counter.setText(Long.bitCount(mask) + " dari 6 kotak. Ketuk lagi untuk batal.");
+        previewTitle.setText("Hasil lipatan");
+        preview.setPattern(mask, task.cuboid, false);
+        int show = (judgement ? session.passed() : EngklekNet.inspect(mask, task.cuboid).faces.size() == 6)
+                ? View.VISIBLE : View.GONE;
+        previewTitle.setVisibility(show);
+        preview.setVisibility(show);
+        fold.setVisibility(show);
+        fold.setText(preview.closed() ? "Buka pola" : "Lipat pola");
+        fold.setEnabled(!preview.moving());
         primary.setEnabled(!preview.moving());
         primary.setText(session.passed() ? session.taskIndex() == EngklekCatalog.count(session.level()) - 1
-                ? "Selesaikan Level 1" : "Kegiatan berikutnya" : "Periksa jawaban");
-        feedback.setText(message.isEmpty() ? "Pilih jawabanmu. Gunakan Petunjuk bila diperlukan." : message);
+                ? "Selesai" : "Lanjut" : "Periksa jawaban");
+        feedback.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
+        feedback.setText(message);
     }
 
     private void renderCompletion(LinearLayout page) {
@@ -189,12 +194,22 @@ public final class EngklekNambahiActivity extends Activity
     private void save() { if (store != null && session != null) store.save(session); }
     @Override protected void onResume() {
         super.onResume();
+        if (voice != null && !session.complete()) voice.resume();
         if (session != null && preview != null) refresh();
     }
     @Override protected void onPause() {
+        if (voice != null) voice.pause();
         if (preview != null) preview.stop();
         if (board != null) board.stopHop();
         save();
         super.onPause();
+    }
+    @Override protected void onSaveInstanceState(Bundle out) {
+        if (voice != null) out.putBoolean("guide", voice.enabled());
+        super.onSaveInstanceState(out);
+    }
+    @Override protected void onDestroy() {
+        if (voice != null) voice.release();
+        super.onDestroy();
     }
 }

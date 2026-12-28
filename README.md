@@ -7,7 +7,7 @@ Aplikasi Android native Java untuk pembelajaran matematika SD melalui permainan 
 | Dakon | Kelipatan, faktor, KPK dan FPB; kegiatan 3N dan penyimpanan progres |
 | Balap Karung | Jarak, kecepatan rata-rata dan waktu; balapan serta latihan JKW |
 | Kelereng | Permainan kelereng dengan peta level, bidikan, dan LKPD. |
-| Petak Umpet | Tahap Belajar: cari kubus/balok yang tampak sebagian. Level 1: Nambahi, susun potongan menjadi bentuk L. Level 2: segera hadir. |
+| Petak Umpet | Amati Raka dan berlatih menyusun gerbang. Di Level 1, susun huruf L dan hitung bangun penyusunnya secara mandiri. Level 2 segera hadir. |
 | Engklek | Tahap Belajar: amati lipatan, lengkapi dan uraikan kubus/balok. Level 1: Nambahi, temukan pola dan berikan alasan. Level 2: segera hadir. |
 
 Tahap Belajar Engklek memiliki **9 kegiatan**: 3 pengamatan Niteni dan 6 latihan Nirokke. Pemeriksaan geometrinya memeriksa apakah enam bidang dapat menutup tanpa bertumpuk, termasuk ukuran pasangan bidang balok 3 × 2 × 1. Level 1 membuka kembali kegiatan Nambahi yang sudah ada: papan susun pada Petak Umpet serta lima kegiatan pola, penilaian dan kotak kado pada Engklek.
@@ -77,25 +77,30 @@ Tampilan jalur, simpul hijau, dan gembok abu-abu mengikuti peta Dakon/Balap Karu
 
 Ketuk simpul untuk membaca isinya. Simpul yang bergembok menampilkan syarat pembukaannya. Progres lama tetap tersimpan; pengelompokan peta tidak mengubah nomor sesi dalam penyimpanan.
 
+### Panduan suara
+
+Ketuk speaker di kanan atas untuk mendengarkan petunjuk. Ketuk lagi untuk mematikannya. Petunjuk mengikuti langkah di layar. Di Balap Karung, speaker juga mengatur efek suara. Kelima permainan memakai rekaman bahasa Indonesia yang disertakan dalam aplikasi. Jika teks baru belum punya rekaman, aplikasi mencoba suara Indonesia lokal dari Android.
+
 ### Petak Umpet
 
-1. Pada **Niteni**, amati kubus dan balok yang mengintip dari balik semak, rumput, pot atau pagar. Sebagian bangunnya tetap terlihat. Penanda membantu menemukan bagian yang bisa disentuh.
-2. Ketuk bagian bangun yang terlihat untuk mengumpulkannya. Kenali nama dan cirinya dari keterangan yang muncul.
-3. Kumpulkan keenam bangun, lalu tekan **Selesai**. Kembali ke **Tahap Belajar** untuk membuka **Nirokke**.
-4. Pada **Nirokke**, cari kembali keenam bangun tanpa penanda. Posisi setiap bangun dan objek penutupnya berbeda dari Niteni.
-5. Selesaikan Nirokke untuk menuntaskan **Tahap Belajar** dan membuka **Level 1 · Nambahi**.
-6. Pada Level 1, tarik bangun temuan ke papan jawaban yang terpisah dari contoh. Dekatkan sisinya agar menempel; tarik lagi untuk melepaskannya. Gunakan Putar untuk balok, susun bentuk L, lalu periksa susunannya.
+1. **Niteni**. Amati Raka mengetuk bagian bangun yang mengintip dari persembunyiannya. Tekan **Berikutnya** setelah setiap gerakan. Raka mengumpulkan enam bangun, memutar balok, menyusun gerbang, lalu menunjukkan cara menghitung balok yang berdiri tegak. Tekan **Ulangi contoh** untuk melihat gerakannya lagi.
+2. **Nirokke**. Cari bangun di tempat baru sesuai petunjuk Raka. Gunakan **Petunjuk** untuk melihat penanda. Tarik bangun yang disorot ke petak bergaris atau ketuk petaknya. Jika perlu, tekan **Putar balok** lebih dulu. **Lihat gerakan** memperagakan satu langkah. Kamu tetap perlu memasangnya sendiri. Hitung balok yang berdiri tegak, pilih jawaban, lalu tekan **Periksa jawaban**.
+3. **Level 1 · Nambahi**. Gunakan keenam temuan untuk menyusun huruf L pada papan kosong. Dekatkan sisi bangun agar menempel atau tarik kembali untuk melepaskannya. Pilih bangun untuk memutar atau mengambilnya lagi. Tekan **Periksa susunan**, pilih jumlah balok dan kubus, lalu tekan **Periksa jawaban**. Jika keliru, perbaiki jawaban tanpa mengulang dari awal.
+
+Di bawah papan Nambahi, ketuk **Putar**, **Ambil lagi**, atau **Ulangi** untuk melihat fungsinya. Ketuk tombol yang sama sekali lagi untuk menjalankannya. Ketuk bangun lain untuk mengganti pilihan. **Ulangi** mengosongkan seluruh papan.
+
+Pada Niteni dan Nirokke, suara Raka mengikuti pengaturan suara saat tahap belajar dibuka. Ketuk ikon putar ulang di samping speaker untuk mengulangi contoh atau narasi. Jika animasi Android dimatikan, peragaan langsung menampilkan hasil langkahnya.
 
 ### Engklek
 
-**Niteni — mengamati:** amati papan berwarna, tekan **Lipat pola**, lalu **Bentangkan** setelah animasinya selesai. Bidang-bidang pada arena yang sama berputar pada rusuknya. Lakukan pada contoh kubus, balok dengan tiga pasang ukuran sisi, dan pola gagal yang sisinya bertumpuk. Setelah pengamatan selesai, tekan **Kegiatan berikutnya** atau **Selesaikan tahap**.
+**Niteni**. Ketuk **Lipat pola**, lalu **Buka pola**. Lihat apakah semua sisi menutup atau ada yang bertumpuk. Ketuk **Lanjut** atau **Selesai**.
 
-**Nirokke — mencoba:** tokoh melompat ke kotak yang diketuk. Bidang biru adalah bagian yang sudah disediakan; ketuk lagi bidang tambahan untuk membatalkan pilihan. **Pilih kotak dengan daftar** juga dapat dipakai untuk memilih berdasarkan baris dan kolom.
+**Nirokke**. Ketuk kotak kosong agar tokoh melompat. Kotak biru sudah terpasang. Ketuk lagi kotak pilihanmu untuk membatalkannya. Kamu juga bisa memilih lewat **Daftar kotak**.
 
 1. Lengkapi **satu bidang** dari lima bidang yang tersedia, masing-masing untuk kubus dan balok.
 2. Lengkapi **dua bidang kubus** dari empat bidang yang tersedia, lalu **tiga bidang balok** dari tiga bidang yang tersedia.
-3. Pada kegiatan **menguraikan**, amati bangun ruang tertutup. Tekan **Buka rusuk**, amati keenam bidangnya terbentang, lalu tekan **Mulai melompat**. Pilih enam bidang pada papan kosong untuk membentuk jaring-jaringnya.
-4. Tekan **Periksa lipatan**. Aplikasi melipat susunan untuk memeriksa dan memberi umpan balik. Setelah benar, lanjutkan ke kegiatan berikutnya. Gunakan **Petunjuk** atau **Ulangi pilihan** jika diperlukan.
+3. Ketuk **Buka kubus** atau **Buka balok**. Ingat letak kotaknya, lalu ketuk **Mulai menyusun**. Pilih enam kotak pada papan kosong.
+4. Tekan **Periksa lipatan**. Gunakan **Petunjuk** atau **Pilih ulang** jika perlu.
 
 Pada papan balok, angka menunjukkan ukuran bidang dalam satuan. Enam bidang harus tersambung, memiliki pasangan ukuran yang cocok, dan dapat menutup tanpa bertumpuk. Tahap Nirokke selesai setelah keenam latihan tuntas.
 

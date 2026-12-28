@@ -26,7 +26,7 @@ public final class BalapLearningStore implements LearningPathStore {
                     if (!progress.hasSession(level)) progress.saveSession(BalapKarungSession.migrateLegacyLevel(level, encoded));
                 }
             }
-            if (!preferences.contains("sound")) preferences.edit().putBoolean("sound", legacy.getBoolean("sound", false)).apply();
+            if (!preferences.contains("sound")) preferences.edit().putBoolean("sound", legacy.getBoolean("sound", true)).apply();
             persist();
             preferences.edit().putBoolean("legacy-imported", true).commit();
         }
@@ -45,7 +45,7 @@ public final class BalapLearningStore implements LearningPathStore {
     @Override public String progressTitle(int level) { return progress.progressTitle(level); }
     @Override public void restartSession(int level) { for(int i=0;i<3;i++)preferences.edit().remove("unit-"+level+"-"+i).apply();
         progress.restartSession(level); persist(); }
-    public boolean isSoundEnabled() { return preferences.getBoolean("sound", false); }
+    public boolean isSoundEnabled() { return preferences.getBoolean("sound", true); }
     public void setSoundEnabled(boolean sound) { preferences.edit().putBoolean("sound", sound).apply(); }
 
     private void persist() {

@@ -1,5 +1,7 @@
 package id.nusmatika.feature.awal;
 
+import id.nusmatika.core.ui.GameAudio;
+
 import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.ThemeColor;
@@ -54,14 +56,14 @@ abstract class AuthPageLayout extends FrameLayout {
 
     final PageButton addButton(String label, float top, boolean primary, Drawable icon, Runnable action) {
         PageButton button = new PageButton(getContext(), label, top, primary, icon);
-        button.setOnClickListener(view -> action.run());
+        GameAudio.onClick(button, action);
         addView(button);
         return button;
     }
 
     final void addLink(String question, String action, float top, Runnable run) {
         LinkButton link = new LinkButton(getContext(), question, action, top);
-        link.setOnClickListener(view -> run.run());
+        GameAudio.onClick(link, run);
         addView(link);
     }
 
@@ -79,7 +81,7 @@ abstract class AuthPageLayout extends FrameLayout {
         for (ThemeColor color : ThemeColor.values()) {
             ColorChoice choice = new ColorChoice(getContext(), color, top);
             choice.setChecked(color == ThemeColor.current());
-            choice.setOnClickListener(view -> {
+            GameAudio.onClick(choice, () -> {
                 ThemeColor.choose(getContext(), color);
                 redraw();
             });
@@ -384,7 +386,7 @@ abstract class AuthPageLayout extends FrameLayout {
             setStateListAnimator(null);
             setMinWidth(0);
             setMinHeight(0);
-            setOnClickListener(view -> ((Activity) getContext()).finish());
+            GameAudio.onClick(this, () -> ((Activity) getContext()).finish());
         }
         @Override protected void drawableStateChanged() {
             super.drawableStateChanged();

@@ -1,92 +1,183 @@
 package id.nusmatika.feature.petakumpet;
 
-import id.nusmatika.core.karakter.NaraRenderer;
-
+import id.nusmatika.core.ui.DakonArtwork;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.os.SystemClock;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import java.util.function.IntConsumer;
 
-/** Canvas artwork with real Android buttons for touch, keyboard and accessibility. */
+import static id.nusmatika.feature.petakumpet.PetakUmpetMotion.between;
+import static id.nusmatika.feature.petakumpet.PetakUmpetMotion.mix;
+
+/** Gerakan ketuk, angkat, lalu kumpulkan. Hanya latihan yang menerima jawaban siswa. */
 final class PetakUmpetSceneView extends FrameLayout {
-    interface Host { void onFind(int item);void onMiss();void onAssemblyReady();boolean reducedMotion(); }
-    private static final long ASSEMBLY_DURATION=1100;
     private final PetakUmpetSession session;
-    private final Host host;
-    private final Surface surface;
-    private final Button[] targets=new Button[PetakUmpetCatalog.ITEM_COUNT];
-    private long animationMillis=ASSEMBLY_DURATION,tick=SystemClock.uptimeMillis(),naraMillis;
-    private boolean running,readyReported=true;
-    PetakUmpetSceneView(Context context,PetakUmpetSession session,Typeface font,NaraRenderer nara,Host host){
-        super(context);this.session=session;this.host=host;
-        surface=new Surface(context,font,nara);addView(surface);
-        surface.setOnClickListener(view->{if(session.isSearch())host.onMiss();});
-        for(int i=0;i<targets.length;i++){
-            final int item=i;Button button=new Button(context);targets[i]=button;
-            button.setBackgroundColor(Color.TRANSPARENT);button.setTextColor(Color.TRANSPARENT);
-            button.setStateListAnimator(null);button.setElevation(0);button.setPadding(0,0,0,0);
-            button.setMinWidth(0);button.setMinHeight(0);button.setMinimumWidth(0);button.setMinimumHeight(0);
-            button.setId(7300+i);button.setOnClickListener(view->host.onFind(item));addView(button);
+    private final int stage;
+    private final Button[] targets = new Button[PetakUmpetGuide.COUNT];
+    private final PetakUmpetArtwork art;
+    private final DakonArtwork ink;
+    private final PetakUmpetMotion motion;
+    private int moving = -1;
+    private boolean hint;
+
+    PetakUmpetSceneView(Context context, PetakUmpetSession session, Typeface font, IntConsumer answer) {
+        super(context);
+        this.session = session;
+        // Katalog menentukan pasangan lokasi dan bangun untuk setiap susunan.
+        stage = session.getLevel();
+        art = new PetakUmpetArtwork(context, font);
+        ink = new DakonArtwork(context);
+        motion = new PetakUmpetMotion(this);
+        setWillNotDraw(false);
+        if (session.isDemo()) {
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            return;
         }
-        refresh();
-    }
-    void refresh(){
-        for(int i=0;i<targets.length;i++){
-            targets[i].setVisibility(session.isSearch()&&!session.isFound(i)?View.VISIBLE:View.GONE);
-            if(session.getLevel()<2)targets[i].setContentDescription(
-                    (session.showsMarkers()?PetakUmpetCatalog.piece(i).label():"Benda")+" "+PetakUmpetCatalog.location(session.getLevel(),i));
+        setSoundEffectsEnabled(false);
+        setOnClickListener(v -> answer.accept(-1));
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        for (int i = 0; i < targets.length; i++) {
+            final int item = i;
+            Button button = targets[i] = new Button(context);
+            button.setBackgroundColor(Color.TRANSPARENT);
+            button.setStateListAnimator(null);
+            button.setElevation(0);
+            button.setPadding(0, 0, 0, 0);
+            button.setContentDescription(PetakUmpetCatalog.piece(stage, i).label()
+                    + " " + PetakUmpetCatalog.location(stage, i));
+            button.setSoundEffectsEnabled(false);
+            button.setOnClickListener(v -> answer.accept(item));
+            addView(button);
         }
-        surface.setContentDescription(session.isComplete()?"Nara merayakan tahap selesai."
-                :session.getLevel()==2?"Susunan berbentuk L. Hitung setiap bangun dari garis sambungannya."
-                :"Halaman sekolah. Cari bagian kubus dan balok yang mengintip dari balik semak, pot, rumput, dan pagar kecil.");
-        requestLayout();surface.invalidate();
+        refreshTargets();
     }
-    void startAssembly(){animationMillis=host.reducedMotion()?ASSEMBLY_DURATION:0;readyReported=false;tick=SystemClock.uptimeMillis();surface.invalidate();}
-    boolean isAssemblyReady(){return host.reducedMotion()||animationMillis>=ASSEMBLY_DURATION;}
-    void setRunning(boolean active){updateClock();running=active;tick=SystemClock.uptimeMillis();if(active)surface.invalidate();}
-    private void updateClock(){long now=SystemClock.uptimeMillis();if(running){long elapsed=Math.max(0,now-tick);naraMillis+=elapsed;if(session.isAssembled())animationMillis=Math.min(ASSEMBLY_DURATION,animationMillis+elapsed);}tick=now;}
-    @Override protected void onMeasure(int widthSpec,int heightSpec){
-        int w=MeasureSpec.getSize(widthSpec);float scale=w/360f;
-        int h=Math.round((session.isComplete()?240:session.getLevel()==2?270:310)*scale);
-        setMeasuredDimension(w,h);surface.measure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(h,MeasureSpec.EXACTLY));
-        int minTouch=Math.round(48*getResources().getDisplayMetrics().density);
-        for(int i=0;i<targets.length;i++){
-            if(session.getLevel()==2)continue;
-            PetakUmpetCatalog.Bounds b=PetakUmpetHiding.visible(session.getLevel(),i);
-            int tw=Math.max(minTouch,Math.round((b.right-b.left+8)*scale));
-            int th=Math.max(minTouch,Math.round((b.bottom-b.top+(session.showsMarkers()?34:8))*scale));
-            targets[i].measure(MeasureSpec.makeMeasureSpec(tw,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(th,MeasureSpec.EXACTLY));
-        }
-    }
-    @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
-        surface.layout(0,0,r-l,b-t);if(session.getLevel()==2)return;float scale=(r-l)/360f;
-        for(int i=0;i<targets.length;i++){
-            PetakUmpetCatalog.Bounds box=PetakUmpetHiding.visible(session.getLevel(),i);
-            int tw=targets[i].getMeasuredWidth(),th=targets[i].getMeasuredHeight();
-            float centerY=box.centerY()-(session.showsMarkers()?8:0);
-            int x=Math.max(0,Math.min(r-l-tw,Math.round(box.centerX()*scale-tw*.5f)));
-            int y=Math.max(0,Math.min(b-t-th,Math.round(centerY*scale-th*.5f)));
-            targets[i].layout(x,y,x+tw,y+th);
+
+    private void refreshTargets() {
+        if (session.isDemo()) return;
+        for (int i = 0; i < targets.length; i++) {
+            targets[i].setVisibility(session.isFound(i) ? GONE : VISIBLE);
+            targets[i].setEnabled(moving < 0);
         }
     }
-    private final class Surface extends View {
-        private final PetakUmpetArtwork artwork;
-        private final NaraRenderer nara;
-        Surface(Context context,Typeface font,NaraRenderer nara){super(context);artwork=new PetakUmpetArtwork(context,font);this.nara=nara;setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);}
-        @Override protected void onDraw(Canvas c){
-            super.onDraw(c);updateClock();c.save();float scale=getWidth()/360f;c.scale(scale,scale);
-            if(session.isComplete())nara.draw(c,new RectF(87,10,273,231),naraMillis,host.reducedMotion());
-            else if(session.getLevel()<2)artwork.scene(c,session);
-            else artwork.assembly(c,session.isAssembled()?(host.reducedMotion()?1:animationMillis/(float)ASSEMBLY_DURATION):0,session.isAssembled());
-            c.restore();
-            if(session.isAssembled()&&isAssemblyReady()&&!readyReported){readyReported=true;post(()->host.onAssemblyReady());}
-            if(running&&session.isComplete()&&!host.reducedMotion())postInvalidateDelayed(83);
-            else if(running&&session.isAssembled()&&!isAssemblyReady())postInvalidateOnAnimation();
+
+    void demonstrate(Runnable done) {
+        moving = session.nextItem();
+        setContentDescription("Contoh Raka mengambil " + PetakUmpetCatalog.piece(stage, moving).label()
+                + " " + PetakUmpetCatalog.location(stage, moving));
+        motion.play(2550, done);
+    }
+
+    void collect(int item, Runnable done) {
+        moving = item;
+        hint = false;
+        refreshTargets();
+        motion.play(640, () -> {
+            moving = -1;
+            refreshTargets();
+            invalidate();
+            done.run();
+        });
+    }
+
+    void hint() {
+        hint = true;
+        motion.play(1050, this::invalidate);
+    }
+    boolean busy() { return moving >= 0 && motion.playing(); }
+    void pause() { motion.pause(); }
+    void resume() { motion.resume(); }
+    void stop() { motion.cancel(); }
+
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        int w = MeasureSpec.getSize(widthSpec);
+        setMeasuredDimension(w, w);
+        if (session.isDemo()) return;
+        float scale = w / 360f;
+        int min = Math.round(48 * getResources().getDisplayMetrics().density);
+        for (int i = 0; i < targets.length; i++) {
+            PetakUmpetCatalog.Bounds b = PetakUmpetHiding.visible(stage, i);
+            int tw = Math.max(min, Math.round((b.right - b.left + 12) * scale));
+            targets[i].measure(MeasureSpec.makeMeasureSpec(tw, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(min, MeasureSpec.EXACTLY));
         }
+    }
+
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        if (session.isDemo()) return;
+        float scale = (r - l) / 360f;
+        for (int i = 0; i < targets.length; i++) {
+            PetakUmpetCatalog.Bounds box = PetakUmpetHiding.visible(stage, i);
+            int w = targets[i].getMeasuredWidth(), h = targets[i].getMeasuredHeight();
+            int x = Math.max(0, Math.min(r - l - w, Math.round(box.centerX() * scale - w / 2f)));
+            int y = Math.max(0, Math.min(b - t - h, Math.round(box.centerY() * scale - h / 2f)));
+            targets[i].layout(x, y, x + w, y + h);
+        }
+    }
+
+    @Override protected void onDraw(Canvas c) {
+        super.onDraw(c);
+        float scale = getWidth() / 360f;
+        c.save();
+        c.scale(scale, scale);
+        float t = motion.at();
+        int seen = session.getFoundMask();
+        boolean demo = session.isDemo();
+        boolean lifted = moving >= 0 && (!demo || t >= .34f);
+        if (moving >= 0) {
+            if (t >= 1) seen |= 1 << moving;
+            else seen &= ~(1 << moving);
+        }
+        art.scene(c, stage, seen, lifted ? moving : -1);
+        for (int i = 0; i < targets.length; i++) {
+            float x = 30 + i * 60;
+            boolean found = (seen & (1 << i)) != 0;
+            ink.round(c, x - 26, 317, 52, 40, 12, found ? 0xFFE9F7D9 : 0xFFF1F4F7);
+            if (found) drawPiece(c, i, x, 337, 15);
+            else ink.circle(c, x, 337, 3, 0xFFC5D1D6);
+        }
+        if (moving >= 0) drawExample(c, t, demo);
+        else if (hint && session.isSearch()) {
+            PetakUmpetCatalog.Bounds spot = PetakUmpetHiding.visible(stage, session.nextItem());
+            motion.ring(c, spot.centerX(), spot.centerY(), 23 + 3 * (float) Math.sin(t * 12));
+            motion.point(c, spot.centerX(), spot.centerY() + 3, 1);
+        }
+        c.restore();
+    }
+
+    private void drawExample(Canvas c, float t, boolean demo) {
+        PetakUmpetCatalog.Bounds b = PetakUmpetHiding.visible(stage, moving);
+        float x = b.centerX(), y = b.centerY();
+        if (demo) {
+            if (t < .34f) {
+                motion.ring(c, x, y, 27 - 5 * between(t, .05f, .3f));
+                motion.point(c, x, y + mix(16, 0, between(t, 0, .26f)), 1f);
+                return;
+            }
+            if (t >= 1) {
+                motion.ring(c, 30 + 60 * moving, 337, 19);
+                if (!android.animation.ValueAnimator.areAnimatorsEnabled()) motion.point(c, x, y, .92f);
+            }
+        }
+        if (t >= 1) return;
+        float up = between(t, demo ? .34f : 0, demo ? .56f : .35f);
+        float down = between(t, demo ? .74f : .35f, 1);
+        float cx = mix(mix(x, demo ? 180 : x, up), 30 + 60 * moving, down);
+        float cy = mix(mix(y, demo ? 93 : y - 54, up), 337, down);
+        if (demo && up == 1 && down == 0) {
+            ink.round(c, 95, 34, 170, 122, 24, 0xFFFFFFFF);
+            ink.text(c, PetakUmpetCatalog.piece(stage, moving).label(), 180, 139, 16, 850, DakonArtwork.INK, true);
+        }
+        drawPiece(c, moving, cx, cy, mix(mix(22, demo ? 47 : 29, up), 15, down));
+    }
+
+    private void drawPiece(Canvas c, int item, float cx, float cy, float unit) {
+        PetakUmpetCatalog.Kind kind = PetakUmpetCatalog.piece(stage, item).kind;
+        float w = kind == PetakUmpetCatalog.Kind.BALOK ? unit * 2 : unit;
+        float depth = unit * .3f;
+        art.solid(c, cx - (w + depth) * .5f, cy - unit * .38f, w, unit, depth, kind, false);
     }
 }

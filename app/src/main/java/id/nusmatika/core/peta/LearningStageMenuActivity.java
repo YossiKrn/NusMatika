@@ -28,7 +28,9 @@ public final class LearningStageMenuActivity extends Activity {
                 () -> course.openMap(activity)), 0);
         EngklekUi.add(page, EngklekUi.text(activity, course.title + " · Tahap Belajar", 26, true), 20);
         EngklekUi.add(page, EngklekUi.text(activity,
-                "Amati pada Niteni, lalu coba sendiri pada Nirokke sebelum masuk Level 1.", 17, false), 8);
+                course == LearningCourse.PETAK
+                        ? "Amati contoh pada Niteni, lalu berlatih bersama Raka pada Nirokke."
+                        : "Amati pada Niteni, lalu coba sendiri pada Nirokke sebelum masuk Level 1.", 17, false), 8);
         for (int stage = 0; stage < NAMES.length; stage++) {
             final int selected = stage;
             LinearLayout card = EngklekUi.column(activity);

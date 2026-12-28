@@ -38,17 +38,18 @@ public final class EngklekArenaView extends FrameLayout implements EngklekFoldVi
         taskKey = key;
         lastMask = next.selected();
         board.configure(next.task().cuboid, next.selected(), next.task().initial,
-                next.task().editable() && next.canSelect());
+                next.canSelect() && !next.passed());
         if (taskChanged) {
             stop();
             board.clearHop();
             reference = next.isDecomposition() && !next.referenceOpened();
-            showingFold = reference;
+            showingFold = reference || next.level() == 0 || next.passed();
         } else if (selectionChanged) {
             showingFold = reference = false;
         }
         long pattern = reference ? next.task().reference : next.selected();
-        folded.setPattern(pattern, next.task().cuboid, reference);
+        folded.setPattern(pattern, next.task().cuboid, reference || next.observingClosed()
+                || next.level() == 1 && next.passed());
         updateVisibility();
         requestLayout();
     }
@@ -71,7 +72,7 @@ public final class EngklekArenaView extends FrameLayout implements EngklekFoldVi
         folded.animateFold(closed);
     }
     @Override public void onFoldFinished(boolean closed) {
-        if (!closed && !reference) showingFold = false;
+        if (!closed && !reference && session.level() != 0) showingFold = false;
         updateVisibility();
         host.onArenaFoldFinished(closed, reference);
     }
@@ -84,7 +85,9 @@ public final class EngklekArenaView extends FrameLayout implements EngklekFoldVi
         int width = MeasureSpec.getSize(widthSpec);
         board.measure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
-        int height = Math.max(board.getMeasuredHeight(),EngklekUi.dp(getContext(),280));
+        int height = session != null && session.level() == 0
+                ? Math.min(Math.round(width * .88f), EngklekUi.dp(getContext(), 360))
+                : Math.max(board.getMeasuredHeight(),EngklekUi.dp(getContext(),280));
         folded.measure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(height,MeasureSpec.EXACTLY));
         setMeasuredDimension(width,height);

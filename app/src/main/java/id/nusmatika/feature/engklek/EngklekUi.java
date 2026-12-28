@@ -1,5 +1,9 @@
 package id.nusmatika.feature.engklek;
 
+import id.nusmatika.core.ui.GameAudio;
+
+import id.nusmatika.core.template.GameUi;
+import id.nusmatika.core.template.LessonVoice;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
@@ -59,7 +63,7 @@ public final class EngklekUi {
         button.setMinHeight(dp(context, 50));
         button.setPadding(dp(context, 8), dp(context, 6), dp(context, 8), dp(context, 6));
         button.setBackground(background(0xFFF1F7E9, 0xFFD2E3BF, context));
-        button.setOnClickListener(view -> action.run());
+        GameAudio.onClick(button, action);
         return button;
     }
     public static LinearLayout column(Context context) {
@@ -73,6 +77,16 @@ public final class EngklekUi {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = dp(parent.getContext(), top);
         parent.addView(child, params);
+    }
+    static void navigation(Activity activity, LinearLayout page, String label, LessonVoice voice) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.addView(button(activity, label, activity::finish), new LinearLayout.LayoutParams(0, -2, 1));
+        int size = dp(activity, 48);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(size, size);
+        p.leftMargin = dp(activity, 8);
+        row.addView(voice.speaker(new GameUi(activity)), p);
+        add(page, row, 0);
     }
     public static void drawNetIcon(android.graphics.Canvas canvas, float cx, float cy) {
         android.graphics.Paint ink = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);

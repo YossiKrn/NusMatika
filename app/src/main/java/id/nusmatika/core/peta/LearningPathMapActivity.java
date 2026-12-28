@@ -1,5 +1,7 @@
 package id.nusmatika.core.peta;
 
+import id.nusmatika.core.ui.GameAudio;
+
 import id.nusmatika.R;
 import id.nusmatika.core.data.LearningPathStore;
 import id.nusmatika.core.karakter.BaraClip;
@@ -13,6 +15,7 @@ import id.nusmatika.core.ui.MainButton;
 import id.nusmatika.core.ui.ThemeColor;
 import id.nusmatika.core.ui.WelcomeIcons;
 import id.nusmatika.feature.balapkarung.SackRacerArtwork;
+import id.nusmatika.feature.engklek.EngklekMapArtwork;
 import id.nusmatika.feature.engklek.EngklekUi;
 import id.nusmatika.feature.petakumpet.PetakUmpetArtwork;
 
@@ -57,7 +60,8 @@ public abstract class LearningPathMapActivity extends Activity {
     protected Intent lessonIntent(int level) {
         return new Intent(this, lessonActivity()).putExtra("level", level);
     }
-    private String progressCaption(int node) {
+    protected boolean showNodeLabels() { return preparationCourse(); }
+    protected String progressCaption(int node) {
         if (preparationCourse()) return node == 0 ? "TAHAP PERSIAPAN"
                 : "LEVEL " + node + " DARI " + (levelCount() - 1);
         return "LEVEL " + (node + 1) + " DARI " + levelCount();
@@ -76,7 +80,7 @@ public abstract class LearningPathMapActivity extends Activity {
     private static final long CUE_MILLIS = 2700L, CUE_LIFT_MILLIS = 1400L;
     private static final float NODE_WIDTH = 76f;
     private static final float NODE_HEIGHT = 64f;
-    private static final float[] NODE_X = {.50f, .34f, .24f, .34f};
+    private static final float[] NODE_X = {.50f, .34f, .24f, .34f, .50f, .66f};
     private static final int PAPER = Color.WHITE;
     private static final int LINE = 0xFFE5E5E5;
     private static final int MUTED = 0xFF777777;
@@ -195,7 +199,7 @@ public abstract class LearningPathMapActivity extends Activity {
             if (tari == null) tari = TariMapArtwork.load(getAssets());
         } else if (marbleCourse()) {
             if (happyBara == null) happyBara = BaraClip.load(this, "bara_senang.bin");
-        } else if (nara == null && !sackRaceCourse() && !hiddenShapeCourse()) {
+        } else if (nara == null && !sackRaceCourse() && !hiddenShapeCourse() && !engklekCourse()) {
             nara = new NaraRenderer();
         }
         if (map != null) map.surface.setRunning(true);
@@ -295,7 +299,7 @@ public abstract class LearningPathMapActivity extends Activity {
         TextView title = label(stage, 22, unlocked ? ThemeColor.current().title : DakonArtwork.INK, true);
         if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         card.addView(title, new LinearLayout.LayoutParams(-1, -2));
-        TextView number = label(preparationCourse() ? progressCaption(index)
+        TextView number = label(showNodeLabels() ? progressCaption(index)
                         : "Pelajaran " + (index + 1) + " dari " + levelCount(),
                 15, unlocked ? ThemeColor.current().note : 0xFF61675E, false);
         LinearLayout.LayoutParams numberParams = new LinearLayout.LayoutParams(-1, -2);
@@ -413,7 +417,7 @@ public abstract class LearningPathMapActivity extends Activity {
             addView(surface);
             back = new MapButton(context, surface, "Kembali", "Kembali ke pilihan permainan");
             back.setId(R.id.learning_path_back);
-            back.setOnClickListener(view -> {
+            GameAudio.onClick(back, () -> {
                 if (!launching) {
                     launching = true;
                     finish();
@@ -546,7 +550,7 @@ public abstract class LearningPathMapActivity extends Activity {
                 MapButton node = new MapButton(context, surface,
                         levelTitle(index), nodeDescription(index));
                 node.setId(4110 + index);
-                node.setOnClickListener(view -> showLevel(material));
+                GameAudio.onClick(node, () -> showLevel(material));
                 nodes[index] = node;
                 addView(node);
             }
@@ -623,7 +627,8 @@ public abstract class LearningPathMapActivity extends Activity {
             if (raka != null) {
                 float midX = (nodeX(1) + nodeX(2)) * .5f;
                 float midY = (nodeY(1) + nodeY(2)) * .5f;
-                int rightEdge = Math.round((midX - RakaMapView.RIGHT_GAP) * scale);
+                float labelGap = levelCount() > 4 && showNodeLabels() ? 24f : 0f;
+                int rightEdge = Math.round((midX - RakaMapView.RIGHT_GAP - labelGap) * scale);
                 int y = Math.round(midY * scale - raka.getMeasuredHeight() * .5f);
                 raka.layout(rightEdge - raka.getMeasuredWidth(), y, rightEdge, y + raka.getMeasuredHeight());
             }
@@ -654,6 +659,7 @@ public abstract class LearningPathMapActivity extends Activity {
             float x = nodeX(learning.currentLevel());
             float y = nodeY(learning.currentLevel());
             if (!character) area.set(x - 40f, y - 82f, x + 40f, y - 40f);
+            else if (engklekCourse()) area.set(surface().engklekBounds);
             else if (useTariOnMap()) area.set(surface().tariBounds);
             else if (marbleCourse()) area.set(213f, MAP_TOP + 169f, 374f, MAP_TOP + 329f);
             else area.set(225f, MAP_TOP + 185f, 355f, nodeY(0) + 25f);
@@ -688,6 +694,8 @@ public abstract class LearningPathMapActivity extends Activity {
                 343.5f, MAP_TOP + 305f);
         private final RectF tariBounds = new RectF(225.2f, MAP_TOP + 157f,
                 316.8f, MAP_TOP + 325f);
+        private final EngklekMapArtwork hopper = engklekCourse() ? new EngklekMapArtwork() : null;
+        private final RectF engklekBounds = new RectF(201f, nodeY(0) - 373f, 385f, nodeY(0) - 137f);
         private boolean running;
         private float cueScale = 1f;
         private ValueAnimator cueAnimator;
@@ -782,7 +790,9 @@ public abstract class LearningPathMapActivity extends Activity {
         }
 
         private void drawCharacter(Canvas canvas, long elapsed) {
-            if (useTariOnMap()) {
+            if (hopper != null) {
+                hopper.draw(canvas, engklekBounds, elapsed, motionReduced);
+            } else if (useTariOnMap()) {
                 if (tari != null) tari.draw(canvas, tariBounds, elapsed, motionReduced);
             } else if (marbleCourse() && happyBara != null) {
                 canvas.save();
@@ -837,7 +847,7 @@ public abstract class LearningPathMapActivity extends Activity {
                 }
             } else MapPadlockArtwork.draw(canvas, 0, 0, 32f, LOCK_INK, NODE_FACE);
             canvas.restore();
-            if (preparationCourse()) {
+            if (showNodeLabels()) {
                 art.text(canvas, levelTitle(index), x, y + 58f, index == 0 ? 14 : 15,
                         850, DakonArtwork.INK, true);
                 art.text(canvas, levelSubtitle(index), x, y + 76f, 11, 700, MUTED, true);

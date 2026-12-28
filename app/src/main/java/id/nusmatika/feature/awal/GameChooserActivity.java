@@ -1,5 +1,7 @@
 package id.nusmatika.feature.awal;
 
+import id.nusmatika.core.ui.GameAudio;
+
 import id.nusmatika.core.karakter.BaraClip;
 import id.nusmatika.core.karakter.CharacterMotion;
 import id.nusmatika.core.ui.DakonArtwork;
@@ -144,7 +146,7 @@ public final class GameChooserActivity extends Activity {
             baraButton.setBackgroundColor(Color.TRANSPARENT);
             baraButton.setStateListAnimator(null);
             baraButton.setContentDescription("Bangunkan Bara");
-            baraButton.setOnClickListener(v -> surface.wakeBara());
+            GameAudio.onClick(baraButton, () -> surface.wakeBara());
             addView(baraButton);
             settingsButton = new CardButtonBase(context);
             settingsButton.setBackgroundColor(Color.TRANSPARENT);
@@ -152,7 +154,7 @@ public final class GameChooserActivity extends Activity {
             settingsButton.setMinWidth(0);
             settingsButton.setMinHeight(0);
             settingsButton.setContentDescription("Pengaturan");
-            settingsButton.setOnClickListener(v -> openSettings());
+            GameAudio.onClick(settingsButton, () -> openSettings());
             addView(settingsButton);
             for (int index = 0; index < cards.length; index++) {
                 final int game = index;
@@ -171,7 +173,7 @@ public final class GameChooserActivity extends Activity {
                 button.setMinimumWidth(0);
                 button.setMinimumHeight(0);
                 button.setPadding(0, 0, 0, 0);
-                button.setOnClickListener(view -> openGame(game));
+                GameAudio.onClick(button, () -> openGame(game));
                 addView(button);
             }
             for (int index = 0; index < cards.length; index++) {

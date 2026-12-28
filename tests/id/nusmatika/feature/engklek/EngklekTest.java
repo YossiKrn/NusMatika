@@ -35,15 +35,25 @@ public final class EngklekTest {
                     session.observed(true);
                     verify(!session.passed(),"Folding alone cannot finish observation");
                     session=EngklekSession.restore(stage,session.encode());
+                    verify(session.observingClosed(), "Resume with Buka pola after folding");
                     session.observed(false);
+                    verify(!session.observingClosed(), "Observation ends with the net open");
                 } else if (item.editable()) {
                     if(session.isDecomposition()) {
                         verify(!session.canSelect(),"Decomposition starts with closed solid");
+                        verify(session.suggestedCell() == -1, "No hint before opening the example");
                         session.openReference();
                         verify(session.canSelect(),"Open edges before selecting net");
                     }
                     long answer=item.kind==EngklekCatalog.OTHER_NET?EngklekCatalog.SECOND_CUBE:item.reference;
-                    for(int cell=0;cell<30;cell++) if(EngklekNet.contains(answer & ~item.initial,cell))session.toggle(cell);
+                    for(int cell=0;cell<30;cell++) if(EngklekNet.contains(answer & ~item.initial,cell)) {
+                        if (stage == 1) verify(session.suggestedCell() == cell, "Suggest a missing example cell");
+                        int left = session.remaining();
+                        session.toggle(cell);
+                        verify(session.remaining() == left - 1, "Count updates after each chosen face");
+                    }
+                    verify(session.remaining() == 0 && session.suggestedCell() == -1,
+                            "Complete board needs no more suggestions");
                     if(item.initial!=0){
                         int fixed=Long.numberOfTrailingZeros(item.initial);
                         long previous=session.selected();session.toggle(fixed);
@@ -67,6 +77,11 @@ public final class EngklekTest {
             }
             verify(session.complete(),"All three stages complete");
         }
+        EngklekSession alternative = new EngklekSession(1);
+        alternative.toggle(EngklekNet.index(2, 3));
+        verify(alternative.suggestedCell() == -1, "Do not impose the example on other solutions");
+        alternative.check();
+        verify(alternative.passed(), "A different valid lid position still works");
         EngklekSession novel=new EngklekSession(2);
         for(int cell=0;cell<30;cell++)if(EngklekNet.contains(EngklekCatalog.CUBE,cell))novel.toggle(cell);
         novel.check();verify(!novel.passed(),"Original sample cannot count as new");

@@ -127,7 +127,7 @@ public final class DakonLearningView extends View {
         float scale=designScale();canvas.save();canvas.scale(scale,scale);
         long elapsed=animationTime();
         boolean reduced=host.isReducedMotion();
-        progressFill.draw(canvas,art,288,288*session.progressFraction(),elapsed,reduced);
+        progressFill.draw(canvas,art,240,240*session.progressFraction(),elapsed,reduced);
         String heading=promptInHeading()?session.prompt():session.isComplete()?"Selesai":session.title();
         boolean hint=session.canShowHint();
         String eyebrow=promptInHeading()||hint?session.title()+" · "+session.progressText():session.progressText();

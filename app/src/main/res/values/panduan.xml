@@ -1,0 +1,180 @@
+<resources>
+    <array name="panduan">
+        <item>Ketuk lagi untuk memutar balok.</item><item>@raw/guide_putar</item>
+        <item>Ketuk lagi untuk mengambil satu bangun dari papan.</item><item>@raw/guide_ambil</item>
+        <item>Ketuk lagi untuk mengosongkan papan.</item><item>@raw/guide_ulang</item>
+        <item>Pilih balok kuning dulu agar bisa diputar.</item><item>@raw/guide_pilih_balok</item>
+        <item>Ketuk dulu bangun di papan yang mau kamu ambil.</item><item>@raw/guide_pilih_bangun</item>
+        <item>Bima menempuh 18 m dalam 9 detik. Berapa kecepatan rata-ratanya?</item><item>@raw/guide_balap_01</item>
+        <item>Garis biru tegak menunjukkan perkalian.</item><item>@raw/guide_balap_02</item>
+        <item>Garis merah mendatar menunjukkan pembagian.</item><item>@raw/guide_balap_03</item>
+        <item>Ketuk Mulai. Lihat siapa yang sampai duluan.</item><item>@raw/guide_balap_04</item>
+        <item>Nara bergerak 2 m tiap detik. Ia melompat selama 8 detik. Berapa jaraknya?</item><item>@raw/guide_balap_05</item>
+        <item>Tari menempuh 24 m dengan kecepatan 3 m/detik. Berapa waktu tempuhnya?</item><item>@raw/guide_balap_06</item>
+        <item>Yang dicari: jarak (J). J dicari, jadi K dikali W.</item><item>@raw/guide_balap_07</item>
+        <item>Yang dicari: kecepatan (K). K dicari, jadi J dibagi W.</item><item>@raw/guide_balap_08</item>
+        <item>Yang dicari: waktu (W). W dicari, jadi J dibagi K.</item><item>@raw/guide_balap_09</item>
+        <item>jarak = kecepatan × waktu. Hitung hasilnya, lalu pilih satuan.</item><item>@raw/guide_balap_10</item>
+        <item>kecepatan = jarak ÷ waktu. Hitung hasilnya, lalu pilih satuan.</item><item>@raw/guide_balap_11</item>
+        <item>waktu = jarak ÷ kecepatan. Hitung hasilnya, lalu pilih satuan.</item><item>@raw/guide_balap_12</item>
+        <item>1. Cari nomor lubang yang membagi 10 tanpa sisa. Tandai dengan biru. 2. Ulangi untuk bilangan lain dengan warnanya. 3. Cari nomor terbesar yang berisi semua warna.</item><item>@raw/guide_dakon_01</item>
+        <item>1. Cari nomor lubang yang membagi 12 tanpa sisa. Tandai dengan biru. 2. Ulangi untuk bilangan lain dengan warnanya. 3. Cari nomor terbesar yang berisi semua warna.</item><item>@raw/guide_dakon_02</item>
+        <item>1. Cari nomor lubang yang membagi 16 tanpa sisa. Tandai dengan biru. 2. Ulangi untuk bilangan lain dengan warnanya. 3. Cari nomor terbesar yang berisi semua warna.</item><item>@raw/guide_dakon_03</item>
+        <item>1. Cari nomor lubang yang membagi 4 tanpa sisa. Tandai dengan biru. 2. Ulangi untuk bilangan lain dengan warnanya. 3. Cari nomor terbesar yang berisi semua warna.</item><item>@raw/guide_dakon_04</item>
+        <item>1. Cari nomor lubang yang membagi 8 tanpa sisa. Tandai dengan biru. 2. Ulangi untuk bilangan lain dengan warnanya. 3. Cari nomor terbesar yang berisi semua warna.</item><item>@raw/guide_dakon_05</item>
+        <item>1. Cari nomor lubang yang membagi 9 tanpa sisa. Tandai dengan biru. 2. Ulangi untuk bilangan lain dengan warnanya. 3. Cari nomor terbesar yang berisi semua warna.</item><item>@raw/guide_dakon_06</item>
+        <item>1. Coba bagi tiap warna ke kelompok yang sama banyak. 2. Coret jumlah kelompok yang menyisakan biji. 3. Pilih jumlah kelompok terbesar yang masih bisa dibuat.</item><item>@raw/guide_dakon_07</item>
+        <item>1. Mulai di lubang 2. Lompat 2 lubang setiap kali. 2. Ulangi untuk bilangan lain dengan warna berbeda. 3. Dari kiri, cari lubang pertama berisi semua warna.</item><item>@raw/guide_dakon_08</item>
+        <item>1. Mulai di lubang 4. Lompat 4 lubang setiap kali. 2. Ulangi untuk bilangan lain dengan warna berbeda. 3. Dari kiri, cari lubang pertama berisi semua warna.</item><item>@raw/guide_dakon_09</item>
+        <item>1. Mulai di lubang 6. Lompat 6 lubang setiap kali. 2. Ulangi untuk bilangan lain dengan warna berbeda. 3. Dari kiri, cari lubang pertama berisi semua warna.</item><item>@raw/guide_dakon_10</item>
+        <item>1. Tulis jadwal pertama: 2, 4, … 2. Buat daftar untuk setiap jadwal lain. 3. Lingkari waktu pertama yang muncul di semua daftar.</item><item>@raw/guide_dakon_11</item>
+        <item>1. Tulis jadwal pertama: 3, 6, … 2. Buat daftar untuk setiap jadwal lain. 3. Lingkari waktu pertama yang muncul di semua daftar.</item><item>@raw/guide_dakon_12</item>
+        <item>12 ÷ 1 = 12, tanpa sisa. Ketuk 1.</item><item>@raw/guide_dakon_13</item>
+        <item>12 ÷ 12 = 1, tanpa sisa. Ketuk 12.</item><item>@raw/guide_dakon_14</item>
+        <item>12 ÷ 2 = 6, tanpa sisa. Ketuk 2.</item><item>@raw/guide_dakon_15</item>
+        <item>12 ÷ 3 = 4, tanpa sisa. Ketuk 3.</item><item>@raw/guide_dakon_16</item>
+        <item>12 ÷ 4 = 3, tanpa sisa. Ketuk 4.</item><item>@raw/guide_dakon_17</item>
+        <item>12 ÷ 6 = 2, tanpa sisa. Ketuk 6.</item><item>@raw/guide_dakon_18</item>
+        <item>18 ÷ 1 = 18, tanpa sisa. Ketuk 1.</item><item>@raw/guide_dakon_19</item>
+        <item>18 ÷ 18 = 1, tanpa sisa. Ketuk 18.</item><item>@raw/guide_dakon_20</item>
+        <item>18 ÷ 2 = 9, tanpa sisa. Ketuk 2.</item><item>@raw/guide_dakon_21</item>
+        <item>18 ÷ 3 = 6, tanpa sisa. Ketuk 3.</item><item>@raw/guide_dakon_22</item>
+        <item>18 ÷ 6 = 3, tanpa sisa. Ketuk 6.</item><item>@raw/guide_dakon_23</item>
+        <item>18 ÷ 9 = 2, tanpa sisa. Ketuk 9.</item><item>@raw/guide_dakon_24</item>
+        <item>2 × 1 = 2. Taruh biji biru di 2.</item><item>@raw/guide_dakon_25</item>
+        <item>2 × 2 = 4. Taruh biji biru di 4.</item><item>@raw/guide_dakon_26</item>
+        <item>2 × 3 = 6. Taruh biji biru di 6.</item><item>@raw/guide_dakon_27</item>
+        <item>2 × 4 = 8. Taruh biji biru di 8.</item><item>@raw/guide_dakon_28</item>
+        <item>2 × 5 = 10. Taruh biji biru di 10.</item><item>@raw/guide_dakon_29</item>
+        <item>2 × 6 = 12. Taruh biji biru di 12.</item><item>@raw/guide_dakon_30</item>
+        <item>3 × 1 = 3. Taruh biji biru di 3.</item><item>@raw/guide_dakon_31</item>
+        <item>3 × 1 = 3. Taruh biji merah di 3.</item><item>@raw/guide_dakon_32</item>
+        <item>3 × 2 = 6. Taruh biji biru di 6.</item><item>@raw/guide_dakon_33</item>
+        <item>3 × 2 = 6. Taruh biji merah di 6.</item><item>@raw/guide_dakon_34</item>
+        <item>3 × 3 = 9. Taruh biji biru di 9.</item><item>@raw/guide_dakon_35</item>
+        <item>3 × 3 = 9. Taruh biji merah di 9.</item><item>@raw/guide_dakon_36</item>
+        <item>3 × 4 = 12. Taruh biji biru di 12.</item><item>@raw/guide_dakon_37</item>
+        <item>3 × 4 = 12. Taruh biji merah di 12.</item><item>@raw/guide_dakon_38</item>
+        <item>3 × 5 = 15. Taruh biji biru di 15.</item><item>@raw/guide_dakon_39</item>
+        <item>3 × 6 = 18. Taruh biji biru di 18.</item><item>@raw/guide_dakon_40</item>
+        <item>3 × 7 = 21. Taruh biji biru di 21.</item><item>@raw/guide_dakon_41</item>
+        <item>3 × 8 = 24. Taruh biji biru di 24.</item><item>@raw/guide_dakon_42</item>
+        <item>4 × 1 = 4. Taruh biji merah di 4.</item><item>@raw/guide_dakon_43</item>
+        <item>4 × 1 = 4. Taruh biji ungu di 4.</item><item>@raw/guide_dakon_44</item>
+        <item>4 × 2 = 8. Taruh biji merah di 8.</item><item>@raw/guide_dakon_45</item>
+        <item>4 × 2 = 8. Taruh biji ungu di 8.</item><item>@raw/guide_dakon_46</item>
+        <item>4 × 3 = 12. Taruh biji merah di 12.</item><item>@raw/guide_dakon_47</item>
+        <item>4 × 3 = 12. Taruh biji ungu di 12.</item><item>@raw/guide_dakon_48</item>
+        <item>4 × 4 = 16. Taruh biji merah di 16.</item><item>@raw/guide_dakon_49</item>
+        <item>4 × 5 = 20. Taruh biji merah di 20.</item><item>@raw/guide_dakon_50</item>
+        <item>4 × 6 = 24. Taruh biji merah di 24.</item><item>@raw/guide_dakon_51</item>
+        <item>6 ÷ 1 = 6, tanpa sisa. Ketuk 1.</item><item>@raw/guide_dakon_52</item>
+        <item>6 ÷ 2 = 3, tanpa sisa. Ketuk 2.</item><item>@raw/guide_dakon_53</item>
+        <item>6 ÷ 3 = 2, tanpa sisa. Ketuk 3.</item><item>@raw/guide_dakon_54</item>
+        <item>6 ÷ 6 = 1, tanpa sisa. Ketuk 6.</item><item>@raw/guide_dakon_55</item>
+        <item>Baca cerita, tulis cara dan jawabanmu.</item><item>@raw/guide_dakon_56</item>
+        <item>Cari lubang dengan semua warna. Pilih yang terbesar.</item><item>@raw/guide_dakon_57</item>
+        <item>Cari lubang dengan semua warna. Pilih yang terkecil.</item><item>@raw/guide_dakon_58</item>
+        <item>FPB memilih faktor bersama paling besar.</item><item>@raw/guide_dakon_59</item>
+        <item>KPK memilih kelipatan bersama paling kecil.</item><item>@raw/guide_dakon_60</item>
+        <item>Kamu sudah mencoba alat dakon. Ketuk Selesai.</item><item>@raw/guide_dakon_61</item>
+        <item>Ketuk Urungkan untuk mengembalikan biji.</item><item>@raw/guide_dakon_62</item>
+        <item>Ketuk lubang 5 untuk mengenal papan.</item><item>@raw/guide_dakon_63</item>
+        <item>Ketuk lubang 5 untuk menghapus bijinya.</item><item>@raw/guide_dakon_64</item>
+        <item>Letakkan satu biji biru di lubang 5.</item><item>@raw/guide_dakon_65</item>
+        <item>Pilih Hapus, lalu ketuk lubang 5.</item><item>@raw/guide_dakon_66</item>
+        <item>Pilih alat Biji biru.</item><item>@raw/guide_dakon_67</item>
+        <item>Tentukan FPB 10 dan 15. Coba caramu.</item><item>@raw/guide_dakon_68</item>
+        <item>Tentukan FPB 12, 18, dan 24. Coba caramu.</item><item>@raw/guide_dakon_69</item>
+        <item>Tentukan FPB 16 dan 24. Coba caramu.</item><item>@raw/guide_dakon_70</item>
+        <item>Tentukan FPB 4, 8, dan 12. Coba caramu.</item><item>@raw/guide_dakon_71</item>
+        <item>Tentukan FPB 8 dan 12. Coba caramu.</item><item>@raw/guide_dakon_72</item>
+        <item>Tentukan FPB 9, 12, dan 18. Coba caramu.</item><item>@raw/guide_dakon_73</item>
+        <item>Tentukan KPK 2 dan 3. Coba caramu.</item><item>@raw/guide_dakon_74</item>
+        <item>Tentukan KPK 2, 3, dan 8. Coba caramu.</item><item>@raw/guide_dakon_75</item>
+        <item>Tentukan KPK 2, 4, dan 6. Coba caramu.</item><item>@raw/guide_dakon_76</item>
+        <item>Tentukan KPK 4 dan 6. Coba caramu.</item><item>@raw/guide_dakon_77</item>
+        <item>Tentukan KPK 4, 6, dan 8. Coba caramu.</item><item>@raw/guide_dakon_78</item>
+        <item>Tentukan KPK 6 dan 8. Coba caramu.</item><item>@raw/guide_dakon_79</item>
+        <item>Bagus! Ketuk Selesai.</item><item>@raw/guide_engklek_01</item>
+        <item>Bayangkan saat dilipat. Adakah sisi yang bertumpuk?</item><item>@raw/guide_engklek_02</item>
+        <item>Bayangkan saat dilipat. Bisakah semua sisi menutup tanpa bertumpuk?</item><item>@raw/guide_engklek_03</item>
+        <item>Bisakah pola ini dilipat menjadi kubus tertutup? Pilih jawaban dan alasannya.</item><item>@raw/guide_engklek_04</item>
+        <item>Buat 4 kotak berjajar. Tambah 1 di atas dan 1 di bawah.</item><item>@raw/guide_engklek_05</item>
+        <item>Cari 3 pasang sisi yang sama besar.</item><item>@raw/guide_engklek_06</item>
+        <item>Cari dua kotak 3 × 2 dan satu kotak 3 × 1.</item><item>@raw/guide_engklek_07</item>
+        <item>Cari pasangan kotak berukuran 3 × 2.</item><item>@raw/guide_engklek_08</item>
+        <item>Cari tempat untuk tutup kubus.</item><item>@raw/guide_engklek_09</item>
+        <item>Doni ingin membuat balok 3 × 2 × 1. Pilih pola A atau B, lalu pilih alasannya.</item><item>@raw/guide_engklek_10</item>
+        <item>Ingat letak kotaknya. Ketuk Mulai menyusun.</item><item>@raw/guide_engklek_11</item>
+        <item>Ketuk 1 kotak kosong untuk menutup balok.</item><item>@raw/guide_engklek_12</item>
+        <item>Ketuk 1 kotak kosong untuk menutup kubus.</item><item>@raw/guide_engklek_13</item>
+        <item>Ketuk 6 kotak untuk membuat pola balok.</item><item>@raw/guide_engklek_14</item>
+        <item>Ketuk 6 kotak untuk membuat pola kubus.</item><item>@raw/guide_engklek_15</item>
+        <item>Ketuk 6 kotak yang saling menempel. Buat satu pola yang berbeda dari contoh.</item><item>@raw/guide_engklek_16</item>
+        <item>Ketuk Buka balok. Lihat ukuran tiap sisinya.</item><item>@raw/guide_engklek_17</item>
+        <item>Ketuk Buka kubus. Lihat letak keenam kotaknya.</item><item>@raw/guide_engklek_18</item>
+        <item>Ketuk Buka pola untuk melihat kotak-kotaknya lagi.</item><item>@raw/guide_engklek_19</item>
+        <item>Ketuk Buka pola untuk memperbaiki pilihanmu.</item><item>@raw/guide_engklek_20</item>
+        <item>Ketuk Lanjut untuk mencoba kegiatan berikutnya.</item><item>@raw/guide_engklek_21</item>
+        <item>Ketuk Lipat pola. Adakah sisi yang bertumpuk?</item><item>@raw/guide_engklek_22</item>
+        <item>Ketuk Lipat pola. Lihat 6 persegi menjadi kubus.</item><item>@raw/guide_engklek_23</item>
+        <item>Ketuk Periksa lipatan untuk mencoba polamu.</item><item>@raw/guide_engklek_24</item>
+        <item>Lihat angka di tiap kotak. Ketuk Lipat pola dan cari sisi yang sama besar.</item><item>@raw/guide_engklek_25</item>
+        <item>Perhatikan ke mana tiap warna bergerak.</item><item>@raw/guide_engklek_26</item>
+        <item>Pilih 2 kotak kosong agar polanya bisa menjadi kubus.</item><item>@raw/guide_engklek_27</item>
+        <item>Pilih 3 kotak lagi untuk membuat balok.</item><item>@raw/guide_engklek_28</item>
+        <item>Pilih C1 sampai C4. Lalu pilih B2 dan D2.</item><item>@raw/guide_engklek_29</item>
+        <item>Pola mana yang bisa menjadi kubus tertutup? Pilih A atau B, lalu pilih alasannya.</item><item>@raw/guide_engklek_30</item>
+        <item>Susun 4 kotak dari atas ke bawah. Tambah 1 di kiri dan 1 di kanan.</item><item>@raw/guide_engklek_31</item>
+        <item>Tempelkan kotak di tepi kotak lain. Jangan hanya di sudut.</item><item>@raw/guide_engklek_32</item>
+        <item>Biru untuk menyentil. Merah adalah sasaran di tengah lingkaran.</item><item>@raw/guide_kelereng_01</item>
+        <item>Garis biru menunjukkan arah sentilan. Ikuti garis merah sampai tanda bulat untuk melihat di mana sasaran akan berhenti.</item><item>@raw/guide_kelereng_02</item>
+        <item>Jejak kelereng berpotongan. Sudut A = 110°. Sentuh sudut yang bertolak belakang dengan A.</item><item>@raw/guide_kelereng_03</item>
+        <item>Jejak kelereng berpotongan. Sudut A = 40°. Sentuh sudut yang bertolak belakang dengan A.</item><item>@raw/guide_kelereng_04</item>
+        <item>Jejak merah menunjukkan arah sasaran setelah terkena sentilan.</item><item>@raw/guide_kelereng_05</item>
+        <item>Mulai dari 0° di kanan. Ikuti busur sampai ke jejak merah.</item><item>@raw/guide_kelereng_06</item>
+        <item>Pada jejak Bima, sudut A = 65°. Sentuh salah satu sudut yang berpelurus dengan A.</item><item>@raw/guide_kelereng_07</item>
+        <item>Pasang pusat busur di titik awal jejak merah.</item><item>@raw/guide_kelereng_08</item>
+        <item>Pilih posisi awal. Geser bidikan biru, lalu sentil sampai mengenai merah.</item><item>@raw/guide_kelereng_09</item>
+        <item>Sejajarkan tanda 0° pada busur dengan garis acuan ke kanan.</item><item>@raw/guide_kelereng_10</item>
+        <item>Sentuh atau geser ke arah kelereng merah, lalu tekan Sentil.</item><item>@raw/guide_kelereng_11</item>
+        <item>Ukur dari garis 0° ke jejak merah. Berapa besar sudutnya?</item><item>@raw/guide_kelereng_12</item>
+        <item>Ada satu balok tegak di kiri dan satu di kanan. Aku pilih dua balok.</item><item>@raw/guide_petak_01</item>
+        <item>Aku ketuk bagian yang mengintip di balik pagar. Ternyata ini balok!</item><item>@raw/guide_petak_02</item>
+        <item>Aku putar balok sampai tegak, lalu kutaruh di atas kubus kiri.</item><item>@raw/guide_petak_03</item>
+        <item>Aku taruh kubus pertama di kiri. Ini kaki gerbang kita.</item><item>@raw/guide_petak_04</item>
+        <item>Balok ini juga kuputar. Sekarang kedua tiang sama tinggi.</item><item>@raw/guide_petak_05</item>
+        <item>Balok ini masih mendatar. Tekan Putar balok dahulu.</item><item>@raw/guide_petak_06</item>
+        <item>Balok mendatar menempel di atas tiang kiri. Kita mulai membuat atap.</item><item>@raw/guide_petak_07</item>
+        <item>Balok terakhir ada di rumput depan. Ayo susun keenam temuan ini menjadi gerbang!</item><item>@raw/guide_petak_08</item>
+        <item>Balok terakhir kusambungkan ke atap. Lihat, gerbangnya sudah utuh!</item><item>@raw/guide_petak_09</item>
+        <item>Bangun bertumpuk atau di luar papan.</item><item>@raw/guide_petak_10</item>
+        <item>Belum pas. Coba letakkan di petak bergaris hijau.</item><item>@raw/guide_petak_11</item>
+        <item>Berapa balok yang berdiri tegak? Perhatikan kedua tiang gerbang.</item><item>@raw/guide_petak_12</item>
+        <item>Cari kubus di balik pot di bagian bawah halaman.</item><item>@raw/guide_petak_13</item>
+        <item>Cari kubus di balik rumput dekat pot kiri.</item><item>@raw/guide_petak_14</item>
+        <item>Coba ambil bangun yang diberi garis hijau di bawah papan.</item><item>@raw/guide_petak_15</item>
+        <item>Di balik pot ada kubus. Semua rusuknya sama panjang.</item><item>@raw/guide_petak_16</item>
+        <item>Di semak kanan ada kubus lagi. Keenam sisinya berbentuk persegi.</item><item>@raw/guide_petak_17</item>
+        <item>Geser balok mendatar ke atas tiang kiri.</item><item>@raw/guide_petak_18</item>
+        <item>Geser bangun ke petak bergaris atau ketuk petaknya.</item><item>@raw/guide_petak_19</item>
+        <item>Hai, aku Raka! Lihat di balik semak kiri. Balok ini panjangnya dua kali lebarnya.</item><item>@raw/guide_petak_20</item>
+        <item>Hitung satu tiang di kiri dan satu di kanan. Balok atap mendatar.</item><item>@raw/guide_petak_21</item>
+        <item>Ketuk petak bergaris hijau untuk menaruh bangun yang ditandai.</item><item>@raw/guide_petak_22</item>
+        <item>Kubus kedua di kanan. Ada dua petak kosong untuk jalan masuk.</item><item>@raw/guide_petak_23</item>
+        <item>Letakkan balok tegak di atas kubus kanan.</item><item>@raw/guide_petak_24</item>
+        <item>Letakkan balok tegak di atas kubus kiri.</item><item>@raw/guide_petak_25</item>
+        <item>Letakkan kubus kedua di kanan. Sisakan dua petak kosong di tengah.</item><item>@raw/guide_petak_26</item>
+        <item>Lihat dekat pohon. Ada balok di balik semak. Ketuk bagian yang terlihat.</item><item>@raw/guide_petak_27</item>
+        <item>Lihat lingkarannya. Ketuk bagian bangun yang mengintip.</item><item>@raw/guide_petak_28</item>
+        <item>Masih ada satu balok di balik semak tengah. Coba temukan!</item><item>@raw/guide_petak_29</item>
+        <item>Putar balok dahulu supaya tegak.</item><item>@raw/guide_petak_30</item>
+        <item>Rumput kiri menutupi sebagian balok. Bagian yang panjang masih terlihat.</item><item>@raw/guide_petak_31</item>
+        <item>Sambungkan balok terakhir ke ujung atap di kanan.</item><item>@raw/guide_petak_32</item>
+        <item>Sekarang giliranmu! Ketuk balok yang mengintip di balik pagar kanan.</item><item>@raw/guide_petak_33</item>
+        <item>Tarik kubus yang ditandai ke petak kiri. Kamu juga bisa mengetuk petak tujuan.</item><item>@raw/guide_petak_34</item>
+        <item>Tekan Putar balok agar balok yang ditandai berdiri tegak.</item><item>@raw/guide_petak_35</item>
+        <item>Temukan balok yang mengintip dari semak dekat pintu sekolah.</item><item>@raw/guide_petak_36</item>
+    </array>
+</resources>

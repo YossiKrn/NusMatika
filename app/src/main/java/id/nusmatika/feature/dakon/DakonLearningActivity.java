@@ -1,6 +1,9 @@
 package id.nusmatika.feature.dakon;
 
+import id.nusmatika.core.ui.GameAudio;
+
 import id.nusmatika.core.template.GameUi;
+import id.nusmatika.core.template.LessonVoice;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.LevelCelebration;
@@ -48,6 +51,8 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
     private Dialog hintDialog;
     private final ToolButton[] tools=new ToolButton[5];
     private GameUi ui;
+    private LessonVoice voice;
+    private Button speaker;
     private boolean updating;
 
     @Override public void onCreate(Bundle state){
@@ -59,18 +64,20 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         }
         session=store.loadSession(level);
         ui=new GameUi(this);
+        voice=new LessonVoice(this,state!=null&&state.getBoolean("guide"),null);
+        speaker=voice.speaker(ui);
         game=new DakonLearningView(this,session,this);
         answer=createInput(false);working=createInput(true);
         back=createButton("×");back.setContentDescription("Simpan dan kembali ke jalur");back.setTextColor(GameStyle.CLOSE);
-        back.setBackgroundColor(Color.TRANSPARENT);back.setOnClickListener(v->exit());
+        back.setBackgroundColor(Color.TRANSPARENT);GameAudio.onClick(back,this::exit);
         ToolButton help=new ToolButton(this,DakonToolIcons.HELP);help.style(0xFFE6D8F5,0xFFF7F0FF);hint=help;hint.setContentDescription("Buka bantuan untuk soal ini");
-        hint.setTooltipText("Bantuan");hint.setOnClickListener(v->showHint());
+        hint.setTooltipText("Bantuan");GameAudio.onClick(hint,this::showHint);
         primary=new MainButton(this,"",this::performPrimary);
         int[] toolKinds={DakonSession.BLUE,DakonSession.CORAL,DakonLearningSession.PURPLE,DakonSession.REMOVE,DakonLearningSession.UNDO};
         for(int index=0;index<tools.length;index++){
             final int tool=toolKinds[index];
             tools[index]=new ToolButton(this,tool);
-            tools[index].setOnClickListener(v->{
+            GameAudio.onClick(tools[index],()->{
                 boolean changed=tool==DakonLearningSession.UNDO?game.undo():session.selectTool(tool);
                 if(changed)onBoardChanged();
             });
@@ -147,6 +154,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         dialog.setOnDismissListener(ignored->{
             if(hintDialog!=dialog)return;
             hintDialog=null;
+            voice.guide(session.instruction());
             if(!isFinishing()&&!isDestroyed())hint.requestFocus();
         });
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -155,6 +163,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         panel.setBackground(background(Color.WHITE,0xFFE5E5E5,24*density));
         panel.addView(ui.text("Bantuan",23,true),new LinearLayout.LayoutParams(-1,-2));
         TextView message=ui.text(session.hintText(),17,false);
+        voice.say(session.hintText());
         message.setLineSpacing(4*density,1f);
         LinearLayout.LayoutParams messageLayout=new LinearLayout.LayoutParams(-1,-2);
         messageLayout.topMargin=Math.round(14*density);messageLayout.bottomMargin=Math.round(24*density);
@@ -177,12 +186,14 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
     private void refresh(){
         if (session != null && session.isComplete() && safe != null) {
             game.setRunning(false);
+            voice.pause();
             store.markComplete(session.getLevel());
             LevelCelebration.show(safe,this::exit);
             return;
         }
 
         if(session==null||game==null)return;
+        voice.guide(session.instruction());
         boolean board=game.boardVisible();
         for(int index=0;index<tools.length;index++){
             ToolButton button=tools[index];int tool=button.tool;
@@ -229,28 +240,36 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         hideKeyboard();
         String previousPage=session.progressText()+"|"+session.prompt();
         if(session.primaryAction()){
+            if(session.isComplete() || !session.feedback().isEmpty())
+                GameAudio.answer(session.isComplete() || session.isFeedbackCorrect());
             save();refresh();
             if(!session.feedback().isEmpty())game.announceForAccessibility(session.feedback());
             boolean nextPage=session.isComplete()||!previousPage.equals(session.progressText()+"|"+session.prompt());
             scroll.post(()->scroll.smoothScrollTo(0,nextPage?0:Math.max(0,Math.round((game.feedbackTop()-180)*game.designScale()))));
         }
     }
-    @Override public void onBoardChanged(){save();refresh();}
+    @Override public void onBoardChanged(){
+        if(session.feedback().isEmpty()) GameAudio.tap();
+        else GameAudio.answer(session.isFeedbackCorrect());
+        save();refresh();
+    }
     @Override public boolean isReducedMotion(){
         try{return Settings.Global.getFloat(getContentResolver(),Settings.Global.ANIMATOR_DURATION_SCALE,1f)==0f;}
         catch(RuntimeException error){return false;}
     }
     @Override public void onBackPressed(){exit();}
-    @Override protected void onResume(){super.onResume();if(game!=null)game.setRunning(true);}
-    @Override protected void onPause(){save();if(game!=null)game.setRunning(false);super.onPause();}
+    @Override protected void onSaveInstanceState(Bundle b){if(voice!=null)b.putBoolean("guide",voice.enabled());super.onSaveInstanceState(b);}
+    @Override protected void onResume(){super.onResume();if(game!=null)game.setRunning(true);if(voice!=null&&!session.isComplete())voice.resume();}
+    @Override protected void onPause(){if(voice!=null)voice.pause();save();if(game!=null)game.setRunning(false);super.onPause();}
     @Override protected void onDestroy(){
+        if(voice!=null)voice.release();
         if(hintDialog!=null){Dialog dialog=hintDialog;hintDialog=null;dialog.dismiss();}
         if(game!=null)game.release();super.onDestroy();
     }
 
     private final class GameLayout extends FrameLayout {
         GameLayout(Context context){
-            super(context);addView(game);addView(back);addView(hint);
+            super(context);addView(game);addView(back);addView(hint);addView(speaker);
             for(ToolButton tool:tools)addView(tool);
             addView(working);addView(answer);addView(primary);
             setFocusable(false);
@@ -264,6 +283,8 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
             setMeasuredDimension(width,height);measureAt(game,360,height/scale,scale);
             measureAt(back,48,48,scale);back.setTextSize(TypedValue.COMPLEX_UNIT_PX,30*scale);
             measureAt(hint,44,44,scale);
+            measureAt(speaker,48,48,scale);
+            speaker.setPadding(Math.round(24*scale)-ui.dp(12),0,0,ui.dp(GameStyle.LIP));
             boolean three=game.threeOperandTools();
             for(ToolButton tool:tools){
                 boolean action=tool.tool==DakonSession.REMOVE||tool.tool==DakonLearningSession.UNDO;
@@ -282,7 +303,8 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
             float scale=(right-left)/360f;game.layout(0,0,right-left,bottom-top);
             place(back,4,3,48,48,scale);
-            place(hint,300,50,44,44,scale);
+            place(speaker,305,3,48,48,scale);
+            place(hint,300,55,44,44,scale);
             if(game.threeOperandTools()){
                 for(int i=0;i<3;i++) place(tools[i],16+i*112,534,104,68,scale);
                 for(int i=3;i<tools.length;i++) place(tools[i],16+(i-3)*168,610,160,54,scale);

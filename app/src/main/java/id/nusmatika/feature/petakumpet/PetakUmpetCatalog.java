@@ -1,8 +1,13 @@
 package id.nusmatika.feature.petakumpet;
 
-/** Shared mathematical geometry: search objects and the six pieces of one solid L. */
+/** Setiap benda yang ditemukan menjadi satu keping di papan dan satu bangun saat dihitung. */
 public final class PetakUmpetCatalog {
-    public enum Kind { BALOK, KUBUS }
+    public enum Kind {
+        BALOK("Balok"), KUBUS("Kubus"), LIMAS("Limas"), PRISMA("Prisma"), TABUNG("Tabung");
+        private final String label;
+        Kind(String label) { this.label = label; }
+        public String label() { return label; }
+    }
     public static final int ITEM_COUNT = 6;
     public static final int ALL_ITEMS = (1 << ITEM_COUNT) - 1;
     public static final float SCENE_WIDTH = 360f, SCENE_HEIGHT = 310f;
@@ -14,8 +19,16 @@ public final class PetakUmpetCatalog {
             this.kind=kind; this.x=x; this.y=y; this.z=z;
             this.width=width; this.depth=depth; this.height=height;
         }
-        public String label() { return kind == Kind.BALOK ? "Balok" : "Kubus"; }
-        public int volume() { return width * depth * height; }
+        public String label() { return kind.label(); }
+        public double volume() {
+            double box = width * depth * height;
+            switch (kind) {
+                case LIMAS: return box / 3;
+                case PRISMA: return box / 2;
+                case TABUNG: return box * Math.PI / 4;
+                default: return box;
+            }
+        }
     }
 
     public static final class Bounds {
@@ -30,15 +43,27 @@ public final class PetakUmpetCatalog {
         public float centerY() { return (top+bottom)*.5f; }
     }
 
-    // Four 2x1x1 blocks (two are rotated upright), two 1x1x1 cubes.
-    // Occupied unit cells form an L, with no overlap or unsupported pieces.
-    private static final Piece[] PIECES = {
-        new Piece(Kind.BALOK,0,0,0,2,1,1),
-        new Piece(Kind.KUBUS,0,0,5,1,1,1),
-        new Piece(Kind.BALOK,2,0,0,2,1,1),
-        new Piece(Kind.BALOK,0,0,1,1,1,2),
-        new Piece(Kind.KUBUS,4,0,0,1,1,1),
-        new Piece(Kind.BALOK,0,0,3,1,1,2)
+    private static Piece block(int x, int z, boolean upright) {
+        return new Piece(Kind.BALOK, x, 0, z, upright ? 1 : 2, 1, upright ? 2 : 1);
+    }
+    private static Piece unit(Kind kind, int x, int z) {
+        return new Piece(kind, x, 0, z, 1, 1, 1);
+    }
+    // x dari kiri, z dari alas. Urutan keping mengikuti pencarian, bukan urutan pemasangan.
+    private static final Piece[][] TARGETS = {
+        { block(0, 0, false), unit(Kind.KUBUS, 0, 5), block(2, 0, false),
+          block(0, 1, true), unit(Kind.KUBUS, 4, 0), block(0, 3, true) },
+        { block(0, 1, true), unit(Kind.KUBUS, 1, 0), unit(Kind.PRISMA, 0, 3),
+          block(1, 1, true), unit(Kind.KUBUS, 0, 0), unit(Kind.PRISMA, 1, 3) },
+        { block(0, 0, false), unit(Kind.KUBUS, 2, 0), unit(Kind.TABUNG, 1, 1),
+          block(1, 2, true), unit(Kind.TABUNG, 1, 4), unit(Kind.LIMAS, 1, 5) },
+        { block(1, 0, true), unit(Kind.KUBUS, 0, 0), unit(Kind.TABUNG, 2, 0),
+          unit(Kind.PRISMA, 1, 2), unit(Kind.LIMAS, 2, 1), unit(Kind.LIMAS, 0, 1) }
+    };
+    public static final int LEVEL_COUNT = TARGETS.length + 2;
+    private static final String[] TITLES = {"gerbang", "gerbang", "huruf L", "rumah", "menara", "istana"};
+    private static final int[][] SPOTS = {
+        {2, 4, 0, 3, 5, 1}, {3, 5, 1, 0, 2, 4}, {5, 1, 3, 0, 4, 2}
     };
     // Front-face top-left positions; lessons use different hiding places.
     private static final float[][][] POSITIONS = {
@@ -48,43 +73,66 @@ public final class PetakUmpetCatalog {
     private static final String[][] LOCATIONS = {
         {"di balik semak dekat pohon", "di balik pot dekat sekolah", "di balik pagar kecil dekat bangku",
             "di balik rumput kiri", "di balik semak kanan", "di balik rumput depan"},
-        {"di balik pagar kecil kanan", "di balik pot di depan", "di balik semak dekat batang pohon",
+        {"di balik pagar kanan", "di balik pot di depan", "di balik semak dekat pohon",
             "di balik semak dekat pintu", "di balik rumput dekat pot kiri", "di balik semak tengah"}
     };
 
     private PetakUmpetCatalog() { }
-    public static Piece piece(int item) { requireItem(item); return PIECES[item]; }
+    public static Piece piece(int item) { return piece(2, item); }
+    public static Piece piece(int level, int item) {
+        requireScene(level);
+        requireItem(item);
+        return TARGETS[Math.max(2, level) - 2][item];
+    }
+    public static Kind[] kinds(int level) {
+        java.util.EnumSet<Kind> kinds = java.util.EnumSet.noneOf(Kind.class);
+        for (int i = 0; i < ITEM_COUNT; i++) kinds.add(piece(level, i).kind);
+        return kinds.toArray(new Kind[kinds.size()]);
+    }
+    public static String title(int level) { requireScene(level); return TITLES[level]; }
+    static int spot(int level, int item) {
+        requireScene(level);
+        requireItem(item);
+        return level < 3 ? item : SPOTS[level - 3][item];
+    }
     static int[] assemblyDrawingOrder() {
         int[] order=new int[ITEM_COUNT];for(int i=0;i<ITEM_COUNT;i++)order[i]=i;
         // Draw supporting solids before those above them so their top faces are occluded.
         for(int i=1;i<ITEM_COUNT;i++){
             int item=order[i],j=i-1;
-            while(j>=0 && PIECES[order[j]].z>PIECES[item].z){order[j+1]=order[j];j--;}
+            while(j>=0 && piece(order[j]).z>piece(item).z){order[j+1]=order[j];j--;}
             order[j+1]=item;
         }
         return order;
     }
     public static boolean validItem(int item) { return item>=0 && item<ITEM_COUNT; }
     public static int count(Kind kind,int mask) {
+        return count(2, kind, mask);
+    }
+    public static int count(int level, Kind kind, int mask) {
         int count=0;
-        for(int i=0;i<ITEM_COUNT;i++) if((mask & (1<<i))!=0 && PIECES[i].kind==kind) count++;
+        for(int i=0;i<ITEM_COUNT;i++) if((mask & (1<<i))!=0 && piece(level,i).kind==kind) count++;
         return count;
     }
     public static Bounds sceneBounds(int level,int item) {
-        requireScene(level); requireItem(item);
-        float x=POSITIONS[level][item][0],y=POSITIONS[level][item][1];
-        float width=PIECES[item].kind==Kind.BALOK?44:25;
+        int slot = spot(level, item);
+        float[] position = POSITIONS[Math.min(1, level)][slot];
+        float x=position[0],y=position[1];
+        float width=piece(level,item).kind==Kind.BALOK?44:25;
         return new Bounds(x,y-9,x+width+10,y+25);
     }
-    public static String location(int level,int item) { requireScene(level);requireItem(item);return LOCATIONS[level][item]; }
+    public static String location(int level,int item) {
+        int slot = spot(level, item);
+        return LOCATIONS[Math.min(level, 1)][slot];
+    }
     public static int hitItem(int level,float x,float y) {
         requireScene(level);
         for(int item=ITEM_COUNT-1;item>=0;item--) if(sceneBounds(level,item).contains(x,y))return item;
         return -1;
     }
     public static String levelTitle(int level) {
-        return level==0?"Niteni":level==1?"Nirokke":level==2?"Nambahi":"";
+        return level==0?"Niteni":level==1?"Nirokke":level>=2&&level<LEVEL_COUNT?"Nambahi " + (level-1):"";
     }
     private static void requireItem(int item) { if(!validItem(item))throw new IllegalArgumentException("Unknown hidden piece"); }
-    private static void requireScene(int level) { if(level<0||level>1)throw new IllegalArgumentException("Not a search lesson"); }
+    private static void requireScene(int level) { if(level<0||level>=LEVEL_COUNT)throw new IllegalArgumentException("Not a search lesson"); }
 }

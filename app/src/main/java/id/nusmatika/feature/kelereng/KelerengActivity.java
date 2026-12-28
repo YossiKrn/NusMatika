@@ -1,9 +1,12 @@
 package id.nusmatika.feature.kelereng;
 
+import id.nusmatika.core.ui.GameAudio;
+
 import id.nusmatika.core.template.AnswerField;
 import id.nusmatika.core.template.Choices;
 import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.template.LessonPage;
+import id.nusmatika.core.template.LessonVoice;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -20,6 +23,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     private KelerengLesson lesson;
     private KelerengStore store;
     private LessonPage page;
+    private LessonVoice voice;
     private GameUi ui;
     private KelerengBoard board;
     private Choices kinds, sectors;
@@ -35,6 +39,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         lesson=store.load(level);
         page=new LessonPage(this,"Kembali ke jalur",this::finish);
         ui=page.ui;
+        voice=new LessonVoice(this, state!=null && state.getBoolean("guide"), null);
         board=new KelerengBoard(this,ui.bold,lesson,this);
         if(lesson.finished)celebrate();else render(true);
     }
@@ -64,6 +69,8 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
             else if(s.ruler==1)instruction="Sejajarkan tanda 0° pada busur dengan garis acuan ke kanan.";
             else instruction="Ukur dari garis 0° ke jejak merah. Berapa besar sudutnya?";
         }
+        page.addHeaderAction(voice.speaker(ui));
+        voice.guide(instruction);
         page.title(stage+" · "+counter,title);
         if(lesson.level!=0)page.instruction(instruction);
         page.add(board,12);board.sync();
@@ -180,6 +187,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         if(!lesson.worksheet() && !s.hit){fire();return;}
         if(lesson.level==1 && s.ruler<2){placeRuler();return;}
         String error=lesson.check();page.hideKeyboard();
+        GameAudio.answer(error.isEmpty());
         if(!error.isEmpty()){
             note=error;setFooter();
             if(lesson.worksheet() && (s.sector<0 || (lesson.opposite()?s.sector!=2:s.sector!=1 && s.sector!=3)))
@@ -196,7 +204,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         if(lesson.finished)celebrate();else render(true);
     }
     private void celebrate(){
-        celebrating=true;page.celebrate(this::finish);
+        celebrating=true;voice.pause();page.celebrate(this::finish);
     }
     private void moveStation(){
         if(board.playing()||lesson.current().hit)return;
@@ -229,6 +237,8 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         lesson.current().sector=index;note="";save();board.sync();sectors.select(index);setFooter();
     }
     private void save(){if(lesson!=null)store.save(lesson);}
-    @Override protected void onSaveInstanceState(Bundle b){save();super.onSaveInstanceState(b);}
-    @Override protected void onPause(){if(board!=null)board.finishMotion();save();super.onPause();}
+    @Override protected void onSaveInstanceState(Bundle b){save();if(voice!=null)b.putBoolean("guide",voice.enabled());super.onSaveInstanceState(b);}
+    @Override protected void onResume(){super.onResume();if(voice!=null&&!celebrating)voice.resume();}
+    @Override protected void onPause(){if(voice!=null)voice.pause();if(board!=null)board.finishMotion();save();super.onPause();}
+    @Override protected void onDestroy(){if(voice!=null)voice.release();super.onDestroy();}
 }

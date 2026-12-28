@@ -1,5 +1,7 @@
 package id.nusmatika.core.template;
 
+import id.nusmatika.core.ui.GameAudio;
+
 import id.nusmatika.core.ui.GameStyle;
 
 import android.content.Context;
@@ -110,7 +112,7 @@ public final class GameUi {
         button.setTextColor(INK);
         button.setPadding(dp(5), dp(6), dp(5), dp(6));
         button.setStateListAnimator(null);
-        button.setOnClickListener(view -> action.run());
+        GameAudio.onClick(button, action);
         return button;
     }
     GradientDrawable shape(int color, int line, int radius) {

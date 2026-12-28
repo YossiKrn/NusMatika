@@ -16,7 +16,7 @@ final class PetakUmpetCoverArtwork {
         PetakUmpetCatalog.Bounds peek = PetakUmpetHiding.visible(stage, item);
         canvas.clipOutRect(peek.left, peek.top, peek.right, peek.bottom);
         float left = full.left - 7, right = full.right + 7;
-        float front = full.top + (full.bottom - full.top) * .45f;
+        float front = peek.bottom + 1;
         float bottom = full.bottom + 8;
         int kind = PetakUmpetHiding.cover(stage, item);
         if (kind == PetakUmpetHiding.BUSH) {

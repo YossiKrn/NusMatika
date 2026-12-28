@@ -27,7 +27,7 @@ final class EngklekAnswerPanel {
         for (int option = 0; option < 2; option++) {
             RadioButton radio = radio(task.kind == EngklekCatalog.GIFT
                     ? "Pola " + (option == 0 ? "A" : "B")
-                    : option == 0 ? "Tidak dapat dilipat menjadi bangun tertutup" : "Dapat dilipat menjadi bangun tertutup");
+                    : option == 0 ? "Tidak bisa" : "Bisa");
             radio.setId(7100 + option);
             answers.addView(radio);
         }

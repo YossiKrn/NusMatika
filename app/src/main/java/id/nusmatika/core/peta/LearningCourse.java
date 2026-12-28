@@ -12,6 +12,7 @@ import id.nusmatika.feature.engklek.EngklekMapActivity;
 import id.nusmatika.feature.engklek.EngklekNambahiActivity;
 import id.nusmatika.feature.engklek.EngklekStore;
 import id.nusmatika.feature.petakumpet.PetakUmpetActivity;
+import id.nusmatika.feature.petakumpet.PetakUmpetCatalog;
 import id.nusmatika.feature.petakumpet.PetakUmpetMapActivity;
 import id.nusmatika.feature.petakumpet.PetakUmpetStore;
 
@@ -23,7 +24,7 @@ import android.content.Intent;
 public enum LearningCourse {
     DAKON("Dakon", 2, DakonMapActivity.class, DakonLearningActivity.class),
     BALAP("Balap Karung", 1, BalapKarungMapActivity.class, BalapKarungActivity.class),
-    PETAK("Petak Umpet", 1, PetakUmpetMapActivity.class, PetakUmpetActivity.class),
+    PETAK("Petak Umpet", 4, PetakUmpetMapActivity.class, PetakUmpetActivity.class),
     ENGKLEK("Engklek", 1, EngklekMapActivity.class, EngklekActivity.class);
     final String title;
     final int challenges;
@@ -56,10 +57,10 @@ public enum LearningCourse {
                     : "Ikuti contoh KPK dan FPB dua, lalu tiga bilangan.";
             case BALAP: return phase == 0 ? "Kenali segitiga JKW, lalu amati balapan."
                     : "Ikuti tiga contoh menghitung jarak, waktu dan kecepatan lewat balapan.";
-            case PETAK: return phase == 0 ? "Kenali kubus dan balok yang mengintip dari balik semak serta objek di halaman."
-                    : "Cari bangun tanpa penanda. Tempat persembunyiannya berbeda dari Niteni.";
-            default: return phase == 0 ? "Amati jaring-jaring, lipat dan bentangkan. Bandingkan pola yang berhasil dan gagal."
-                    : "Melompat untuk melengkapi sisi, lalu menguraikan kubus dan balok menjadi jaring-jaring.";
+            case PETAK: return phase == 0 ? "Amati Raka menemukan enam bangun dan menyusunnya menjadi gerbang."
+                    : "Ikuti petunjuk Raka untuk mencari di tempat baru dan menyusun gerbang.";
+            default: return phase == 0 ? "Lihat pola dilipat jadi kubus dan balok."
+                    : "Ketuk kotak yang kurang. Lalu coba lipat polamu.";
         }
     }
     String challengeDescription(int node) {
@@ -67,8 +68,11 @@ public enum LearningCourse {
             case DAKON: return node == 1 ? "Jawab empat soal dua bilangan. Bantuan tersedia."
                     : "Coba empat soal tiga bilangan dengan caramu.";
             case BALAP: return "Selesaikan tiga soal cerita dengan caramu.";
-            case PETAK: return "Kumpulkan potongan, lalu susun bangun ruang di tempat jawaban.";
-            default: return "Temukan jaring-jaring lain, nilai susunan beserta alasannya, lalu pilih pola kotak kado.";
+            case PETAK:
+                String target = PetakUmpetCatalog.title(node + 1);
+                return "Temukan 6 bangun dan susun " + target
+                        + ". Hitung tiap jenis bangun dan tulis caramu menghitungnya.";
+            default: return "Buat pola baru dan pilih pola untuk kotak kado.";
         }
     }
 }

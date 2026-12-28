@@ -7,7 +7,7 @@ plugins {
 def pureModels = ['DakonSession', 'BoardGeometry', 'WorksheetState', 'WorksheetLayout',
         'BalapKarungSession', 'BalapLearningProgress', 'JkwTutorialMotion', 'WelcomeMotion',
         'DakonLearningSession', 'SeedMotion', 'PetakUmpetCatalog', 'PetakUmpetSession', 'PetakUmpetProgress',
-        'PetakUmpetAssemblyModel', 'EngklekNet', 'EngklekCatalog', 'EngklekSession', 'LearningPathStore', 'LearningPathProgress', 'GeometryLevelStore', 'PetakUmpetHiding',
+        'PetakUmpetAssemblyModel', 'PetakUmpetGuide', 'EngklekNet', 'EngklekCatalog', 'EngklekSession', 'LearningPathStore', 'LearningPathProgress', 'GeometryLevelStore', 'PetakUmpetHiding',
         'KelerengLesson', 'MarbleShot']
 def logicClasses = layout.buildDirectory.dir('logic-tests')
 tasks.register('compileLogicTests', JavaCompile) {

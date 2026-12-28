@@ -9,16 +9,16 @@ public final class PetakUmpetHiding {
     };
     private PetakUmpetHiding() { }
     public static int cover(int stage, int item) {
-        if (stage < 0 || stage > 1 || !PetakUmpetCatalog.validItem(item)) {
-            throw new IllegalArgumentException("Unknown hiding place");
-        }
-        return COVERS[stage][item];
+        int spot = PetakUmpetCatalog.spot(stage, item);
+        return COVERS[Math.min(1, stage)][spot];
     }
     public static PetakUmpetCatalog.Bounds visible(int stage, int item) {
         PetakUmpetCatalog.Bounds full = PetakUmpetCatalog.sceneBounds(stage, item);
         float width = full.right - full.left, height = full.bottom - full.top;
-        float inset = cover(stage, item) == BUSH ? .35f : .08f;
+        PetakUmpetCatalog.Kind kind = PetakUmpetCatalog.piece(stage, item).kind;
+        boolean narrow = kind != PetakUmpetCatalog.Kind.BALOK && kind != PetakUmpetCatalog.Kind.KUBUS;
+        float inset = narrow ? .10f : cover(stage, item) == BUSH ? .35f : .08f;
         return new PetakUmpetCatalog.Bounds(full.left + width * inset, full.top + 2,
-                full.right - 3, full.top + height * .42f);
+                full.right - 3, full.top + height * (narrow ? .53f : .42f));
     }
 }

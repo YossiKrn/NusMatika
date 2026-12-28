@@ -1,5 +1,6 @@
 package id.nusmatika;
 
+import id.nusmatika.core.ui.GameAudio;
 import id.nusmatika.core.ui.ThemeColor;
 
 import android.app.Application;
@@ -9,5 +10,6 @@ public final class NusMatikaApp extends Application {
     @Override public void onCreate() {
         super.onCreate();
         ThemeColor.load(this);
+        GameAudio.install(this);
     }
 }

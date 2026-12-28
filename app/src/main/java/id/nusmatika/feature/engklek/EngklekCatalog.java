@@ -5,17 +5,17 @@ public final class EngklekCatalog {
     public static final int OBSERVE = 0, BUILD = 1, OTHER_NET = 2, JUDGE = 3, GIFT = 4;
     public static final String[] STAGES = {"Niteni", "Nirokke", "Nambahi"};
     public static final String[] SUBTITLES = {
-        "Amati dan lipat", "Lengkapi dan uraikan", "Temukan pola dan berikan alasan"
+        "Amati dan lipat", "Pilih kotak dan lipat", "Cari pola dan pilih alasan"
     };
     public static final long CUBE = EngklekNet.cells(1, 1, 0, 2, 1, 2, 2, 2, 3, 2, 1, 3);
     public static final long BOX = CUBE;
     public static final long RECTANGLE = EngklekNet.cells(1, 1, 2, 1, 3, 1, 1, 2, 2, 2, 3, 2);
     public static final long SECOND_CUBE = EngklekNet.cells(1, 0, 1, 1, 1, 2, 1, 3, 0, 1, 2, 2);
     public static final String[] REASONS = {
-        "Enam sisi sesuai ukurannya dan menutup tanpa bertumpuk.",
-        "Ada sisi bertumpuk sehingga bangun tidak menutup.",
-        "Ukuran pasangan sisi tidak cocok untuk balok yang diminta.",
-        "Bidang-bidangnya tidak tersambung melalui rusuk."
+        "Semua sisi pas dan kotaknya tertutup.",
+        "Ada sisi yang bertumpuk.",
+        "Ukuran sisinya tidak cocok.",
+        "Ada kotak yang terpisah."
     };
 
     public static final class Task {
@@ -46,58 +46,45 @@ public final class EngklekCatalog {
 
     private static final Task[][] TASKS = {
         {
-            observe(false, "Enam persegi menjadi kubus", CUBE,
-                    "Amati kotak berwarna pada papan engklek. Tekan Lipat pola lalu Bentangkan."
-                    + " Enam persegi sama besar menjadi enam sisi kubus."),
-            observe(true, "Tiga pasang sisi menjadi balok", BOX,
-                    "Perhatikan ukuran pada tiap bidang. Lipat lalu bentangkan: balok 3 × 2 × 1"
-                    + " memiliki dua sisi 3 × 2, dua sisi 3 × 1, dan dua sisi 2 × 1."),
-            observe(false, "Enam kotak belum tentu jaring-jaring", RECTANGLE,
-                    "Lipat pola ini dan amati sisi yang bertumpuk. Meskipun ada enam persegi,"
-                    + " pola ini tidak dapat menutup menjadi kubus.")
+            observe(false, "Ayo buat kubus!", CUBE,
+                    "Ketuk Lipat pola. Lihat 6 persegi menjadi kubus."),
+            observe(true, "Ayo buat balok!", BOX,
+                    "Lihat angka di tiap kotak. Ketuk Lipat pola dan cari sisi yang sama besar."),
+            observe(false, "Bisakah jadi kubus?", RECTANGLE,
+                    "Ketuk Lipat pola. Adakah sisi yang bertumpuk?")
         },
         {
-            build(false, "Lengkapi satu sisi kubus", without(CUBE, 1, 3), CUBE,
-                    "Lima kotak biru sudah tersedia. Ketuk satu kotak untuk melompat dan"
-                    + " melengkapi jaring-jaring kubus.", "Cari sisi yang belum menutup kubus."),
-            build(true, "Lengkapi satu sisi balok", without(BOX, 1, 3), BOX,
-                    "Lima bidang biru sudah tersedia. Pilih satu bidang lagi agar balok"
-                    + " 3 × 2 × 1 dapat tertutup.", "Perhatikan pasangan sisi 3 × 2 yang belum lengkap."),
-            build(false, "Lengkapi dua sisi kubus",
-                    without(without(CUBE, 1, 1), 1, 3), CUBE,
-                    "Empat kotak sudah ada. Pilih dua kotak tambahan. Ketuk lagi kotak"
-                    + " pilihanmu untuk membatalkannya.", "Susun enam persegi yang tersambung melalui rusuk."),
-            build(true, "Lengkapi tiga sisi balok",
-                    EngklekNet.cells(0, 2, 1, 2, 2, 2), BOX,
-                    "Tiga bidang sudah ada. Lengkapi tiga bidang lain sesuai ukuran rusuknya.",
-                    "Lengkapi dua sisi 3 × 2 dan satu sisi 3 × 1."),
-            build(false, "Uraikan kubus menjadi jaring-jaring", 0, CUBE,
-                    "Buka rusuk kubus, amati keenam sisinya, lalu tekan Mulai melompat. Pilih enam kotak pada papan kosong"
-                    + " untuk membuat jaring-jaringnya, lalu periksa dengan melipat.",
-                    "Buat empat persegi berjajar, lalu tambahkan satu di atas dan satu di bawah."),
-            build(true, "Uraikan balok menjadi jaring-jaring", 0, BOX,
-                    "Buka rusuk balok 3 × 2 × 1, lalu tekan Mulai melompat. Pilih enam bidang pada papan kosong"
-                    + " dengan tiga pasang ukuran yang sesuai.",
-                    "Gunakan baris C kolom 1–4, lalu baris B dan D kolom 2.")
+            build(false, "Lengkapi kubus", without(CUBE, 1, 3), CUBE,
+                    "Ketuk 1 kotak kosong untuk menutup kubus.", "Cari tempat untuk tutup kubus."),
+            build(true, "Lengkapi balok", without(BOX, 1, 3), BOX,
+                    "Ketuk 1 kotak kosong untuk menutup balok.", "Cari pasangan kotak berukuran 3 × 2."),
+            build(false, "Tambah 2 kotak", without(without(CUBE, 1, 1), 1, 3), CUBE,
+                    "Pilih 2 kotak kosong agar polanya bisa menjadi kubus.",
+                    "Tempelkan kotak di tepi kotak lain. Jangan hanya di sudut."),
+            build(true, "Tambah 3 kotak", EngklekNet.cells(0, 2, 1, 2, 2, 2), BOX,
+                    "Pilih 3 kotak lagi untuk membuat balok.",
+                    "Cari dua kotak 3 × 2 dan satu kotak 3 × 1."),
+            build(false, "Buka kubus", 0, CUBE,
+                    "Ketuk Buka kubus. Lihat letak keenam kotaknya.",
+                    "Buat 4 kotak berjajar. Tambah 1 di atas dan 1 di bawah."),
+            build(true, "Buka balok", 0, BOX,
+                    "Ketuk Buka balok. Lihat ukuran tiap sisinya.",
+                    "Pilih C1 sampai C4. Lalu pilih B2 dan D2.")
         },
         {
-            new Task(OTHER_NET, false, "Temukan jaring-jaring lain",
-                    "Buat pola kubus yang berbeda dari contoh. Pola yang hanya digeser,"
-                    + " diputar, atau dicerminkan tetap dihitung sama. Ada 11 pola berbeda;"
-                    + " temukan minimal satu pola baru untuk melanjutkan.",
-                    "Coba empat kotak tegak. Letakkan dua kotak tambahan pada sisi berbeda.",
+            new Task(OTHER_NET, false, "Cari pola kubus baru",
+                    "Ketuk 6 kotak yang saling menempel. Buat satu pola yang berbeda dari contoh.",
+                    "Susun 4 kotak dari atas ke bawah. Tambah 1 di kiri dan 1 di kanan.",
                     0, CUBE, null, -1, -1),
-            judge(false, "Apakah pola Rani dapat dilipat?", RECTANGLE, false, 1),
-            judge(false, "Apakah pola Bima dapat dilipat?", SECOND_CUBE, true, 0),
-            new Task(GIFT, false, "Karton untuk kotak kado kubus",
-                    "Sari ingin membuat kotak kado tertutup berbentuk kubus. Pilih pola karton"
-                    + " A atau B yang dapat digunakan, lalu pilih alasannya.",
-                    "Enam persegi saja belum cukup; perhatikan kemungkinan sisi bertumpuk.",
+            judge(false, "Pola Rani", RECTANGLE, false, 1),
+            judge(false, "Pola Bima", SECOND_CUBE, true, 0),
+            new Task(GIFT, false, "Kotak kado Sari",
+                    "Pola mana yang bisa menjadi kubus tertutup? Pilih A atau B, lalu pilih alasannya.",
+                    "Bayangkan saat dilipat. Adakah sisi yang bertumpuk?",
                     0, 0, new long[]{RECTANGLE, SECOND_CUBE}, 1, 0),
-            new Task(GIFT, true, "Karton untuk kotak kado balok",
-                    "Doni ingin membuat kotak kado tertutup berukuran 3 × 2 × 1 satuan."
-                    + " Pilih pola karton A atau B dan jelaskan alasannya.",
-                    "Selain posisi lipatan, cocokkan tiga pasang ukuran bidang sisinya.",
+            new Task(GIFT, true, "Kotak kado Doni",
+                    "Doni ingin membuat balok 3 × 2 × 1. Pilih pola A atau B, lalu pilih alasannya.",
+                    "Cari 3 pasang sisi yang sama besar.",
                     0, 0, new long[]{BOX, RECTANGLE}, 0, 0)
         }
     };
@@ -110,7 +97,7 @@ public final class EngklekCatalog {
         return mask & ~(1L << EngklekNet.index(x, y));
     }
     private static Task observe(boolean box, String title, long mask, String text) {
-        return new Task(OBSERVE, box, title, text, "Amati perbedaan susunan sebelum dan setelah dilipat.",
+        return new Task(OBSERVE, box, title, text, "Perhatikan ke mana tiap warna bergerak.",
                 mask, mask, null, -1, -1);
     }
     private static Task build(boolean box, String title, long initial, long reference,
@@ -119,9 +106,9 @@ public final class EngklekCatalog {
     }
     private static Task judge(boolean box, String title, long mask, boolean valid, int reason) {
         return new Task(JUDGE, box, title,
-                "Amati pola. Tentukan apakah dapat membentuk " + (box ? "balok" : "kubus")
-                        + " tertutup, lalu pilih alasanmu sebelum mencoba lipatan.",
-                "Perhatikan jumlah sisi, hubungan rusuk, dan kemungkinan sisi bertumpuk.",
+                "Bisakah pola ini dilipat menjadi " + (box ? "balok" : "kubus")
+                        + " tertutup? Pilih jawaban dan alasannya.",
+                "Bayangkan saat dilipat. Bisakah semua sisi menutup tanpa bertumpuk?",
                 mask, mask, null, valid ? 1 : 0, reason);
     }
 }

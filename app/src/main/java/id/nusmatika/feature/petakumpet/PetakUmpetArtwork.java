@@ -11,12 +11,11 @@ import android.graphics.Typeface;
 public final class PetakUmpetArtwork {
     private final DakonArtwork art;
     private final PetakUmpetCoverArtwork covers;
-    private final int[] assemblyOrder=PetakUmpetCatalog.assemblyDrawingOrder();
     private static final int WOOD=0xFFEFBF68, WOOD_TOP=0xFFFFD98D, WOOD_SIDE=0xFFC68B3F;
     private static final int CUBE=0xFF75CFF0, CUBE_TOP=0xFFACEDFF, CUBE_SIDE=0xFF359CC7;
     public PetakUmpetArtwork(Context context,Typeface font){art=new DakonArtwork(context,font);covers=new PetakUmpetCoverArtwork(art);}
 
-    void scene(Canvas c,PetakUmpetSession session){
+    void scene(Canvas c, int stage, int found, int lifted){
         c.save();Path frame=new Path();frame.addRoundRect(0,0,360,310,20,20,Path.Direction.CW);c.clipPath(frame);
         art.round(c,0,0,360,310,20,0xFFEAF7FF);
         art.circle(c,303,36,19,0xFFFFDE84);
@@ -45,22 +44,20 @@ public final class PetakUmpetArtwork {
             float x=12+i*41,y=287+(i%3)*4;
             art.stroke(0xFF9BB872,2);c.drawLine(x,y,x-3,y-7,art.paint);c.drawLine(x,y,x+4,y-6,art.paint);
         }
-        // Draw the solid first, cover it with foliage/objects, then draw markers or found badges.
+        // Draw the solid first, cover it with foliage/objects, then draw found badges.
         for(int i=0;i<PetakUmpetCatalog.ITEM_COUNT;i++){
-            PetakUmpetCatalog.Bounds b=PetakUmpetCatalog.sceneBounds(session.getLevel(),i);
-            if(!session.isFound(i))solid(c,b.left,b.top+9,b.right-b.left-10,25,10,
-                    PetakUmpetCatalog.piece(i).kind,false);
-            covers.draw(c,session.getLevel(),i);
+            PetakUmpetCatalog.Bounds b=PetakUmpetCatalog.sceneBounds(stage,i);
+            if(i != lifted && (found & (1 << i)) == 0)solid(c,b.left,b.top+9,b.right-b.left-10,25,10,
+                    PetakUmpetCatalog.piece(stage,i).kind,false);
+            covers.draw(c,stage,i);
         }
         for(int i=0;i<PetakUmpetCatalog.ITEM_COUNT;i++){
-            PetakUmpetCatalog.Bounds visible=PetakUmpetHiding.visible(session.getLevel(),i);
+            PetakUmpetCatalog.Bounds visible=PetakUmpetHiding.visible(stage,i);
             float x=visible.centerX(),y=visible.centerY();
-            if(session.isFound(i)){
+            if((found & (1 << i)) != 0){
                 art.circle(c,x,y,12,0xFF58CC02);
                 art.stroke(0xFFFFFFFF,3);
                 c.drawLine(x-6,y,x-1,y+5,art.paint);c.drawLine(x-1,y+5,x+7,y-5,art.paint);
-            }else if(session.showsMarkers()){
-                marker(c,x,visible.top-8,PetakUmpetCatalog.piece(i).label());
             }
         }
         // Light foreground foliage partially overlaps the feet, never the whole object.
@@ -69,27 +66,6 @@ public final class PetakUmpetArtwork {
         }
         art.stroke(0xFFD4E7ED,1.5f);c.drawRoundRect(1,1,359,309,20,20,art.paint);
         c.restore();
-    }
-
-    void assembly(Canvas c,float progress,boolean assembled){
-        art.round(c,0,0,360,270,20,0xFFF6FAFC);
-        art.text(c,"Bentuk L",180,28,17,850,DakonArtwork.INK,true);
-        for(int i:assemblyOrder){
-            PetakUmpetCatalog.Piece p=PetakUmpetCatalog.piece(i);
-            float x=104+p.x*25+p.y*12,y=191-(p.z+p.height)*25-p.y*9;
-            solid(c,x,y,p.width*25,p.height*25,12,p.kind,true);
-        }
-        float t=Math.max(0,Math.min(1,progress));t=t*t*(3-2*t);
-        if(!assembled||t<.99f)art.text(c,"Bangun temuanmu",180,220,13,750,0xFF777777,true);
-        for(int i:assemblyOrder){
-            PetakUmpetCatalog.Piece p=PetakUmpetCatalog.piece(i);
-            float targetX=104+p.x*25+p.y*12,targetY=191-(p.z+p.height)*25-p.y*9;
-            float startX=21+i*53,startY=239;
-            float initialWidth=p.kind==PetakUmpetCatalog.Kind.BALOK?34:18;
-            solid(c,lerp(startX,targetX,t),lerp(startY,targetY,t),
-                    lerp(initialWidth,p.width*25,t),lerp(18,p.height*25,t),lerp(7,12,t),p.kind,false);
-        }
-        if(assembled&&t>=.99f)art.text(c,"Semua bangun sudah terpakai",180,242,14,800,0xFF448D00,true);
     }
 
     public void icon(Canvas c,float centerX,float baseline,float scale){
@@ -111,14 +87,17 @@ public final class PetakUmpetArtwork {
         path(c,0xFFE7A07A,x-12,y-13,x+12,y-13,x+9,y+9,x-9,y+9);
         art.round(c,x-14,y-15,28,6,2,0xFFF2BA97);
     }
-    private void marker(Canvas c,float x,float y,String name){
-        art.round(c,x-31,y-23,62,21,7,0xFFFFFFFF);
-        art.stroke(0xFF58CC02,1.8f);c.drawRoundRect(x-31,y-23,x+31,y-2,7,7,art.paint);
-        path(c,0xFF58CC02,x-4,y-1,x+4,y-1,x,y+5);
-        art.text(c,name.toUpperCase(java.util.Locale.ROOT),x,y-8,10.5f,900,0xFF428800,true);
-    }
     public void solid(Canvas c,float x,float y,float width,float height,float depth,PetakUmpetCatalog.Kind kind,boolean ghost){
         float rise=depth*.75f;
+        float stroke=Math.min(1.3f,Math.max(.7f,Math.min(width,height)*.07f));
+        if(kind==PetakUmpetCatalog.Kind.LIMAS || kind==PetakUmpetCatalog.Kind.PRISMA){
+            roof(c,x,y,width,height,depth,rise,stroke,kind==PetakUmpetCatalog.Kind.PRISMA,ghost);
+            return;
+        }
+        if(kind==PetakUmpetCatalog.Kind.TABUNG){
+            cylinder(c,x,y,width,height,depth,rise,stroke,ghost);
+            return;
+        }
         int front=ghost?0xFFE6EBEE:kind==PetakUmpetCatalog.Kind.BALOK?WOOD:CUBE;
         int top=ghost?0xFFF2F5F7:kind==PetakUmpetCatalog.Kind.BALOK?WOOD_TOP:CUBE_TOP;
         int side=ghost?0xFFD1DBDF:kind==PetakUmpetCatalog.Kind.BALOK?WOOD_SIDE:CUBE_SIDE;
@@ -126,14 +105,71 @@ public final class PetakUmpetArtwork {
         path(c,side,x+width,y,x+width+depth,y-rise,x+width+depth,y+height-rise,x+width,y+height);
         path(c,top,x,y,x+depth,y-rise,x+width+depth,y-rise,x+width,y);
         art.round(c,x,y,width,height,0,front);
-        art.stroke(edge,1.3f);
+        art.stroke(edge,stroke);
         Path outline=new Path();outline.moveTo(x,y);outline.lineTo(x+depth,y-rise);outline.lineTo(x+width+depth,y-rise);
         outline.lineTo(x+width+depth,y+height-rise);outline.lineTo(x+width,y+height);outline.lineTo(x,y+height);outline.close();
         c.drawPath(outline,art.paint);c.drawLine(x,y,x+width,y,art.paint);
         c.drawLine(x+width,y,x+width+depth,y-rise,art.paint);c.drawLine(x+width,y,x+width,y+height,art.paint);
     }
+
+    /** Dua segitiga sejajar pada prisma. Limas hanya punya satu puncak di atas tengah alas. */
+    private void roof(Canvas c,float x,float y,float w,float h,float d,float rise,
+                      float stroke,boolean prism,boolean ghost){
+        int front=ghost?0xFFE6EBEE:prism?0xFFFF9782:0xFFC69AF6;
+        int side=ghost?0xFFD1DBDF:prism?0xFFE76650:0xFF9560CE;
+        int edge=ghost?0xFF99ADB5:prism?0xFFB74938:0xFF7241A6;
+        float bottom=y+h, right=x+w;
+        float peak=x+w*.5f+(prism?0:d*.5f), apex=y-(prism?0:rise*.5f);
+        Path surface=new Path();
+        surface.moveTo(peak,apex);
+        if(prism)surface.lineTo(peak+d,apex-rise);
+        surface.lineTo(right+d,bottom-rise);
+        surface.lineTo(right,bottom);
+        surface.close();
+        art.fill(side);
+        c.drawPath(surface,art.paint);
+        path(c,front,x,bottom,peak,apex,right,bottom);
+        art.stroke(edge,stroke);
+        c.drawPath(surface,art.paint);
+        c.drawLine(x,bottom,peak,apex,art.paint);
+        c.drawLine(x,bottom,right,bottom,art.paint);
+    }
+
+    /** Kedua tutup tabung memiliki diameter yang sama. Lengkung alas tetap terlihat saat ditumpuk. */
+    private void cylinder(Canvas c,float x,float y,float w,float h,float d,float rise,
+                          float stroke,boolean ghost){
+        int front=ghost?0xFFE6EBEE:0xFF63CFB3;
+        int top=ghost?0xFFF2F5F7:0xFFB3F3DD;
+        int side=ghost?0xFFD1DBDF:0xFF2FA383;
+        int edge=ghost?0xFF99ADB5:0xFF188068;
+        float left=x+d*.24f, right=left+w;
+        float ry=Math.min(h*.21f,Math.max(h*.145f,rise*.66f));
+        float rim=y-rise+ry, base=y+h-ry;
+        Path body=new Path();
+        body.moveTo(left,rim);
+        body.lineTo(left,base);
+        body.arcTo(left,base-ry,right,base+ry,180,-180,false);
+        body.lineTo(right,rim);
+        body.close();
+        art.fill(front);
+        c.drawPath(body,art.paint);
+        float shade=right-w*.19f;
+        Path shadow=new Path();
+        shadow.moveTo(shade,rim);
+        shadow.lineTo(shade,base+ry*.75f);
+        shadow.arcTo(left,base-ry,right,base+ry,52,-52,false);
+        shadow.lineTo(right,rim);
+        shadow.close();
+        art.fill(side);
+        c.drawPath(shadow,art.paint);
+        art.stroke(edge,stroke);
+        c.drawPath(body,art.paint);
+        art.fill(top);
+        c.drawOval(left,rim-ry,right,rim+ry,art.paint);
+        art.stroke(edge,stroke);
+        c.drawOval(left,rim-ry,right,rim+ry,art.paint);
+    }
     private void path(Canvas c,int color,float... points){
         Path p=new Path();p.moveTo(points[0],points[1]);for(int i=2;i<points.length;i+=2)p.lineTo(points[i],points[i+1]);p.close();art.fill(color);c.drawPath(p,art.paint);
     }
-    private static float lerp(float from,float to,float progress){return from+(to-from)*progress;}
 }

@@ -6,9 +6,31 @@ public final class PetakUmpetAssemblyModel {
     static final float SNAP = .32f;
     final int[] x = new int[COUNT], y = new int[COUNT], w = new int[COUNT], h = new int[COUNT];
     final boolean[] placed = new boolean[COUNT];
+    final int level;
+    private final int targetLeft, targetBottom;
     int selected = -1;
-    PetakUmpetAssemblyModel() { reset(); }
-    boolean isBalok(int i) { return PetakUmpetCatalog.piece(i).kind == PetakUmpetCatalog.Kind.BALOK; }
+    PetakUmpetAssemblyModel() { this(2); }
+    PetakUmpetAssemblyModel(int level) {
+        if (level < 2 || level >= PetakUmpetCatalog.LEVEL_COUNT)
+            throw new IllegalArgumentException("Level papan");
+        this.level = level;
+        int width = 0, height = 0;
+        for (int i = 0; i < COUNT; i++) {
+            PetakUmpetCatalog.Piece p = target(i);
+            width = Math.max(width, p.x + p.width);
+            height = Math.max(height, p.z + p.height);
+        }
+        targetLeft = (COLS - width) / 2;
+        targetBottom = (ROWS - height) / 2 + height;
+        reset();
+    }
+    private PetakUmpetCatalog.Piece target(int item) { return PetakUmpetCatalog.piece(level, item); }
+    PetakUmpetCatalog.Kind kind(int item) { return target(item).kind; }
+    boolean isBalok(int i) { return kind(i) == PetakUmpetCatalog.Kind.BALOK; }
+    int targetX(int item) { return targetLeft + target(item).x; }
+    int targetY(int item) { return targetBottom - target(item).z - targetHeight(item); }
+    int targetWidth(int item) { return target(item).width; }
+    int targetHeight(int item) { return target(item).height; }
     void reset() {
         selected = -1;
         for (int i = 0; i < COUNT; i++) {
@@ -17,6 +39,10 @@ public final class PetakUmpetAssemblyModel {
         }
     }
     int placedCount() { int n = 0; for (boolean value : placed) if (value) n++; return n; }
+    private boolean hasValidSize(int item) {
+        if (!isBalok(item)) return w[item] == 1 && h[item] == 1;
+        return w[item] == 2 && h[item] == 1 || w[item] == 1 && h[item] == 2;
+    }
     boolean fits(int item, int px, int py, int pw, int ph) {
         if (px < 0 || py < 0 || px + pw > COLS || py + ph > ROWS) return false;
         for (int j = 0; j < COUNT; j++)
@@ -55,22 +81,43 @@ public final class PetakUmpetAssemblyModel {
     }
     boolean isSolved() {
         if (placedCount() != COUNT) return false;
-        int minX = COLS, minY = ROWS, cells = 0;
+        int minX = COLS, bottom = 0;
         for (int i = 0; i < COUNT; i++) {
-            if (!fits(i, x[i], y[i], w[i], h[i])) return false;
-            minX = Math.min(minX, x[i]); minY = Math.min(minY, y[i]);
+            if (!hasValidSize(i) || !fits(i, x[i], y[i], w[i], h[i])) return false;
+            minX = Math.min(minX, x[i]);
+            bottom = Math.max(bottom, y[i] + h[i]);
         }
-        for (int i = 0; i < COUNT; i++)
-            for (int dx = 0; dx < w[i]; dx++) for (int dy = 0; dy < h[i]; dy++) {
-                int cx = x[i] + dx - minX, cy = y[i] + dy - minY;
-                if (!((cx == 0 && cy >= 0 && cy < 6)
-                        || (cy == 5 && cx >= 0 && cx < 5))) return false;
-                cells++;
+        // Huruf L menerima semua cara mengisi siluet seperti sebelumnya. Pada tingkat
+        // berikutnya jenis dan letak juga harus sesuai, tetapi keping sejenis boleh bertukar.
+        for (int i = 0; i < COUNT; i++) {
+            int left = x[i] - minX, base = bottom - y[i] - h[i];
+            if (level == 2) {
+                for (int dx = 0; dx < w[i]; dx++) for (int dz = 0; dz < h[i]; dz++)
+                    if (!insideLetter(left + dx, base + dz)) return false;
+            } else {
+                boolean matches = false;
+                for (int j = 0; j < COUNT; j++) {
+                    PetakUmpetCatalog.Piece p = target(j);
+                    if (p.kind == kind(i) && left == p.x && base == p.z
+                            && w[i] == p.width && h[i] == p.height) {
+                        matches = true;
+                        break;
+                    }
+                }
+                if (!matches) return false;
             }
-        return cells == 10;
+        }
+        return true;
+    }
+    private boolean insideLetter(int column, int z) {
+        for (int i = 0; i < COUNT; i++) {
+            PetakUmpetCatalog.Piece p = target(i);
+            if (column >= p.x && column < p.x + p.width && z >= p.z && z < p.z + p.height) return true;
+        }
+        return false;
     }
     String encode() {
-        StringBuilder s = new StringBuilder("DD1|").append(selected);
+        StringBuilder s = new StringBuilder(level == 2 ? "DD1" : "DD2-" + level).append('|').append(selected);
         for (int i = 0; i < COUNT; i++)
             s.append('|').append(placed[i] ? 1 : 0).append(',').append(x[i]).append(',')
                     .append(y[i]).append(',').append(w[i]).append(',').append(h[i]);
@@ -80,8 +127,13 @@ public final class PetakUmpetAssemblyModel {
         if (data == null || data.length() > 240) return null;
         try {
             String[] parts = data.split("\\|", -1);
-            if (parts.length != COUNT + 2 || !"DD1".equals(parts[0])) return null;
-            PetakUmpetAssemblyModel m = new PetakUmpetAssemblyModel();
+            if (parts.length != COUNT + 2) return null;
+            int level = 2;
+            if (!"DD1".equals(parts[0])) {
+                if (!parts[0].matches("DD2-[3-9]")) return null;
+                level = Integer.parseInt(parts[0].substring(4));
+            }
+            PetakUmpetAssemblyModel m = new PetakUmpetAssemblyModel(level);
             m.selected = Integer.parseInt(parts[1]);
             if (m.selected < -1 || m.selected >= COUNT) return null;
             for (int i = 0; i < COUNT; i++) {
@@ -90,9 +142,7 @@ public final class PetakUmpetAssemblyModel {
                 m.x[i] = Integer.parseInt(p[1]); m.y[i] = Integer.parseInt(p[2]);
                 m.w[i] = Integer.parseInt(p[3]); m.h[i] = Integer.parseInt(p[4]);
                 if (m.x[i] < 0 || m.y[i] < 0 || m.x[i] >= COLS || m.y[i] >= ROWS) return null;
-                if (m.isBalok(i) ? !((m.w[i] == 2 && m.h[i] == 1)
-                        || (m.w[i] == 1 && m.h[i] == 2))
-                        : m.w[i] != 1 || m.h[i] != 1) return null;
+                if (!m.hasValidSize(i)) return null;
                 if ("1".equals(p[0]) && !m.place(i, m.x[i], m.y[i])) return null;
             }
             return m;

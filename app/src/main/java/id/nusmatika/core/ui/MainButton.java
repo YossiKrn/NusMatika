@@ -31,7 +31,7 @@ public final class MainButton extends Button {
         setTextColor(ink(1));
         resize(getResources().getDisplayMetrics().density);
         setTextSize(TEXT);
-        setOnClickListener(view -> action.run());
+        GameAudio.onClick(this, action);
     }
     // ikut skala halaman
     public void scale(float unit) {
