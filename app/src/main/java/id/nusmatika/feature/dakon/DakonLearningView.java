@@ -210,6 +210,8 @@ public final class DakonLearningView extends View {
 
     private int hit(float x,float y){return boardVisible()?BoardGeometry.hitHole(x,y):0;}
     @Override public boolean onTouchEvent(MotionEvent event){
+        // Di Niteni hanya tombol pada lubang yang disorot yang menerima ketukan.
+        if(session.getLevel()==0)return false;
         float scale=designScale();if(scale<=0)return false;
         int hole=hit(event.getX()/scale,event.getY()/scale);
         switch(event.getActionMasked()){
@@ -237,7 +239,7 @@ public final class DakonLearningView extends View {
         return true;
     }
 
-    private boolean tap(int hole){
+    boolean tap(int hole){
         if(!boardVisible())return false;
         int[] before=session.getSeeds(hole);
         if(session.tapHole(hole)){

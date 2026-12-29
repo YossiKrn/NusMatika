@@ -156,8 +156,13 @@ public final class LessonPage {
         this.action = action;
         main.setText(text);
     }
-    // Balon Niteni sudah memuat aksi yang sama. Pertahankan tinggi halaman saat balon terbuka.
-    void coverPrimary(boolean covered) { main.setVisibility(covered ? View.INVISIBLE : View.VISIBLE); }
+    View primaryButton() { return main; }
+
+    // Pertahankan ruang umpan balik tanpa menyisakan potongan teks di belakang ekor balon.
+    void showTutorial(boolean show) {
+        if (show && message.getVisibility() == View.VISIBLE) message.setVisibility(View.INVISIBLE);
+        else if (!show) showMessage();
+    }
     // tombol abu-abu
     public void primaryEnabled(boolean enabled) {
         main.setAlpha(1);
@@ -192,6 +197,10 @@ public final class LessonPage {
     }
     // layar level selesai
     public void celebrate(Runnable onBack) { LevelCelebration.show(safe, onBack); }
+    public void celebrateMission(String title, Runnable onBack, String nextLabel, Runnable next) {
+        hideKeyboard();
+        LevelCelebration.showMission(safe, title, onBack, nextLabel, next);
+    }
 
     private LinearLayout vertical() {
         LinearLayout column = new LinearLayout(activity);

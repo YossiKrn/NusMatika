@@ -34,6 +34,7 @@ import java.util.Locale;
 public final class BalapKarungView extends View {
     public interface Host {
         void onSessionChanged();void onExit();void onSoundToggle();
+        void onTutorialReady(boolean startRace);
         void onRequestInput(boolean working);
         boolean isSoundEnabled();boolean isReducedMotion();void playTap(boolean correct);
     }
@@ -122,6 +123,8 @@ public final class BalapKarungView extends View {
     private boolean actionEnabled(){
         int stage=session.getStage();
         if(session.isTriangleTutorial())return tutorialFrame().ready;
+        if(session.getLevel()==BalapKarungSession.NITENI && stage==BalapKarungSession.NITENI)
+            return seconds>=duration();
         if(stage==BalapKarungSession.NITENI||stage==BalapKarungSession.COMPLETE)return true;
         if(correct())return true;
         return session.canSubmit();
@@ -129,9 +132,10 @@ public final class BalapKarungView extends View {
     private String actionLabel(){
         int stage=session.getStage();
         if(stage==BalapKarungSession.COMPLETE)return session.getLevel()>=0?"Kembali ke jalur":"Main lagi";
-        if(session.isTriangleTutorial())return session.getTriangleExampleIndex()==2?"Lihat balapan":"Lanjut";
+        if(session.getLevel()==BalapKarungSession.NITENI && stage==BalapKarungSession.NITENI)
+            return session.tutorialStep(true).button;
         if(stage==BalapKarungSession.NITENI)return "Selesai";
-        if(stage==BalapKarungSession.NITENI||correct())return "Lanjut";
+        if(correct())return "Lanjut";
         return "Periksa";
     }
     private String number(double value){
@@ -147,6 +151,12 @@ public final class BalapKarungView extends View {
         if(session.isTriangleTutorial())drawTutorial(c);
         else if(leaving!=null&&JkwTutorialMotion.leave(turnMillis())>0)drawLeavingTutorial(c);
         else drawStage(c,stage,reduced);
+        if(session.getLevel()==BalapKarungSession.NITENI && stage==BalapKarungSession.NITENI
+                && !session.isTriangleTutorial() && !tutorialReadyAnnounced && !playing){
+            // Tunggu lintasan terlihat. Jeda di tengah lomba bukan akhir balapan.
+            if(seconds==0 && turnMillis()>=420)announceTutorial(true);
+            else if(seconds>=duration() && (reduced || afterRaceMillis>=1100))announceTutorial(false);
+        }
         float ready=session.isTriangleTutorial()?tutorialFrame().button:actionEnabled()?1:0;
         float y=actionY(),press=pressed==ACTION&&actionEnabled()?MainButton.LIP-1:0;
         MainButton.draw(c,art.paint,16,y,328,MainButton.HEIGHT,ready,press);
@@ -193,7 +203,8 @@ public final class BalapKarungView extends View {
             }
             if(stage<2){drawTrack(c,reduced);drawData(c);}
             if(stage==0){
-                smallButton(c,PLAY,16,610,156,48,playing?"Jeda":seconds>=duration()?"Mulai lagi":"Mulai");
+                String start=session.getLevel()==BalapKarungSession.NITENI ? session.tutorialStep(false).button : "Mulai";
+                smallButton(c,PLAY,16,610,156,48,playing?"Jeda":seconds>=duration()?"Mulai lagi":start);
                 smallButton(c,REPLAY,188,610,156,48,"Ulangi");
             }else if(stage==1){
                 drawAnswerBox(c);
@@ -230,12 +241,27 @@ public final class BalapKarungView extends View {
         else drawTutorialText(c,now,leaving==null?1:JkwTutorialMotion.enter(time),
                 leaving==null?1:JkwTutorialMotion.story(time,old.bounds!=now.bounds),frame.visibleChars,frame.calculationAlpha);
         if(frame.ready&&!tutorialReadyAnnounced){
-            tutorialReadyAnnounced=true;
             // Lintasan disiapkan selagi contoh terakhir dibaca, agar perpindahannya tidak tersendat.
             if(session.getTriangleExampleIndex()==2)post(this::prepareTrack);
+            announceTutorial(false);
             sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
         }
     }
+    private void announceTutorial(boolean startRace){
+        tutorialReadyAnnounced=true;
+        postDelayed(()->{
+            if(tutorialReadyAnnounced && isAttachedToWindow())host.onTutorialReady(startRace);
+        },session.isTriangleTutorial()?1300:0);
+    }
+
+    // Letak tombol Android mengikuti ukuran tombol yang digambar di kanvas.
+    Rect tutorialBounds(boolean startRace){
+        RectF box=bounds(startRace?PLAY:ACTION);
+        float s=scale();
+        return new Rect(Math.round(box.left*s),Math.round(box.top*s),
+                Math.round(box.right*s),Math.round(box.bottom*s));
+    }
+    void followTutorial(boolean startRace){ activate(startRace?PLAY:ACTION,true); }
     private void drawTutorialText(Canvas c,TutorialPage text,float heading,float story,int visible,float calculation){
         if(heading>0){
             int layer=fade(c,60,124,heading);
@@ -391,8 +417,16 @@ public final class BalapKarungView extends View {
         return true;
     }
     @Override public boolean performClick(){super.performClick();return true;}
-    private boolean activate(int id){
-        if(id!=SOUND)GameAudio.tap();
+    private boolean activate(int id){return activate(id,false);}
+    private boolean activate(int id,boolean fromTutorial){
+        // Saat petunjuk dibuka, tombol aslinya menerima ketukan dari NiteniPopup.
+        // Sentuhan kanvas, papan ketik dan TalkBack tidak boleh melewati langkah itu.
+        if(!fromTutorial && session.getLevel()==BalapKarungSession.NITENI
+                && session.getStage()==BalapKarungSession.NITENI){
+            if(id==ACTION || id==PLAY && seconds==0 && !playing)return false;
+            if(tutorialReadyAnnounced && id!=SOUND && id!=EXIT)return false;
+        }
+        if(!fromTutorial && id!=SOUND)GameAudio.tap();
         if(id==205&&(guided()||session.getStage()==2)){host.onRequestInput(false);return true;}
         if(id==206&&session.getStage()==2){host.onRequestInput(true);return true;}
         if(id==EXIT){host.onExit();return true;}if(id==SOUND){host.onSoundToggle();return true;}
@@ -400,6 +434,7 @@ public final class BalapKarungView extends View {
             if(id>=10&&id<14){selected=id-10;invalidate();sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);return true;}
             if(id==REPLAY){resetRace();invalidate();return true;}
             if(id==PLAY){
+                tutorialReadyAnnounced=false;
                 updateClock();if(playing)playing=false;else{if(seconds>=duration()){seconds=0;afterRaceMillis=0;}playing=true;tick=SystemClock.uptimeMillis();if(host.isReducedMotion()){seconds=duration();playing=false;}}
                 invalidate();return true;
             }

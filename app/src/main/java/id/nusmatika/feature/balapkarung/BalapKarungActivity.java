@@ -6,6 +6,8 @@ import id.nusmatika.R;
 import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.template.LessonVoice;
+import id.nusmatika.core.template.NiteniPopup;
+import id.nusmatika.core.template.NiteniStep;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.LevelCelebration;
@@ -14,6 +16,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -25,6 +28,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
@@ -39,6 +43,9 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
     private BaraTutor bara;
     private UnitButton unit;
     private LessonVoice voice;
+    private NiteniPopup tutorial;
+    private Button tutorialTarget;
+    private boolean startRaceTarget;
     private boolean updating,sound;
 
     @Override public void onCreate(Bundle state){
@@ -52,6 +59,14 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
         bara=new BaraTutor(this);
         game=new BalapKarungView(this,session,bara,this);
         game.setId(R.id.balap_canvas);
+        if(level==BalapKarungSession.NITENI && !session.isLevelComplete()){
+            tutorial=new NiteniPopup(this);
+            // Tombol sudah digambar di kanvas. Lapisan ini menangani sentuhan dan TalkBack.
+            tutorialTarget=new Button(this);
+            tutorialTarget.setBackgroundColor(Color.TRANSPARENT);
+            tutorialTarget.setStateListAnimator(null);
+            tutorialTarget.setVisibility(View.GONE);
+        }
         DakonArtwork unitArt=new DakonArtwork(this);
         unit=new UnitButton(this,unitArt);
         GameAudio.onClick(unit,()->{
@@ -96,7 +111,10 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
         };
     }
     private final class GameLayout extends FrameLayout{
-        GameLayout(Context context){super(context);addView(game);addView(working);addView(answer);addView(unit);}
+        GameLayout(Context context){
+            super(context);addView(game);addView(working);addView(answer);addView(unit);
+            if(tutorialTarget!=null)addView(tutorialTarget);
+        }
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int w=MeasureSpec.getSize(widthSpec);float s=w/360f;int h=Math.max(Math.round(740*s),MeasureSpec.getSize(heightSpec));
             setMeasuredDimension(w,h);game.measure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(h,MeasureSpec.EXACTLY));
@@ -111,7 +129,28 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
             unit.layout(Math.round(246*s),Math.round(609*s),Math.round(339*s),Math.round(655*s));
             answer.layout(Math.round(16*s),Math.round(605*s),Math.round(252*s),Math.round(659*s));
             working.layout(Math.round(16*s),Math.round(352*s),Math.round(344*s),Math.round(534*s));
+            if(tutorialTarget!=null && tutorialTarget.getVisibility()==View.VISIBLE){
+                Rect box=game.tutorialBounds(startRaceTarget);
+                tutorialTarget.measure(MeasureSpec.makeMeasureSpec(box.width(),MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(box.height(),MeasureSpec.EXACTLY));
+                tutorialTarget.layout(box.left,box.top,box.right,box.bottom);
+            }
         }
+    }
+    @Override public void onTutorialReady(boolean startRace){
+        if(tutorial==null || session.isLevelComplete() || isFinishing() || isDestroyed())return;
+        NiteniStep step=session.tutorialStep(!startRace);
+        startRaceTarget=startRace;
+        tutorialTarget.setContentDescription(step.button);
+        tutorialTarget.setVisibility(View.VISIBLE);
+        // Gulir setelah jeda baca, tepat sebelum sorotan mengunci layar pendek.
+        Rect visible=game.tutorialBounds(startRace);
+        visible.bottom+=Math.round(12*getResources().getDisplayMetrics().density);
+        game.requestRectangleOnScreen(visible,true);
+        tutorial.offer(tutorialTarget,step,()->{
+            tutorialTarget.setVisibility(View.GONE);
+            game.followTutorial(startRace);
+        },0);
     }
     private void refresh(){
         if (session != null && session.isLevelComplete() && safe != null) {
@@ -158,7 +197,19 @@ public final class BalapKarungActivity extends Activity implements BalapKarungVi
     @Override public void onSoundToggle(){sound=!sound;store.setSoundEnabled(sound);if(sound!=voice.enabled())voice.toggle();game.invalidate();}
     @Override public void playTap(boolean correct){if(sound)GameAudio.answer(correct);}
     @Override public boolean isReducedMotion(){try{return Settings.Global.getFloat(getContentResolver(),Settings.Global.ANIMATOR_DURATION_SCALE,1f)==0;}catch(RuntimeException ignored){return false;}}
-    @Override protected void onResume(){super.onResume();if(game!=null)game.setRunning(true);if(voice!=null&&!session.isLevelComplete())voice.resume();}
-    @Override protected void onPause(){if(voice!=null)voice.pause();save();if(game!=null)game.setRunning(false);super.onPause();}
-    @Override protected void onDestroy(){if(voice!=null)voice.release();super.onDestroy();}
+    @Override protected void onResume(){
+        super.onResume();
+        if(tutorial!=null)tutorial.resume();
+        if(game!=null && !session.isLevelComplete())game.setRunning(true);
+        if(voice!=null && !session.isLevelComplete())voice.resume();
+    }
+    @Override protected void onPause(){
+        if(tutorial!=null)tutorial.pause();
+        if(voice!=null)voice.pause();
+        save();if(game!=null)game.setRunning(false);super.onPause();
+    }
+    @Override protected void onDestroy(){
+        if(tutorial!=null)tutorial.clear();
+        if(voice!=null)voice.release();super.onDestroy();
+    }
 }

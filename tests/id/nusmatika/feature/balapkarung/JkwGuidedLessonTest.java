@@ -1,8 +1,11 @@
 package id.nusmatika.feature.balapkarung;
 
+import id.nusmatika.core.template.NiteniStep;
+
 public final class JkwGuidedLessonTest {
     private static int assertions;
     public static void main(String[] args) {
+        checkGuides();
         BalapKarungSession first=BalapKarungSession.forLevel(0);
         check(first.advance(),"line introduction advances without tapping a letter");
         check(first.isTriangleLineIntro()&&first.getTriangleStep()==1,"multiplication line follows division");
@@ -20,6 +23,8 @@ public final class JkwGuidedLessonTest {
             check(!first.triangleInstruction().contains("Ketuk"),"example does not ask for obsolete cover interaction");
             String[] steps=first.triangleCalculation().split("\\n",-1);
             check(steps.length==2,"formula and numeric substitution occupy separate lines");
+            check(first.tutorialStep(false).purpose.contains(steps[1].substring(4)),
+                    "the calculation stays readable when the message covers the example");
             check(!first.triangleInstruction().contains("ditutup"),"explanation uses dicari instead of ditutup");
             check(first.triangleCalculation().endsWith(answers[i]+" "+first.getQuestion().unit()),"worked calculation has correct result and unit");
             check(first.encode().startsWith("BK4|"),"new tutorial uses unambiguous BK4 positions");
@@ -53,6 +58,23 @@ public final class JkwGuidedLessonTest {
         check(progress.loadSession(0).isTriangleLineIntro()&&progress.isUnlocked(2),"replay includes new introductions without relocking");
         check(progress.loadSession(2).getAnswer().equals("16")&&progress.loadSession(2).getWorking().equals("cara"),"intro replay preserves LKPD work");
         System.out.println("PASS: JKW guided lesson, "+assertions+" assertions");
+    }
+    private static void checkGuides() {
+        BalapKarungSession session=BalapKarungSession.forLevel(0);
+        String[] actions={"Lihat garis biru","Cari jarak","Cari kecepatan","Cari waktu","Lihat balapan","Mulai","Selesai"};
+        for(int i=0;i<actions.length;i++){
+            session=BalapKarungSession.restoreForLevel(0,session.encode());
+            String saved=session.encode();
+            boolean last=i==actions.length-1;
+            NiteniStep prompt=session.tutorialStep(last);
+            check(prompt.button.equals(actions[i]),"prompt follows the current example");
+            check(prompt.instruction().equals("Ketuk “"+actions[i]+"”.")&&!prompt.purpose.isEmpty(),"action then purpose");
+            check(saved.equals(session.encode()),"displaying a guide cannot advance the lesson");
+            if(i!=BalapKarungSession.TRIANGLE_RACE_STEP)check(session.advance(),"each example advances once");
+        }
+        check(session.isLevelComplete()&&session.tutorialStep(true)==null,"finish closes the guide");
+        for(int level=1;level<=2;level++)
+            check(BalapKarungSession.forLevel(level).tutorialStep(false)==null,"no guide outside observation");
     }
     private static void check(boolean value,String message){assertions++;if(!value)throw new AssertionError(message);}
 }

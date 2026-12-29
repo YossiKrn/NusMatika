@@ -1,5 +1,7 @@
 package id.nusmatika.feature.balapkarung;
 
+import id.nusmatika.core.template.NiteniStep;
+
 import java.util.Arrays;
 
 /** Offline lesson state. Race movement depends only on the supplied elapsed time. */
@@ -48,6 +50,10 @@ public final class BalapKarungSession {
             if (unknown == Quantity.SPEED) return distance + " ÷ " + seconds;
             return distance + " ÷ " + speed;
         }
+
+        String workedExample() {
+            return calculation() + " = " + expectedAnswer() + " " + unit();
+        }
     }
 
     private static final int QUESTION_COUNT = 3;
@@ -73,6 +79,23 @@ public final class BalapKarungSession {
     private int stage;
     private int index;
     public static final int TRIANGLE_RACE_STEP = 5;
+    // Setiap contoh selesai dahulu agar tanda dan hasil hitung sempat terlihat.
+    private static final NiteniStep[] GUIDE = {
+        new NiteniStep("Lihat garis biru",
+                "Garis merah berarti bagi. Yuk, cari tahu arti garis biru di segitiga!"),
+        new NiteniStep("Cari jarak",
+                "Garis biru berarti kali. Kalikan kecepatan dengan waktu untuk tahu seberapa jauh Nara melompat."),
+        new NiteniStep("Cari kecepatan",
+                "Jarak Nara tadi " + QUESTIONS[0].workedExample() + ". Sekarang, bagi jarak dengan waktu untuk mencari kecepatan."),
+        new NiteniStep("Cari waktu",
+                "Kecepatannya " + QUESTIONS[1].workedExample() + ". Untuk mencari waktu, bagi jarak dengan kecepatan."),
+        new NiteniStep("Lihat balapan",
+                "Waktunya " + QUESTIONS[2].workedExample() + ". Yuk, bandingkan waktu empat peserta balapan!"),
+        new NiteniStep("Mulai",
+                "Amati empat peserta. Siapa yang paling cepat sampai di garis akhir?"),
+        new NiteniStep("Selesai",
+                "Tari tiba paling cepat, hanya 4 detik! Untuk jarak yang sama, peserta yang lebih cepat butuh waktu lebih singkat.")
+    };
     private int triangleStep = TRIANGLE_RACE_STEP;
     private Feedback feedback;
     String selectedUnit="";
@@ -119,6 +142,10 @@ public final class BalapKarungSession {
     public Feedback getFeedback() { return feedback; }
 
     public boolean isTriangleTutorial() { return level == NITENI && stage == NITENI && triangleStep < TRIANGLE_RACE_STEP; }
+    NiteniStep tutorialStep(boolean raceFinished) {
+        if (level != NITENI || stage != NITENI) return null;
+        return GUIDE[triangleStep + (triangleStep == TRIANGLE_RACE_STEP && raceFinished ? 1 : 0)];
+    }
     public boolean isTriangleLineIntro() { return isTriangleTutorial() && triangleStep < 2; }
     public int getTriangleStep() { return triangleStep; }
     public int getTriangleExampleIndex() { return Math.max(0, Math.min(2, triangleStep - 2)); }
@@ -146,7 +173,7 @@ public final class BalapKarungSession {
         if (!isTriangleCovered()) return "";
         Question q = getTriangleExample();
         String formula = q.unknown == Quantity.DISTANCE ? "J = K × W" : q.unknown == Quantity.SPEED ? "K = J ÷ W" : "W = J ÷ K";
-        return formula + "\n" + triangleLetter(q.unknown) + " = " + q.calculation() + " = " + q.expectedAnswer() + " " + q.unit();
+        return formula + "\n" + triangleLetter(q.unknown) + " = " + q.workedExample();
     }
     public static String triangleLetter(Quantity quantity) {
         return quantity == Quantity.DISTANCE ? "J" : quantity == Quantity.SPEED ? "K" : quantity == Quantity.TIME ? "W" : "";

@@ -1,6 +1,7 @@
 package id.nusmatika.feature.engklek;
 
 import id.nusmatika.core.ui.GameAudio;
+import id.nusmatika.core.ui.LevelCelebration;
 
 import id.nusmatika.core.peta.LearningCourse;
 import id.nusmatika.core.template.LessonVoice;
@@ -39,11 +40,11 @@ public final class EngklekNambahiActivity extends Activity
 
     private void render() {
         if (preview != null) preview.stop();
+        if (session.complete()) { renderCompletion(); return; }
         LinearLayout page = EngklekUi.column(this);
-        if (!session.complete()) EngklekUi.navigation(this, page, "‹ Peta Engklek", voice);
+        EngklekUi.navigation(this, page, "‹ Peta Engklek", voice);
         EngklekUi.add(page, EngklekUi.text(this,
                 "Engklek · Nambahi · " + EngklekCatalog.SUBTITLES[session.level()], 14, true), 16);
-        if (session.complete()) { voice.pause(); renderCompletion(page); return; }
         EngklekCatalog.Task task = session.task();
         ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(EngklekCatalog.count(session.level()));
@@ -184,22 +185,16 @@ public final class EngklekNambahiActivity extends Activity
         feedback.setText(message);
     }
 
-    private void renderCompletion(LinearLayout page) {
+    private void renderCompletion() {
+        voice.pause();
+        if (board != null) board.stopHop();
         int next = session.level() + 1;
-        boolean last = next == EngklekCatalog.STAGES.length;
-        EngklekUi.add(page, EngklekUi.text(this, "Misi selesai!", 28, true), 28);
-        EngklekUi.add(page, EngklekUi.text(this,
-                last ? "Kamu berhasil mencocokkan ukuran sisi balok. Keempat misi Engklek selesai!"
-                        : "Kotak kadomu siap! Berikutnya, yuk cocokkan ukuran sisi balok.", 18, false), 12);
-        if (!last && !store.isSessionComplete(next)) {
-            EngklekUi.add(page, EngklekUi.button(this, "Lanjut ke ukuran sisi balok", () -> {
-                startActivity(LearningCourse.ENGKLEK.lessonIntent(this, next));
-                finish();
-            }), 12);
-        }
-        EngklekUi.add(page, EngklekUi.button(this, "Kembali ke peta Engklek",
-                () -> LearningCourse.ENGKLEK.openMap(this)), 12);
-        EngklekUi.install(this, page);
+        boolean canContinue = next < EngklekCatalog.STAGES.length && !store.isSessionComplete(next);
+        LevelCelebration.showMission(EngklekUi.installFrame(this), "Misi selesai!",
+                () -> LearningCourse.ENGKLEK.openMap(this), "Lanjut ke ukuran sisi balok", canContinue ? () -> {
+                    startActivity(LearningCourse.ENGKLEK.lessonIntent(this, next).putExtra("guide", voice.enabled()));
+                    finish();
+                } : null);
     }
     private void save() { if (store != null && session != null) store.save(session); }
     @Override protected void onResume() {

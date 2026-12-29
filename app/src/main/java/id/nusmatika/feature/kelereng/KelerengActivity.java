@@ -7,6 +7,7 @@ import id.nusmatika.core.template.Choices;
 import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.LessonVoice;
+import id.nusmatika.core.template.NiteniPopup;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -23,6 +24,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     private KelerengLesson lesson;
     private KelerengStore store;
     private LessonPage page;
+    private NiteniPopup tutorial;
     private LessonVoice voice;
     private GameUi ui;
     private KelerengBoard board;
@@ -38,6 +40,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         if(!store.isUnlocked(level)){finish();return;}
         lesson=store.load(level);
         page=new LessonPage(this,"Kembali ke jalur",this::finish);
+        if(level==0 && !lesson.finished)tutorial=new NiteniPopup(this,page);
         ui=page.ui;
         voice=new LessonVoice(this, state!=null && state.getBoolean("guide"), null);
         board=new KelerengBoard(this,ui.bold,lesson,this);
@@ -162,10 +165,22 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     private void forgetNote(){if(!note.isEmpty()){note="";setFooter();}}
     private void setFooter(){
         KelerengLesson.Step s=lesson.current();
+        if(tutorial!=null){
+            page.clearMessage();
+            if(board.playing()){
+                tutorial.clear();
+                page.primary("Amati sentilan",()->{});
+                page.primaryEnabled(false);
+                return;
+            }
+            // Beri waktu untuk mengikuti jejak dan mengulang sentilan sebelum busur muncul.
+            long delay=lesson.page==0?0:lesson.page==2?2000:s.hit?2800:1200;
+            tutorial.offer(lesson.niteniStep(),this::primary,delay);
+            return;
+        }
         boolean last=lesson.page==lesson.steps.length-1;
         String action;
-        if(lesson.level==0)action=lesson.page==1 && !s.hit?"Lihat sentilan":last?"Selesai":"Lanjut";
-        else if(s.correct)action=last?"Selesai":"Lanjut";
+        if(s.correct)action=last?"Selesai":"Lanjut";
         else if(lesson.worksheet())action="Periksa";
         else if(!s.hit)action="Sentil";
         else if(lesson.level==1 && s.ruler<2)action=s.ruler==0?"Pasang busur":"Sejajarkan 0°";
@@ -238,7 +253,20 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     }
     private void save(){if(lesson!=null)store.save(lesson);}
     @Override protected void onSaveInstanceState(Bundle b){save();if(voice!=null)b.putBoolean("guide",voice.enabled());super.onSaveInstanceState(b);}
-    @Override protected void onResume(){super.onResume();if(voice!=null&&!celebrating)voice.resume();}
-    @Override protected void onPause(){if(voice!=null)voice.pause();if(board!=null)board.finishMotion();save();super.onPause();}
-    @Override protected void onDestroy(){if(voice!=null)voice.release();super.onDestroy();}
+    @Override protected void onResume(){
+        super.onResume();
+        if(tutorial!=null&&!celebrating)tutorial.resume();
+        if(voice!=null&&!celebrating)voice.resume();
+    }
+    @Override protected void onPause(){
+        if(tutorial!=null)tutorial.pause();
+        if(voice!=null)voice.pause();
+        if(board!=null)board.finishMotion();
+        save();super.onPause();
+    }
+    @Override protected void onDestroy(){
+        if(tutorial!=null)tutorial.clear();
+        if(voice!=null)voice.release();
+        super.onDestroy();
+    }
 }
