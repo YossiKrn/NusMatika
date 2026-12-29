@@ -4,6 +4,8 @@ import android.graphics.Canvas;
 
 /** Times changes to the lesson header without resetting an in-flight transition. */
 public final class LessonProgressFill {
+    /** Panjang bar; yang pendek memberi tempat untuk lampu petunjuk. */
+    public static final float FULL = 240, SHORT = 200;
     static final long DURATION_MS = 460L;
 
     private float start;

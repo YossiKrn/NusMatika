@@ -37,7 +37,8 @@ final class MarbleShot {
             normalX = 0; normalY = 0;
         }
         double projected = Math.max(0, inX * normalX + inY * normalY);
-        travel = 87 * projected;
+        // Berhenti sebelum skala busur supaya garisnya tidak tertutup.
+        travel = 70 * projected;
         endX = X + travel * normalX;
         endY = Y + travel * normalY;
         blueEndX = contactX + (hit ? 45 * (inX - projected * normalX) : 0);

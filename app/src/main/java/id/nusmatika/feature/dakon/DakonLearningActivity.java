@@ -3,6 +3,8 @@ package id.nusmatika.feature.dakon;
 import id.nusmatika.core.ui.GameAudio;
 
 import id.nusmatika.core.template.GameUi;
+import id.nusmatika.core.template.HintButton;
+import id.nusmatika.core.template.HintSheet;
 import id.nusmatika.core.template.LessonVoice;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameStyle;
@@ -10,11 +12,9 @@ import id.nusmatika.core.ui.LevelCelebration;
 import id.nusmatika.core.ui.MainButton;
 
 import android.app.Activity;
-import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -26,15 +26,12 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.view.Window;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 import android.widget.Toast;
 
 /** Hosts each independent Dakon level with real Android inputs and accessible tools. */
@@ -48,7 +45,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
     private EditText answer,working;
     private Button back,hint;
     private MainButton primary;
-    private Dialog hintDialog;
+    private HintSheet hints;
     private final ToolButton[] tools=new ToolButton[5];
     private GameUi ui;
     private LessonVoice voice;
@@ -70,8 +67,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         answer=createInput(false);working=createInput(true);
         back=createButton("×");back.setContentDescription("Simpan dan kembali ke jalur");back.setTextColor(GameStyle.CLOSE);
         back.setBackgroundColor(Color.TRANSPARENT);GameAudio.onClick(back,this::exit);
-        ToolButton help=new ToolButton(this,DakonToolIcons.HELP);help.style(0xFFE6D8F5,0xFFF7F0FF);hint=help;hint.setContentDescription("Buka bantuan untuk soal ini");
-        hint.setTooltipText("Bantuan");GameAudio.onClick(hint,this::showHint);
+        hint=new HintButton(this,this::showHint);hints=new HintSheet(this);
         primary=new MainButton(this,"",this::performPrimary);
         int[] toolKinds={DakonSession.BLUE,DakonSession.CORAL,DakonLearningSession.PURPLE,DakonSession.REMOVE,DakonLearningSession.UNDO};
         for(int index=0;index<tools.length;index++){
@@ -142,45 +138,11 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         return field;
     }
 
-    private GradientDrawable background(int fill,int border,float radius){
-        GradientDrawable drawable=new GradientDrawable();drawable.setColor(fill);drawable.setCornerRadius(radius);
-        drawable.setStroke(Math.max(1,Math.round(2*getResources().getDisplayMetrics().density)),border);return drawable;
-    }
-
     private void showHint(){
-        if(!session.canShowHint()||hintDialog!=null||isFinishing()||isDestroyed())return;
-        float density=getResources().getDisplayMetrics().density;
-        Dialog dialog=new Dialog(this);hintDialog=dialog;
-        dialog.setOnDismissListener(ignored->{
-            if(hintDialog!=dialog)return;
-            hintDialog=null;
-            voice.guide(session.instruction());
-            if(!isFinishing()&&!isDestroyed())hint.requestFocus();
-        });
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
-        int padding=Math.round(24*density);panel.setPadding(padding,padding,padding,padding);
-        panel.setBackground(background(Color.WHITE,0xFFE5E5E5,24*density));
-        panel.addView(ui.text("Bantuan",23,true),new LinearLayout.LayoutParams(-1,-2));
-        TextView message=ui.text(session.hintText(),17,false);
+        if(!session.canShowHint())return;
+        hideKeyboard();
         voice.say(session.hintText());
-        message.setLineSpacing(4*density,1f);
-        LinearLayout.LayoutParams messageLayout=new LinearLayout.LayoutParams(-1,-2);
-        messageLayout.topMargin=Math.round(14*density);messageLayout.bottomMargin=Math.round(24*density);
-        panel.addView(message,messageLayout);
-        panel.addView(new MainButton(this,"Tutup",dialog::dismiss),new LinearLayout.LayoutParams(-1,-2));
-        ScrollView helpScroll=new ScrollView(this);helpScroll.setFillViewport(false);
-        helpScroll.setVerticalScrollBarEnabled(false);
-        helpScroll.addView(panel,new ScrollView.LayoutParams(-1,-2));
-        dialog.setContentView(helpScroll);dialog.setCanceledOnTouchOutside(true);
-        Window window=dialog.getWindow();
-        if(window!=null){
-            window.setBackgroundDrawableResource(android.R.color.transparent);
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            WindowManager.LayoutParams params=window.getAttributes();params.dimAmount=.24f;window.setAttributes(params);
-        }
-        dialog.show();
-        if(window!=null)window.setLayout(Math.min(Math.round(328*density),getResources().getDisplayMetrics().widthPixels-Math.round(32*density)),WindowManager.LayoutParams.WRAP_CONTENT);
+        hints.show(session.hintText(),()->{voice.guide(session.instruction());hint.requestFocus();});
     }
 
     private void refresh(){
@@ -263,7 +225,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
     @Override protected void onPause(){if(voice!=null)voice.pause();save();if(game!=null)game.setRunning(false);super.onPause();}
     @Override protected void onDestroy(){
         if(voice!=null)voice.release();
-        if(hintDialog!=null){Dialog dialog=hintDialog;hintDialog=null;dialog.dismiss();}
+        if(hints!=null)hints.release();
         if(game!=null)game.release();super.onDestroy();
     }
 
@@ -282,9 +244,8 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
             int height=Math.max(Math.round(game.minimumHeight()*scale),MeasureSpec.getSize(heightSpec));
             setMeasuredDimension(width,height);measureAt(game,360,height/scale,scale);
             measureAt(back,48,48,scale);back.setTextSize(TypedValue.COMPLEX_UNIT_PX,30*scale);
-            measureAt(hint,44,44,scale);
+            measureAt(hint,44,48,scale);
             measureAt(speaker,48,48,scale);
-            speaker.setPadding(Math.round(24*scale)-ui.dp(12),0,0,ui.dp(GameStyle.LIP));
             boolean three=game.threeOperandTools();
             for(ToolButton tool:tools){
                 boolean action=tool.tool==DakonSession.REMOVE||tool.tool==DakonLearningSession.UNDO;
@@ -304,7 +265,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
             float scale=(right-left)/360f;game.layout(0,0,right-left,bottom-top);
             place(back,4,3,48,48,scale);
             place(speaker,305,3,48,48,scale);
-            place(hint,300,55,44,44,scale);
+            place(hint,261,3,44,48,scale);
             if(game.threeOperandTools()){
                 for(int i=0;i<3;i++) place(tools[i],16+i*112,534,104,68,scale);
                 for(int i=3;i<tools.length;i++) place(tools[i],16+(i-3)*168,610,160,54,scale);
@@ -339,11 +300,10 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
             GameStyle.raised(canvas,art.paint,0,0,getWidth()/scale,getHeight()/scale,down,2,face,face==GameStyle.LINE?face:GameStyle.darker(face),paper);
             canvas.translate(0,down);
             boolean seed=tool==DakonSession.BLUE||tool==DakonSession.CORAL||tool==DakonLearningSession.PURPLE;
-            boolean help=tool==DakonToolIcons.HELP;
-            float x=getWidth()/scale/2,y=help?(getHeight()/scale-GameStyle.LIP)/2:game.threeOperandTools()&&!seed?15:19;
+            float x=getWidth()/scale/2,y=game.threeOperandTools()&&!seed?15:19;
             if(seed)art.seed(canvas,x,y,tool,12);
             else icons.draw(canvas,art,tool,x,y);
-            if(!help&&session.highlightTool()==tool){
+            if(session.highlightTool()==tool){
                 art.stroke(0xFF3C8A00,1.8f);canvas.drawLine(x,3,x,8,art.paint);canvas.drawLine(x-3,5,x,8,art.paint);canvas.drawLine(x+3,5,x,8,art.paint);
             }
             canvas.restore();canvas.save();canvas.translate(0,down*scale);super.onDraw(canvas);canvas.restore();

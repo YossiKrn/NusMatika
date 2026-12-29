@@ -127,22 +127,23 @@ public final class DakonLearningView extends View {
         float scale=designScale();canvas.save();canvas.scale(scale,scale);
         long elapsed=animationTime();
         boolean reduced=host.isReducedMotion();
-        progressFill.draw(canvas,art,240,240*session.progressFraction(),elapsed,reduced);
+        float track=session.canShowHint()?LessonProgressFill.SHORT:LessonProgressFill.FULL;
+        progressFill.draw(canvas,art,track,track*session.progressFraction(),elapsed,reduced);
         String heading=promptInHeading()?session.prompt():session.isComplete()?"Selesai":session.title();
         boolean hint=session.canShowHint();
         String eyebrow=promptInHeading()||hint?session.title()+" · "+session.progressText():session.progressText();
         if(hint)eyebrow=eyebrow.replace(" / ","/");
-        GameStyle.small(canvas,art,eyebrow,16,76,hint?274:328);
-        GameStyle.title(canvas,art,heading,16,hint?122:112,328);
+        GameStyle.small(canvas,art,eyebrow,16,76,328);
+        GameStyle.title(canvas,art,heading,16,112,328);
         CharacterMotion.Cue cue=session.isComplete()?CharacterMotion.Cue.COMPLETE
                 :session.isFeedbackCorrect()?CharacterMotion.Cue.CORRECT
                 :session.feedback().isEmpty()?CharacterMotion.Cue.IDLE:CharacterMotion.Cue.RETRY;
         int mood=cue==CharacterMotion.Cue.RETRY?BaraTutor.SAD:
                 session.getLevel()==1?BaraTutor.THINK:BaraTutor.LISTEN;
-        bara.draw(canvas,new RectF(19,hint?126:116,161,198),elapsed,reduced,mood);
+        bara.draw(canvas,new RectF(19,116,161,198),elapsed,reduced,mood);
         if(!session.isComplete()){
             List<String> instruction=lines(session.instruction(),191,14);
-            float top=(hint?161:156)-(Math.min(4,instruction.size())*18)/2f;
+            float top=156-(Math.min(4,instruction.size())*18)/2f;
             drawWrapped(canvas,session.instruction(),153,top,191,14,18,GameStyle.INK,GameStyle.REGULAR);
         }
         if(session.isComplete()){

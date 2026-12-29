@@ -6,9 +6,14 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 
@@ -17,6 +22,8 @@ final class KelerengBoard extends View {
         void aimChanged();
         void shotEnded(boolean hit);
         void placeRuler();
+        void guideAimed();
+        void guideMissed(boolean moved);
         void selectSector(int sector);
     }
 
@@ -32,7 +39,8 @@ final class KelerengBoard extends View {
     private final Typeface font;
     private final KelerengLesson lesson;
     private final Listener listener;
-    private ValueAnimator animator;
+    private final KelerengDrag drag;
+    private ValueAnimator animator, demo;
     private MarbleShot flying;
     private float fraction;
     private float tilt=TILT;
@@ -42,6 +50,7 @@ final class KelerengBoard extends View {
     KelerengBoard(Context context, Typeface font, KelerengLesson lesson, Listener listener) {
         super(context);
         this.font=font; this.lesson=lesson; this.listener=listener;
+        drag=new KelerengDrag(lesson);
         setClickable(true);
         setLayerType(View.LAYER_TYPE_SOFTWARE,null);
     }
@@ -53,6 +62,7 @@ final class KelerengBoard extends View {
     }
 
     void sync() {
+        if (lesson.guided()) { stopDemo(); drag.sync(); }
         KelerengLesson.Step s=lesson.current();
         if (lesson.worksheet()) setContentDescription("Diagram dua jejak. Pilih daerah A, B, C, atau D.");
         else if (s.hit) setContentDescription("Jejak merah dari pusat lingkaran dan garis acuan ke kanan."
@@ -62,7 +72,7 @@ final class KelerengBoard extends View {
     }
 
     boolean playing() { return animator!=null; }
-    void finishMotion() { if (animator!=null) animator.end(); }
+    void finishMotion() { stopDemo(); if (animator!=null) animator.end(); }
 
     void fire(boolean animate) {
         if (playing() || lesson.current().hit || lesson.worksheet()) return;
@@ -104,8 +114,105 @@ final class KelerengBoard extends View {
         canvas.save();
         canvas.translate(left,top); canvas.scale(scale,scale);
         if (lesson.worksheet()) drawWorksheet(canvas);
-        else drawArena(canvas);
+        else {
+            drawArena(canvas);
+            if (guiding()) drawDrag(canvas);
+        }
         canvas.restore();
+    }
+
+    // ---- geseran bidikan Nirokke ----
+
+    private static final int GREEN=0xff58cc02, DEEP=0xff3c8a00;
+    private static final Path FINGER=finger();
+
+    private boolean guiding() { return lesson.guided() && !lesson.finished && animator==null && drag.active(); }
+
+    /** Peragaan: tangan menggeser bidikan ke sasaran, lalu bidikan kembali untuk giliran anak. */
+    void demonstrate() {
+        if (!guiding() || drag.held() || demo!=null || !ValueAnimator.areAnimatorsEnabled()) return;
+        demo=ValueAnimator.ofFloat(0,1);
+        demo.setDuration(2100);
+        demo.setInterpolator(new LinearInterpolator());
+        demo.addUpdateListener(a->{
+            float t=(float)a.getAnimatedValue();
+            drag.demo=ease(t,.12f,.62f)-ease(t,.78f,1);
+            invalidate();
+        });
+        demo.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator animation) { demo=null; drag.demo=0; invalidate(); }
+        });
+        demo.start();
+    }
+    private void stopDemo() { if (demo!=null) demo.cancel(); }
+    private static float ease(float value,float from,float to) {
+        float t=Math.max(0,Math.min(1,(value-from)/(to-from)));
+        return t*t*(3-2*t);
+    }
+
+    private boolean dragTouch(MotionEvent e,double x,double y) {
+        switch(e.getActionMasked()){
+            case MotionEvent.ACTION_DOWN:
+                stopDemo();
+                if(!drag.grab(x,y)) return false;
+                getParent().requestDisallowInterceptTouchEvent(true);invalidate();return true;
+            case MotionEvent.ACTION_MOVE:
+            case MotionEvent.ACTION_UP:
+                if(!drag.held()) return false;
+                if(drag.move(x,y)) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                if(e.getActionMasked()==MotionEvent.ACTION_UP){performClick();release(true);}
+                invalidate();return true;
+            case MotionEvent.ACTION_CANCEL:
+                if(drag.held()) release(false);
+                return true;
+            default:return true;
+        }
+    }
+    private void release(boolean tell) {
+        getParent().requestDisallowInterceptTouchEvent(false);
+        boolean moved=drag.moved(), aimed=drag.drop();
+        if(!tell) return;
+        if(aimed) listener.guideAimed(); else listener.guideMissed(moved);
+    }
+
+    private void drawDrag(Canvas c) {
+        boolean still=!ValueAnimator.areAnimatorsEnabled(), idle=!drag.held();
+        float pulse=still || !idle?0:(float)Math.sin(SystemClock.uptimeMillis()/320.0);
+        float goalX=(float)drag.pathX(1), goalY=(float)drag.pathY(1);
+        float x=(float)drag.pathX(drag.demo), y=(float)drag.pathY(drag.demo);
+        if(idle){
+            double px=0,py=0,step=1/18.0;
+            for(double t=.18;t<.84;t+=step){
+                px=drag.pathX(t+step*.5);py=drag.pathY(t+step*.5);
+                line(c,drag.pathX(t),drag.pathY(t),px,py,GREEN,2.6f);
+            }
+            arrowHead(c,px,py,px-drag.pathX(.78),py-drag.pathY(.78),GREEN,7);
+        }
+        stroke(drag.snapped()?GREEN:DEEP,drag.snapped()?3.4f:2.2f);
+        for(int a=0;a<360;a+=drag.snapped()?360:30)
+            c.drawArc(goalX-14,goalY-14,goalX+14,goalY+14,a,drag.snapped()?360:17,false,paint);
+        stroke(0x6658cc02,3);if(idle)c.drawCircle(x,y,13+pulse*1.6f,paint);
+        dot(c,x,y,9,0xffffffff);dot(c,x,y,7,GREEN);
+        if(demo!=null && demo.getAnimatedFraction()<.8f) point(c,x,y);
+        if(!still && idle && demo==null) postInvalidateDelayed(33);
+    }
+    private void point(Canvas c,float x,float y) {
+        c.save();c.translate(x,y);c.rotate(-12);
+        fill(0xffffffff);c.drawPath(FINGER,paint);
+        stroke(0xff204a5a,1.9f);c.drawPath(FINGER,paint);
+        c.restore();
+    }
+    private static Path finger() {
+        Path p=new Path();
+        p.moveTo(-3,17);p.lineTo(-3,3);p.cubicTo(-3,-1,3,-1,3,3);p.lineTo(3,12);
+        p.quadTo(7,9,9,13);p.quadTo(13,11,15,15);p.quadTo(21,13,21,20);p.lineTo(20,27);
+        p.quadTo(19,35,12,35);p.lineTo(5,35);p.quadTo(0,35,-4,29);p.lineTo(-11,19);
+        p.cubicTo(-13,14,-8,13,-3,19);p.close();
+        return p;
+    }
+    @Override public boolean performAccessibilityAction(int action, Bundle arguments) {
+        if(action==AccessibilityNodeInfo.ACTION_CLICK && guiding()){listener.guideAimed();return true;}
+        return super.performAccessibilityAction(action,arguments);
     }
 
     private void fill(int color) {
@@ -165,7 +272,8 @@ final class KelerengBoard extends View {
         stroke(0xffd2bb96,4.8f);c.drawCircle(X,Y+1,93,paint);
         stroke(0xfffff9e7,3.2f);c.drawCircle(X,Y,93,paint);
         KelerengLesson.Step s=lesson.current();
-        MarbleShot shot=flying!=null?flying:lesson.shot();
+        MarbleShot shot=flying!=null?flying:guiding()
+                ?new MarbleShot(s.station,drag.aim()):lesson.shot();
         boolean struck=s.hit || (flying!=null && shot.hit && fraction>=.40f);
         double bx=shot.startX,by=shot.startY,tx=X,ty=Y;
         if(s.hit){
@@ -189,8 +297,10 @@ final class KelerengBoard extends View {
             // Show the distance actually travelled as the red marble rolls out.
             line(c,X,Y,tx,ty,RED,3.2f);
             double distance=Math.hypot(tx-X,ty-Y);
-            if(s.hit && distance<96)
-                dashed(c,tx,ty,X+96*shot.normalX,Y+96*shot.normalY,RED,1.6f);
+            // Dengan busur, garis bantu berhenti tepat sebelum garis skalanya.
+            int reach=s.ruler>0?88:96;
+            if(s.hit && distance<reach)
+                dashed(c,tx,ty,X+reach*shot.normalX,Y+reach*shot.normalY,RED,1.6f);
             if(distance>27)
                 arrowHead(c,tx-11*shot.normalX,ty-11*shot.normalY,shot.normalX,shot.normalY,RED,6);
             dot(c,X,Y,3.4f,INK);
@@ -298,6 +408,9 @@ final class KelerengBoard extends View {
     @Override public boolean onTouchEvent(MotionEvent e){
         if(scale<=0 || playing() || lesson.level==0 || lesson.current().correct)return false;
         double x=(e.getX()-left)/scale,y=(e.getY()-top)/scale;
+        if(lesson.guided()){
+            return guiding() && dragTouch(e,x,y);
+        }
         KelerengLesson.Step s=lesson.current();
         boolean aiming=!lesson.worksheet()&&!s.hit;
         if(!aiming && !lesson.worksheet() && s.ruler>=2)return false;

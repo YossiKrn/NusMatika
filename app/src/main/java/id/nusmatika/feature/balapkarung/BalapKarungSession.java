@@ -5,7 +5,6 @@ import java.util.Arrays;
 /** Offline lesson state. Race movement depends only on the supplied elapsed time. */
 public final class BalapKarungSession {
     public static final int NITENI = 0, NIROKKE = 1, NAMBAHI = 2, COMPLETE = 3;
-    public static final int RACE_DISTANCE = 12;
     public enum Feedback { NONE, INVALID, INCORRECT, CORRECT }
     public enum Quantity { DISTANCE, SPEED, TIME }
 
@@ -17,7 +16,7 @@ public final class BalapKarungSession {
         public final int seconds;
         public final String story;
 
-        private Question(Quantity unknown, int distance, int speed, int seconds, String story) {
+        Question(Quantity unknown, int distance, int speed, int seconds, String story) {
             this.unknown = unknown;
             this.distance = distance;
             this.speed = speed;
@@ -43,6 +42,9 @@ public final class BalapKarungSession {
             return "waktu = jarak ÷ kecepatan";
         }
 
+        /** Kalimat yang sudah ada rekamannya. */
+        String spokenFormula() { return formula() + ". Hitung hasilnya, lalu pilih satuan."; }
+
         public String calculation() {
             if (unknown == Quantity.DISTANCE) return speed + " × " + seconds;
             if (unknown == Quantity.SPEED) return distance + " ÷ " + seconds;
@@ -53,7 +55,6 @@ public final class BalapKarungSession {
     private static final int QUESTION_COUNT = 3;
     private static final int MAX_WORKING = 300;
     private static final String[] RACER_NAMES = {"Bima", "Raka", "Nara", "Tari"};
-    private static final double[] RACER_SPEEDS = {1.0, 1.5, 2.0, 3.0};
     private static final Question[] QUESTIONS = {
         new Question(Quantity.DISTANCE, 12, 2, 6,
                 "Nara melompat dengan kecepatan 2 m/detik selama 6 detik. Berapa jaraknya?"),
@@ -137,7 +138,9 @@ public final class BalapKarungSession {
         if (isTriangleLineIntro()) return triangleStep == 0
                 ? "Garis merah mendatar\nmenunjukkan pembagian."
                 : "Garis biru tegak\nmenunjukkan perkalian.";
-        Quantity quantity = getTriangleExample().unknown;
+        return triangleInstruction(getTriangleExample().unknown);
+    }
+    static String triangleInstruction(Quantity quantity) {
         return quantity == Quantity.DISTANCE ? "Yang dicari: jarak (J).\nJ dicari, jadi K dikali W."
                 : quantity == Quantity.SPEED ? "Yang dicari: kecepatan (K).\nK dicari, jadi J dibagi W."
                 : "Yang dicari: waktu (W).\nW dicari, jadi J dibagi K.";
@@ -347,19 +350,6 @@ public final class BalapKarungSession {
         return validRacer(racer) ? RACER_NAMES[racer] : "";
     }
 
-    public static double raceSpeed(int racer) {
-        return validRacer(racer) ? RACER_SPEEDS[racer] : 0.0;
-    }
-
-    public static double raceFinishSeconds(int racer) {
-        return validRacer(racer) ? RACE_DISTANCE / RACER_SPEEDS[racer] : 0.0;
-    }
-
-    public static double racePosition(int racer, double elapsedSeconds) {
-        if (!validRacer(racer) || Double.isNaN(elapsedSeconds) || elapsedSeconds <= 0) return 0.0;
-        return Math.min(RACE_DISTANCE, RACER_SPEEDS[racer] * elapsedSeconds);
-    }
-
     private int currentSlot() {
         if (stage == COMPLETE) return level == NITENI ? 0 : level == NIROKKE ? QUESTION_COUNT - 1 : QUESTIONS.length - 1;
         return stage == NAMBAHI ? QUESTION_COUNT + index : index;
@@ -367,7 +357,7 @@ public final class BalapKarungSession {
 
     private boolean isQuestionStage() { return stage == NIROKKE || stage == NAMBAHI; }
 
-    private static boolean validRacer(int racer) { return racer >= 0 && racer < RACER_SPEEDS.length; }
+    private static boolean validRacer(int racer) { return racer >= 0 && racer < RACER_NAMES.length; }
 
     private static void requireLevel(int level) {
         if (level < NITENI || level > NAMBAHI) throw new IllegalArgumentException("Unknown Balap Karung level");

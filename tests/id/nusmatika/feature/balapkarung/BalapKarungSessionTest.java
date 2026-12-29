@@ -7,8 +7,7 @@ public final class BalapKarungSessionTest {
     private static int failures;
 
     public static void main(String[] args) {
-        run("four racers share a finish line and retain distinct speeds", BalapKarungSessionTest::raceMotion);
-        run("race positions clamp invalid time and racer input", BalapKarungSessionTest::raceBounds);
+        run("racer names", BalapKarungSessionTest::racerNames);
         run("three guided quantities use their own units and calculations", BalapKarungSessionTest::guidedQuestions);
         run("each guided and independent page requires an explicit correct check", BalapKarungSessionTest::progressionGates);
         run("independent stories start blank and accept arbitrary working", BalapKarungSessionTest::independentWork);
@@ -72,36 +71,10 @@ public final class BalapKarungSessionTest {
             assert s.isLevelComplete();
         }
     }
-    private static void raceMotion() {
-        double[] speeds = {1.0, 1.5, 2.0, 3.0};
-        double[] finishes = {12.0, 8.0, 6.0, 4.0};
-        double[] afterThree = {3.0, 4.5, 6.0, 9.0};
+    private static void racerNames() {
         String[] names = {"Bima", "Raka", "Nara", "Tari"};
-        for (int racer = 0; racer < 4; racer++) {
-            eq(names[racer], BalapKarungSession.racerName(racer), "racer name");
-            near(speeds[racer], BalapKarungSession.raceSpeed(racer), "constant racer speed");
-            near(finishes[racer], BalapKarungSession.raceFinishSeconds(racer), "finish duration");
-            near(0.0, BalapKarungSession.racePosition(racer, 0), "starting line");
-            near(afterThree[racer], BalapKarungSession.racePosition(racer, 3), "position after three seconds");
-            near(12.0, BalapKarungSession.racePosition(racer, finishes[racer]), "exact finish");
-            near(12.0, BalapKarungSession.racePosition(racer, finishes[racer] + 100), "stays at finish");
-        }
-        near(12.0, BalapKarungSession.RACE_DISTANCE, "common race distance");
-    }
-
-    private static void raceBounds() {
-        for (int racer = 0; racer < 4; racer++) {
-            near(0.0, BalapKarungSession.racePosition(racer, -1), "negative elapsed time");
-            near(0.0, BalapKarungSession.racePosition(racer, Double.NaN), "NaN elapsed time");
-            near(0.0, BalapKarungSession.racePosition(racer, Double.NEGATIVE_INFINITY), "negative infinity");
-            near(12.0, BalapKarungSession.racePosition(racer, Double.POSITIVE_INFINITY), "positive infinity finishes");
-        }
-        for (int racer : new int[] {-1, 4, Integer.MAX_VALUE}) {
-            near(0.0, BalapKarungSession.raceSpeed(racer), "invalid racer speed");
-            near(0.0, BalapKarungSession.raceFinishSeconds(racer), "invalid racer finish");
-            near(0.0, BalapKarungSession.racePosition(racer, 2), "invalid racer position");
-            eq("", BalapKarungSession.racerName(racer), "invalid racer name");
-        }
+        for (int racer = 0; racer < 4; racer++) eq(names[racer], BalapKarungSession.racerName(racer), "racer name");
+        for (int racer : new int[] {-1, 4, Integer.MAX_VALUE}) eq("", BalapKarungSession.racerName(racer), "invalid racer name");
     }
 
     private static void guidedQuestions() {

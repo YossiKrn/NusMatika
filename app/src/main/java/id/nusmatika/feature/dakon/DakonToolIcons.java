@@ -7,7 +7,6 @@ import android.graphics.Path;
 
 /** Rounded, layered glyphs using the Dakon board's flat colors. */
 public final class DakonToolIcons {
-    static final int HELP = -1;
     private final Path curve = new Path();
 
     public void draw(Canvas canvas, DakonArtwork art, int tool, float x, float y) {
@@ -17,7 +16,6 @@ public final class DakonToolIcons {
             case DakonSession.REMOVE: drawEraser(canvas, art); break;
             case DakonLearningSession.UNDO: drawUndo(canvas, art); break;
             case DakonLearningSession.CLEAR: drawBin(canvas, art); break;
-            case HELP: drawHelp(canvas, art); break;
             default: break;
         }
         canvas.restoreToCount(saved);
@@ -56,15 +54,5 @@ public final class DakonToolIcons {
         art.round(canvas,-9.5f,-9.2f,19,4,2,0xFFFFC775);
         art.stroke(0xFFFFD79A,1.8f);
         canvas.drawLine(-2.4f,-2,-2.4f,5,art.paint);canvas.drawLine(2.4f,-2,2.4f,5,art.paint);
-    }
-
-    private void drawHelp(Canvas canvas, DakonArtwork art) {
-        art.fill(0xFF794ACA);canvas.drawCircle(0,1.5f,13,art.paint);
-        art.fill(0xFFA477EC);canvas.drawCircle(0,-.5f,13,art.paint);
-        curve.reset();curve.moveTo(-3.4f,-4.3f);
-        curve.cubicTo(-3.4f,-8.4f,4.7f,-8.4f,4.6f,-4);
-        curve.cubicTo(4.5f,-1.25f,.3f,-1.2f,.3f,1.65f);
-        art.stroke(0xFFFFFFFF,2.7f);canvas.drawPath(curve,art.paint);
-        art.fill(0xFFFFFFFF);canvas.drawCircle(.3f,6,1.45f,art.paint);
     }
 }

@@ -2,11 +2,8 @@ package id.nusmatika.core.template;
 
 import id.nusmatika.R;
 import id.nusmatika.core.ui.GameAudio;
-import id.nusmatika.core.ui.GameStyle;
-import id.nusmatika.core.ui.ThemeColor;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
@@ -36,7 +33,7 @@ public final class LessonVoice {
     private boolean enabled, active, ready, failed, released, narrating;
     private String line = "";
     private int serial;
-    private Button speaker;
+    private SoundButton speaker;
     private static final Map<String, Integer> clips = new HashMap<>();
 
     public LessonVoice(Context context, boolean enabled, Runnable onUnavailable) {
@@ -54,8 +51,8 @@ public final class LessonVoice {
 
     public Button speaker(GameUi ui) {
         if (speaker == null) {
-            speaker = ui.button("", this::toggle);
-            speaker.setPadding(ui.dp(12), 0, 0, ui.dp(GameStyle.LIP));
+            speaker = new SoundButton(ui.context);
+            GameAudio.onClick(speaker, this::toggle);
             updateButton();
         }
         return speaker;
@@ -63,10 +60,7 @@ public final class LessonVoice {
 
     private void updateButton() {
         if (speaker == null) return;
-        speaker.setCompoundDrawablesWithIntrinsicBounds(enabled ? R.drawable.petak_sound_on
-                : R.drawable.petak_sound_off, 0, 0, 0);
-        speaker.setCompoundDrawableTintList(ColorStateList.valueOf(enabled ? ThemeColor.current().ink : GameStyle.MUTED));
-        speaker.setSelected(enabled);
+        speaker.on(enabled);
         String label = failed ? "Coba suara lagi" : enabled ? "Matikan suara" : "Dengarkan petunjuk";
         speaker.setContentDescription(label);
         speaker.setTooltipText(label);

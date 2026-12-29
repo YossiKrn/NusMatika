@@ -1,10 +1,13 @@
 package id.nusmatika.feature.kelereng;
 
+import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.ui.GameAudio;
 
 import id.nusmatika.core.template.AnswerField;
 import id.nusmatika.core.template.Choices;
 import id.nusmatika.core.template.GameUi;
+import id.nusmatika.core.template.HintButton;
+import id.nusmatika.core.template.HintSheet;
 import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.LessonVoice;
 
@@ -26,6 +29,10 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     private LessonVoice voice;
     private GameUi ui;
     private KelerengBoard board;
+    private KelerengGuide guide;
+    private HintButton hint;
+    private HintSheet hints;
+    private boolean demonstrated;
     private Choices kinds, sectors;
     private AnswerField degrees, reason;
     private String note="";
@@ -41,10 +48,12 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         ui=page.ui;
         voice=new LessonVoice(this, state!=null && state.getBoolean("guide"), null);
         board=new KelerengBoard(this,ui.bold,lesson,this);
+        hint=new HintButton(this,this::showHint);hints=new HintSheet(this);
         if(lesson.finished)celebrate();else render(true);
     }
     private void render(boolean toTop){
         if(celebrating)return;
+        if(lesson.guided()){renderGuide(toTop);return;}
         page.clear(toTop);
         degrees=null;reason=null;kinds=null;sectors=null;
         KelerengLesson.Step s=lesson.current();
@@ -65,10 +74,11 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
             title=lesson.level==2?"Buat sudutmu sendiri":"Bidik dan ukur";
             if(!s.hit)instruction=lesson.level==2?"Pilih posisi awal. Geser bidikan biru, lalu sentil sampai mengenai merah.":
                     "Sentuh atau geser ke arah kelereng merah, lalu tekan Sentil.";
-            else if(s.ruler==0 && lesson.level==1)instruction="Pasang pusat busur di titik awal jejak merah.";
+            else if(s.ruler==0 && lesson.measuring())instruction="Pasang pusat busur di titik awal jejak merah.";
             else if(s.ruler==1)instruction="Sejajarkan tanda 0° pada busur dengan garis acuan ke kanan.";
             else instruction="Ukur dari garis 0° ke jejak merah. Berapa besar sudutnya?";
         }
+        if(!lesson.hintText().isEmpty())page.addHeaderAction(hint);
         page.addHeaderAction(voice.speaker(ui));
         voice.guide(instruction);
         page.title(stage+" · "+counter,title);
@@ -111,6 +121,58 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         page.progress((lesson.page+stepProgress())/lesson.steps.length);
     }
 
+    /** Nirokke: bidikan digeser, busur dipasang lewat tombol, lalu sudut dan jenisnya dipilih. Tanpa mengetik. */
+    private void renderGuide(boolean toTop){
+        page.clear(toTop);
+        KelerengLesson.Step s=lesson.current();
+        KelerengLesson.Guide step=lesson.guide();
+        int degree=lesson.expected();
+        String text,spoken="";
+        switch(step){
+            // Kalimat "spoken" sudah punya rekaman.
+            case AIM:text="Geser bulatan hijau ke kelereng merah.";
+                spoken="Sentuh atau geser ke arah kelereng merah, lalu tekan Sentil.";break;
+            case SHOOT:text="Bidikannya pas! Sekarang tekan Sentil.";break;
+            case PLACE:text=spoken="Pasang pusat busur di titik awal jejak merah.";break;
+            case ALIGN:text=spoken="Sejajarkan tanda 0° pada busur dengan garis acuan ke kanan.";break;
+            case READ:text=spoken="Ukur dari garis 0° ke jejak merah. Berapa besar sudutnya?";break;
+            case KIND:text="Sudut "+degree+"° termasuk jenis apa?";break;
+            default:text="Hebat, sudutnya sudah terukur!";
+        }
+        page.addHeaderAction(voice.speaker(ui));
+        voice.guide(spoken);
+        page.title(KelerengLesson.STAGES[lesson.level]+" · "+(lesson.page+1)+"/"+lesson.steps.length,"Bidik dan ukur");
+        if(guide==null)guide=new KelerengGuide(this,ui);
+        guide.say(text,s.correct?BaraTutor.CHEER:note.isEmpty()?BaraTutor.LISTEN:BaraTutor.PUZZLED);
+        page.add(guide,6);
+        page.add(board,8);board.sync();
+        if(step==KelerengLesson.Guide.READ){
+            int[] values=lesson.degreeChoices();
+            page.add(ui.choices(3,index->answered(lesson.chooseDegrees(values[index])),
+                    values[0]+"°",values[1]+"°",values[2]+"°"),12);
+        }else if(step==KelerengLesson.Guide.KIND){
+            page.add(ui.choices(3,index->answered(lesson.chooseKind(index+1)),
+                    KelerengLesson.KINDS[1],KelerengLesson.KINDS[2],KelerengLesson.KINDS[3]),12);
+        }
+        setFooter();
+        page.progress((lesson.page+stepProgress())/lesson.steps.length);
+        // Gerakannya diperagakan sekali di ronde pertama; selanjutnya lewat tombol.
+        if(lesson.page==0 && step==KelerengLesson.Guide.AIM && !demonstrated){
+            demonstrated=true;board.postDelayed(board::demonstrate,450);
+        }
+    }
+    private void answered(String error){
+        if(celebrating)return;
+        note=error;GameAudio.answer(error.isEmpty());save();render(false);
+    }
+    @Override public void guideAimed(){
+        lesson.guideAimed();note="";GameAudio.tap();save();render(false);
+    }
+    @Override public void guideMissed(boolean moved){
+        note=moved?"Belum pas. Geser sampai tepat di kelereng merah.":"Tahan, lalu geser mengikuti panah hijau.";
+        render(false);
+    }
+
     private void addNarration(String words){
         TextView caption=ui.text(words,16,false);page.add(caption,12);
         if(!ValueAnimator.areAnimatorsEnabled() || ((android.view.accessibility.AccessibilityManager)
@@ -129,11 +191,18 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
             }
         });
     }
+    private void showHint(){
+        if(celebrating || board.playing())return;
+        page.hideKeyboard();
+        hints.show(lesson.hintText(),hint::requestFocus);
+    }
     private float stepProgress(){
         KelerengLesson.Step s=lesson.current();
         if(s.correct || (lesson.level==0 && lesson.page==2))return 1;
         if(lesson.level==0)return s.hit?.64f:0;
         if(lesson.worksheet())return s.sector>=0?.3f:0;
+        if(lesson.guided() && lesson.guide()==KelerengLesson.Guide.KIND)return .75f;
+        if(lesson.guided() && lesson.guide()==KelerengLesson.Guide.SHOOT)return .15f;
         return s.hit?.30f+.10f*s.ruler:0;
     }
     private boolean retryBesideMeasure(){
@@ -164,18 +233,31 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         KelerengLesson.Step s=lesson.current();
         boolean last=lesson.page==lesson.steps.length-1;
         String action;
-        if(lesson.level==0)action=lesson.page==1 && !s.hit?"Lihat sentilan":last?"Selesai":"Lanjut";
+        if(lesson.guided())action=guideAction(last);
+        else if(lesson.level==0)action=lesson.page==1 && !s.hit?"Lihat sentilan":last?"Selesai":"Lanjut";
         else if(s.correct)action=last?"Selesai":"Lanjut";
         else if(lesson.worksheet())action="Periksa";
         else if(!s.hit)action="Sentil";
-        else if(lesson.level==1 && s.ruler<2)action=s.ruler==0?"Pasang busur":"Sejajarkan 0°";
+        else if(lesson.level==3 && s.ruler<2)action=s.ruler==0?"Pasang busur":"Sejajarkan 0°";
         else action="Periksa";
         page.primary(action,this::primary);page.primaryBusy(board.playing());
+        if(lesson.guided())page.primaryEnabled(s.correct || !board.playing() && !action.equals("Lanjut"));
         if(s.correct)page.correct("Tepat!  "+lesson.expected()+"° · "+KelerengLesson.KINDS[KelerengLesson.kind(lesson.expected())]);
         else if(note.isEmpty())page.clearMessage();
         else page.wrong(note);
     }
 
+    /** Tombol Nirokke; "Lanjut" baru menyala setelah rondenya benar. */
+    private String guideAction(boolean last){
+        switch(lesson.guide()){
+            case AIM:return ValueAnimator.areAnimatorsEnabled()?"Lihat gerakan":"Lanjut";
+            case SHOOT:return "Sentil";
+            case PLACE:return "Pasang busur";
+            case ALIGN:return "Sejajarkan 0°";
+            case DONE:return last?"Selesai":"Lanjut";
+            default:return "Lanjut";
+        }
+    }
     private void primary(){
         if(celebrating || board.playing())return;
         KelerengLesson.Step s=lesson.current();
@@ -184,8 +266,14 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
             advance();return;
         }
         if(s.correct){advance();return;}
+        if(lesson.guided()){
+            if(lesson.guide()==KelerengLesson.Guide.SHOOT)fire();
+            else if(lesson.guide()==KelerengLesson.Guide.AIM)board.demonstrate();
+            else placeRuler();
+            return;
+        }
         if(!lesson.worksheet() && !s.hit){fire();return;}
-        if(lesson.level==1 && s.ruler<2){placeRuler();return;}
+        if(lesson.level==3 && s.ruler<2){placeRuler();return;}
         String error=lesson.check();page.hideKeyboard();
         GameAudio.answer(error.isEmpty());
         if(!error.isEmpty()){
@@ -240,5 +328,5 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     @Override protected void onSaveInstanceState(Bundle b){save();if(voice!=null)b.putBoolean("guide",voice.enabled());super.onSaveInstanceState(b);}
     @Override protected void onResume(){super.onResume();if(voice!=null&&!celebrating)voice.resume();}
     @Override protected void onPause(){if(voice!=null)voice.pause();if(board!=null)board.finishMotion();save();super.onPause();}
-    @Override protected void onDestroy(){if(voice!=null)voice.release();super.onDestroy();}
+    @Override protected void onDestroy(){if(voice!=null)voice.release();if(hints!=null)hints.release();super.onDestroy();}
 }

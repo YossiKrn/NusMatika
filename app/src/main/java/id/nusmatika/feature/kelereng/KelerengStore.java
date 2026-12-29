@@ -16,11 +16,12 @@ final class KelerengStore implements LearningPathStore {
     private String key(int level) { return "level-" + level; }
     @Override public boolean isCompleted(int level) { return (prefs.getInt("completed", 0) & (1 << level)) != 0; }
     @Override public boolean isUnlocked(int level) {
-        return level >= 0 && level < 3 && (level == 0 || isCompleted(level - 1));
+        return level >= 0 && level < KelerengLesson.STAGES.length && (level == 0 || isCompleted(level - 1));
     }
     @Override public int currentLevel() {
-        for (int i = 0; i < 2; i++) if (!isCompleted(i)) return i;
-        return 2;
+        int last = KelerengLesson.STAGES.length - 1;
+        for (int i = 0; i < last; i++) if (!isCompleted(i)) return i;
+        return last;
     }
     @Override public boolean hasSession(int level) { return prefs.contains(key(level)); }
     @Override public boolean isSessionComplete(int level) { return load(level).finished; }
@@ -49,6 +50,7 @@ final class KelerengStore implements LearningPathStore {
                 s.reason = item.optString("reason");
                 s.correct = item.optBoolean("correct");
             }
+            if (lesson.guided()) lesson.prepareGuide();
             return lesson;
         } catch (JSONException e) { return new KelerengLesson(level); }
     }

@@ -31,9 +31,11 @@ final class UnitButton extends Button {
         canvas.scale(getWidth() / WIDTH, getHeight() / HEIGHT);
         GameStyle.raised(canvas, art.paint, 0, 0, WIDTH, HEIGHT, down);
         art.text(canvas, getText().toString(), 39, 26 + down, 14, GameStyle.BOLD, GameStyle.INK, true);
-        art.stroke(ThemeColor.current().ink, 2.6f);
-        canvas.drawLine(73, 19 + down, 77.5f, 23.5f + down, art.paint);
-        canvas.drawLine(77.5f, 23.5f + down, 82, 19 + down, art.paint);
+        if (isEnabled()) {
+            art.stroke(ThemeColor.current().ink, 2.6f);
+            canvas.drawLine(73, 19 + down, 77.5f, 23.5f + down, art.paint);
+            canvas.drawLine(77.5f, 23.5f + down, 82, 19 + down, art.paint);
+        }
         if (isFocused()) {
             art.stroke(DakonArtwork.BLUE, 2);
             canvas.drawRoundRect(1, 1, WIDTH - 1, HEIGHT - 1, GameStyle.BUTTON_RADIUS, GameStyle.BUTTON_RADIUS, art.paint);

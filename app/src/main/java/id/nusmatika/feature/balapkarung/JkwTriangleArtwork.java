@@ -13,7 +13,12 @@ public final class JkwTriangleArtwork {
     private final DakonArtwork art;
     private final Path outline = new Path(), lines = new Path();
 
-    public JkwTriangleArtwork(Context context) {
+    private final float words;
+
+    public JkwTriangleArtwork(Context context) { this(context, 19); }
+    /** {@code words} ukuran nama dan operasinya; diperbesar bila segitiganya kecil. */
+    JkwTriangleArtwork(Context context, float words) {
+        this.words = words;
         art = new DakonArtwork(context);
         outline.moveTo(166,38); outline.quadTo(180,12,194,38); outline.lineTo(332,314);
         outline.quadTo(346,342,314,342); outline.lineTo(46,342); outline.quadTo(14,342,28,314); outline.close();
@@ -22,9 +27,6 @@ public final class JkwTriangleArtwork {
     private float left(RectF b,float s) { return b.centerX()-180*s; }
     private float top(RectF b,float s) { return b.centerY()-226*s; }
 
-    public void draw(Canvas c, RectF bounds, BalapKarungSession.Quantity hidden) {
-        drawAnimated(c,bounds,hidden,hidden,1,null);
-    }
     /** Tulisan yang disembunyikan berganti dari {@code before} ke {@code hidden} seiring {@code change} 0..1. */
     public void drawAnimated(Canvas c,RectF bounds,BalapKarungSession.Quantity before,BalapKarungSession.Quantity hidden,float change,JkwTutorialMotion.Frame frame){
         float s=scale(bounds);if(s<=0)return;
@@ -50,7 +52,7 @@ public final class JkwTriangleArtwork {
     private void part(Canvas c,String letter,String name,float x,float letterY,float nameY,float alpha){
         if(alpha<=0)return;
         int layer=alpha<1?c.saveLayerAlpha(new RectF(x-62,letterY-60,x+62,nameY+10),Math.round(255*alpha)):c.save();
-        label(c,letter,x,letterY,66,900);label(c,name,x,nameY,19,850);
+        label(c,letter,x,letterY,66,900);label(c,name,x,nameY,words,850);
         c.restoreToCount(layer);
     }
     private void operation(Canvas c,boolean division,float alpha,float pulse){
@@ -60,24 +62,11 @@ public final class JkwTriangleArtwork {
         // Move away from the divider, retaining the approved gap at the arrow tip.
         c.translate(division?-4*pulse:0,division?0:4*pulse);
         int color=division?DIVIDE:MULTIPLY;
-        art.text(c,division?"Dibagi":"Dikali",division?48:180,division?166:434,19,850,color,true);
+        art.text(c,division?"Dibagi":"Dikali",division?48:180,division?166:434,words,850,color,true);
         art.stroke(color,3.5f+.5f*pulse);lines.reset();
         if(division){lines.moveTo(18,184);lines.lineTo(88,184);lines.moveTo(80,178);lines.lineTo(88,184);lines.lineTo(80,190);}
         else{lines.moveTo(180,405);lines.lineTo(180,362);lines.moveTo(174,370);lines.lineTo(180,362);lines.lineTo(186,370);}
         c.drawPath(lines,art.paint);c.restoreToCount(layer);
-    }
-    /** Small permanent aid: letters and dividers stay legible without tiny captions. */
-    public void drawCompact(Canvas c,RectF bounds,BalapKarungSession.Quantity hidden){
-        float s=Math.min(bounds.width()/336f,bounds.height()/336f);if(s<=0)return;
-        int saved=c.save();c.translate(bounds.centerX()-180*s,bounds.centerY()-188*s);c.scale(s,s);
-        int depth=c.save();c.translate(0,6);c.clipPath(outline);face(c,0xFF46A302,0xFFE34955,0xFF008CCB);c.restoreToCount(depth);
-        int surface=c.save();c.clipPath(outline);face(c,DakonArtwork.GREEN,0xFFFF8585,DakonArtwork.BLUE);
-        art.stroke(DIVIDE,8);c.drawLine(62,184,298,184,art.paint);c.restoreToCount(surface);
-        art.stroke(MULTIPLY,8);art.paint.setStrokeCap(android.graphics.Paint.Cap.BUTT);c.drawLine(180,188,180,348,art.paint);
-        if(hidden!=BalapKarungSession.Quantity.DISTANCE)label(c,"J",180,128,72,900);
-        if(hidden!=BalapKarungSession.Quantity.SPEED)label(c,"K",109,282,72,900);
-        if(hidden!=BalapKarungSession.Quantity.TIME)label(c,"W",251,282,72,900);
-        c.restoreToCount(saved);
     }
     private void face(Canvas c,int green,int coral,int blue) {
         art.fill(green);c.drawRect(0,0,360,184,art.paint);

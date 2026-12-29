@@ -219,13 +219,21 @@ public final class SackRacerArtwork {
         void draw(Canvas c,Paint filter){if(pixels!=null)c.drawBitmap(pixels,null,bounds,filter);}
     }
 
-    static void drawRace(Canvas canvas, RaceSprites sprites, int actor, float startX, float trackWidth, float groundY, float scale,
-                         float seconds, float finish, float afterRace, float idleTime,
-                         boolean reducedMotion) {
+    /** Gerak melompat ditentukan oleh {@code style}; lihat {@link SackRaceMotion}. */
+    static void drawRace(Canvas canvas, RaceSprites sprites, int actor, int style, float startX, float trackWidth,
+                         float groundY, float scale, float seconds, float finish, boolean reducedMotion) {
         SackRaceMotion.Pose motion = MOTION.get();
-        SackRaceMotion.race(actor, seconds, finish, afterRace, idleTime, reducedMotion, motion);
+        SackRaceMotion.race(style, seconds, finish, reducedMotion, motion);
         drawPose(canvas, actor, startX+trackWidth*motion.progress, groundY, scale, motion,sprites);
     }
+    static void drawWaiting(Canvas canvas, RaceSprites sprites, int actor, float x, float groundY, float scale,
+                            float idle, float sincePick, boolean reducedMotion) {
+        SackRaceMotion.Pose motion = MOTION.get();
+        SackRaceMotion.waiting(actor, idle, sincePick, reducedMotion, motion);
+        drawPose(canvas, actor, x, groundY, scale, motion,sprites);
+    }
+    /** Tinggi lompatan pelari yang terakhir digambar. */
+    static float lift() { return MOTION.get().lift; }
 
     private static void drawPose(Canvas canvas, int id, float x, float y, float scale,
                                  SackRaceMotion.Pose pose,RaceSprites sprites) {

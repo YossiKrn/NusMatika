@@ -1,7 +1,3 @@
--- Rancangan database NusMatika untuk Supabase.
--- Jalankan satu kali di SQL Editor. Panduan: docs/PERSIAPAN_LOGIN.md
--- Jika ada satu perintah yang gagal, seluruhnya dibatalkan.
-
 begin;
 
 -- Satu baris per pemain. UUID berasal dari akun Supabase.

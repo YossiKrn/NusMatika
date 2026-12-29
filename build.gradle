@@ -5,10 +5,10 @@ plugins {
 
 // The existing executable JVM tests live outside Android's JUnit source set.
 def pureModels = ['DakonSession', 'BoardGeometry', 'WorksheetState', 'WorksheetLayout',
-        'BalapKarungSession', 'BalapLearningProgress', 'JkwTutorialMotion', 'WelcomeMotion',
+        'BalapKarungSession', 'BalapLearningProgress', 'TebakJuaraSession', 'JkwTutorialMotion', 'CharacterMotion', 'SackRaceMotion', 'WelcomeMotion',
         'DakonLearningSession', 'SeedMotion', 'PetakUmpetCatalog', 'PetakUmpetSession', 'PetakUmpetProgress',
         'PetakUmpetAssemblyModel', 'PetakUmpetGuide', 'EngklekNet', 'EngklekCatalog', 'EngklekSession', 'LearningPathStore', 'LearningPathProgress', 'GeometryLevelStore', 'PetakUmpetHiding',
-        'KelerengLesson', 'MarbleShot', 'NiteniStep']
+        'KelerengLesson', 'KelerengDrag', 'MarbleShot', 'NiteniStep']
 def logicClasses = layout.buildDirectory.dir('logic-tests')
 tasks.register('compileLogicTests', JavaCompile) {
     source = fileTree('app/src/main/java') { include pureModels.collect { "**/${it}.java".toString() } } + fileTree('tests') { include '**/*.java' }
@@ -20,7 +20,7 @@ tasks.register('compileLogicTests', JavaCompile) {
     options.compilerArgs.addAll(['-Xlint:all,-options', '-Werror'])
 }
 def testPrograms = ['DakonSessionTest', 'BoardGeometryTest', 'WorksheetStateTest',
-        'BalapKarungSessionTest', 'JkwTutorialTest', 'JkwGuidedLessonTest',
+        'BalapKarungSessionTest', 'TebakJuaraTest', 'SackRaceMotionTest', 'JkwTutorialTest', 'JkwGuidedLessonTest',
         'JkwTutorialMotionTest', 'WelcomeMotionTest', 'DakonLearningSessionTest', 'SeedMotionTest', 'PetakUmpetSessionTest',
         'AssemblyModelTest', 'EngklekTest', 'GeometryCourseTest', 'KelerengTest']
 def logicTasks = testPrograms.collect { program ->

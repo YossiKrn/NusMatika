@@ -14,6 +14,7 @@
         <activity android:name=".feature.petakumpet.PetakUmpetActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".feature.dakon.DakonLearningActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".feature.balapkarung.BalapKarungActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".feature.balapkarung.TebakJuaraActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".feature.engklek.EngklekMapActivity" android:screenOrientation="portrait" android:exported="false" />
         <activity android:name=".core.peta.LearningStageMenuActivity" android:screenOrientation="portrait" android:exported="false" />
         <activity android:name=".feature.engklek.EngklekNambahiActivity" android:screenOrientation="portrait" android:exported="false" />

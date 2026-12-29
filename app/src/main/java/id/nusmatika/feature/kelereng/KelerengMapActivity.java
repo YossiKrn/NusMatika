@@ -6,7 +6,7 @@ import id.nusmatika.core.peta.LearningPathMapActivity;
 import android.app.Activity;
 
 public final class KelerengMapActivity extends LearningPathMapActivity {
-    private static final String[] TOPICS = {"Kelereng & jejak sudut", "Bidik dan ukur sudut", "Sudut berpasangan & LKPD"};
+    private static final String[] TOPICS = {"Kelereng & jejak sudut", "Bidik dan ukur sudut", "Sudut berpasangan & LKPD", "Bidik & ukur sendiri"};
     @Override protected LearningPathStore createLearningStore() { return new KelerengStore(this); }
     @Override protected String courseTitle() { return "Kelereng"; }
     @Override protected int levelCount() { return KelerengLesson.STAGES.length; }

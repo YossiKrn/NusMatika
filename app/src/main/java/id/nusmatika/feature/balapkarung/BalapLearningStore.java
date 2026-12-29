@@ -8,7 +8,7 @@ import android.content.SharedPreferences;
 /** Per-node progress; the former BK1 lesson and its sound preference remain untouched. */
 public final class BalapLearningStore implements LearningPathStore {
     public static final int LEVEL_COUNT = BalapLearningProgress.LEVEL_COUNT;
-    private static final String COMPLETED = "completed-levels";
+    private static final String COMPLETED = "completed-levels", TYPED_RACE = "nambahi-race";
     private final SharedPreferences preferences;
     private final BalapLearningProgress progress;
 
@@ -18,7 +18,7 @@ public final class BalapLearningStore implements LearningPathStore {
         boolean migrated = preferences.getBoolean("legacy-imported", false);
         String[] snapshots = new String[LEVEL_COUNT];
         for (int level = 0; level < LEVEL_COUNT; level++) snapshots[level] = preferences.getString(sessionKey(level), null);
-        progress = new BalapLearningProgress(snapshots, preferences.getInt(COMPLETED, 0));
+        progress = new BalapLearningProgress(snapshots, preferences.getInt(COMPLETED, 0), preferences.getString(TYPED_RACE, null));
         if (!migrated) {
             String encoded = legacy.getString("session", "");
             if (!encoded.isEmpty()) {
@@ -37,6 +37,10 @@ public final class BalapLearningStore implements LearningPathStore {
     public void saveSession(BalapKarungSession session) { if(session.getStage()==1||session.getStage()==2)
             preferences.edit().putString("unit-"+session.getLevel()+"-"+session.getIndex(),session.selectedUnit).apply();
         progress.saveSession(session); persist(); }
+    public TebakJuaraSession loadRace() { return progress.loadRace(); }
+    public TebakJuaraSession loadTypedRace() { return progress.loadTypedRace(); }
+    public boolean needsTypedRace() { return progress.needsTypedRace(); }
+    public void saveRace(TebakJuaraSession session) { progress.saveRace(session); persist(); }
     @Override public boolean hasSession(int level) { return progress.hasSession(level); }
     @Override public boolean isUnlocked(int level) { return progress.isUnlocked(level); }
     @Override public boolean isCompleted(int level) { return progress.isCompleted(level); }
@@ -54,6 +58,8 @@ public final class BalapLearningStore implements LearningPathStore {
             String encoded = progress.encodedSession(level);
             if (encoded != null) editor.putString(sessionKey(level), encoded);
         }
+        // Nilai null menghapus simpanannya, yaitu saat Nambahi diulang.
+        editor.putString(TYPED_RACE, progress.encodedTypedRace());
         // Commit before returning to the map so its newly constructed store sees the unlock.
         editor.commit();
     }
