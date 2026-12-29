@@ -49,7 +49,7 @@ public final class PetakUmpetCatalog {
     private static Piece unit(Kind kind, int x, int z) {
         return new Piece(kind, x, 0, z, 1, 1, 1);
     }
-    // x dari kiri, z dari alas. Urutan keping mengikuti pencarian, bukan urutan pemasangan.
+    // x dari kiri, z dari alas. Indeks keping tetap sama meskipun urutan pencarian bebas.
     private static final Piece[][] TARGETS = {
         { block(0, 0, false), unit(Kind.KUBUS, 0, 5), block(2, 0, false),
           block(0, 1, true), unit(Kind.KUBUS, 4, 0), block(0, 3, true) },
@@ -131,7 +131,8 @@ public final class PetakUmpetCatalog {
         return -1;
     }
     public static String levelTitle(int level) {
-        return level==0?"Niteni":level==1?"Nirokke":level>=2&&level<LEVEL_COUNT?"Nambahi " + (level-1):"";
+        return level == 0 ? "Niteni" : level == 1 ? "Nirokke"
+                : level >= 2 && level < LEVEL_COUNT ? "Nambahi" : "";
     }
     private static void requireItem(int item) { if(!validItem(item))throw new IllegalArgumentException("Unknown hidden piece"); }
     private static void requireScene(int level) { if(level<0||level>=LEVEL_COUNT)throw new IllegalArgumentException("Not a search lesson"); }

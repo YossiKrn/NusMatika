@@ -8,7 +8,7 @@ def pureModels = ['DakonSession', 'BoardGeometry', 'WorksheetState', 'WorksheetL
         'BalapKarungSession', 'BalapLearningProgress', 'JkwTutorialMotion', 'WelcomeMotion',
         'DakonLearningSession', 'SeedMotion', 'PetakUmpetCatalog', 'PetakUmpetSession', 'PetakUmpetProgress',
         'PetakUmpetAssemblyModel', 'PetakUmpetGuide', 'EngklekNet', 'EngklekCatalog', 'EngklekSession', 'LearningPathStore', 'LearningPathProgress', 'GeometryLevelStore', 'PetakUmpetHiding',
-        'KelerengLesson', 'MarbleShot']
+        'KelerengLesson', 'MarbleShot', 'NiteniStep']
 def logicClasses = layout.buildDirectory.dir('logic-tests')
 tasks.register('compileLogicTests', JavaCompile) {
     source = fileTree('app/src/main/java') { include pureModels.collect { "**/${it}.java".toString() } } + fileTree('tests') { include '**/*.java' }

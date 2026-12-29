@@ -15,7 +15,7 @@ public final class GeometryCourseTest {
     private static final class Stages implements LearningPathStore {
         int completed, sessions, finished, restarted;
         @Override public int currentLevel(){return 0;}
-        @Override public boolean isUnlocked(int stage){return stage>=0 && stage<4 && (completed & ((1<<stage)-1))==((1<<stage)-1);}
+        @Override public boolean isUnlocked(int stage){return stage>=0 && stage<6 && (completed & ((1<<stage)-1))==((1<<stage)-1);}
         @Override public boolean isCompleted(int stage){return (completed&(1<<stage))!=0;}
         @Override public boolean hasSession(int stage){return (sessions&(1<<stage))!=0;}
         @Override public boolean isSessionComplete(int stage){return (finished&(1<<stage))!=0;}
@@ -23,36 +23,51 @@ public final class GeometryCourseTest {
         @Override public void restartSession(int stage){restarted|=1<<stage;sessions|=1<<stage;finished&=~(1<<stage);}
     }
     public static void main(String[] arguments) {
-        Stages phases=new Stages();
-        GeometryLevelStore map=new GeometryLevelStore(phases);
-        verify(LearningPathProgress.NODE_COUNT==3,"Preparation plus two numbered level slots");
-        verify(map.isUnlocked(0)&&!map.isUnlocked(1)&&!map.isUnlocked(2),"Only preparation starts unlocked");
-        verify(!map.isUnlocked(-1)&&!map.isUnlocked(3),"No invalid map node is playable");
-        verify(!map.hasSession(0)&&!map.isCompleted(0),"Fresh preparation starts blank");
-        verify(map.lessonStage(0)==-1&&map.lessonStage(1)==2&&map.lessonStage(2)==-1,
-                "Geometry Level 1 maps to existing Nambahi, not Nirokke");
-        phases.completed=1;phases.sessions=1;phases.finished=1;
-        verify(!map.isCompleted(0)&&!map.isUnlocked(1),"Niteni alone does not unlock Level 1");
-        verify(map.hasSession(0)&&!map.isSessionComplete(0),"Phase progress remains in preparation");
-        phases.completed=3;phases.sessions=3;phases.finished=3;
-        verify(map.isCompleted(0)&&map.isSessionComplete(0),"Niteni plus Nirokke completes preparation");
-        verify(map.isUnlocked(1)&&map.currentLevel()==1,"Preparation unlocks Nambahi Level 1");
-        verify(!map.isUnlocked(2),"Unpublished Level 2 stays locked");
-        phases.completed=7;phases.sessions=7;phases.finished=7;
-        verify(map.isCompleted(1)&&map.isSessionComplete(1),"Old Nambahi progress appears on Level 1");
-        verify(!map.isUnlocked(2)&&!map.isCompleted(2),"Old progress cannot unlock unpublished content");
-        map.restartSession(2);
-        verify(phases.restarted==0,"Cannot restart unpublished Level 2");
-        map.restartSession(0);
-        verify(phases.restarted==3&&phases.completed==7,"Preparation replay retains earned progress");
-        verify((phases.finished&4)!=0,"Preparation replay retains Nambahi work");
-        verify(map.isUnlocked(1)&&map.isCompleted(0),"Replay does not re-lock Level 1");
-        verify(map.progressTitle(0).contains("Niteni")&&map.progressTitle(0).contains("Nirokke"),
-                "Preparation names both learning stages");
-        phases.restarted=0;phases.finished=7;
-        map.restartSession(1);
-        verify(phases.restarted==4&&phases.finished==3,"Level 1 replay does not reset preparation");
-        verify(phases.completed==7,"Level 1 replay preserves earned flags");
+        verify(GeometryLevelStore.MISSION_COUNT == 4, "Four geometry missions");
+        for (boolean petak : new boolean[]{true,false}) {
+            Stages phases = new Stages();
+            GeometryLevelStore map = petak ? GeometryLevelStore.petakUmpet(phases) : GeometryLevelStore.engklek(phases);
+            verify(map.isUnlocked(0) && !map.isUnlocked(1) && !map.isUnlocked(2) && !map.isUnlocked(3),
+                    "Only Niteni starts unlocked");
+            verify(!map.isUnlocked(-1) && !map.isUnlocked(4) && map.lessonStage(4) == -1,
+                    "No invalid mission is playable");
+            verify(!map.hasSession(0) && !map.isCompleted(0), "Fresh Niteni starts blank");
+            int[] nodes = petak ? new int[]{0,1,2,2,3,3} : new int[]{0,1,2,3};
+            for (int stage=0; stage<nodes.length; stage++) {
+                int node = nodes[stage];
+                verify(map.currentLevel() == node && map.isUnlocked(node), "Current mission opens in order");
+                verify(map.lessonStage(node) == stage, "Resume existing stored stage " + stage);
+                verify(!map.isUnlocked(node+1), "No skipping missions");
+                if (petak) {
+                    String expected = node == 0 ? "Niteni" : node == 1 ? "Nirokke" : "Nambahi";
+                    verify(PetakUmpetCatalog.levelTitle(stage).equals(expected), "Only 3N names in lesson headers");
+                }
+                phases.sessions |= 1<<stage;
+                verify(map.hasSession(node) && !map.isSessionComplete(node)
+                        && map.progressTitle(node).equals("saved-stage-" + stage), "Resume exact activity");
+                phases.completed |= 1<<stage;
+                phases.finished |= 1<<stage;
+                boolean ends = stage+1 == nodes.length || node != nodes[stage+1];
+                verify(map.isCompleted(node) == ends && map.isSessionComplete(node) == ends,
+                        "Finish the entire mission before unlocking the next");
+                if (!ends) verify(map.hasSession(node), "First shape finished, resume the second");
+            }
+            int all = phases.completed;
+            verify(map.currentLevel()==3 && map.isCompleted(3), "End of path remains playable");
+            map.restartSession(4);
+            verify(phases.restarted == 0, "No replay of missing missions");
+            map.restartSession(2);
+            int replay = petak ? 12 : 4;
+            verify(phases.restarted == replay && phases.completed == all && phases.finished == (all & ~replay),
+                    "Replay touches only the selected Nambahi");
+            verify(map.lessonStage(2)==2 && !map.isSessionComplete(2) && map.isUnlocked(3),
+                    "Replay starts on first question and preserves later unlocks");
+            phases.finished |= 4;
+            if (petak) verify(map.lessonStage(2)==3, "Resume second shape during replay");
+            map.restartSession(0);
+            verify(phases.restarted == (replay | 1) && map.isSessionComplete(1),
+                    "Replaying Niteni leaves Nirokke alone");
+        }
         Stages dakon=new Stages();
         LearningPathProgress dakonMap=new LearningPathProgress(dakon,2);
         verify(dakonMap.lessonStage(1)==2&&dakonMap.lessonStage(2)==3,"Dakon retains both existing Nambahi sets");

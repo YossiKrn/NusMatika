@@ -12,7 +12,6 @@ import id.nusmatika.feature.engklek.EngklekMapActivity;
 import id.nusmatika.feature.engklek.EngklekNambahiActivity;
 import id.nusmatika.feature.engklek.EngklekStore;
 import id.nusmatika.feature.petakumpet.PetakUmpetActivity;
-import id.nusmatika.feature.petakumpet.PetakUmpetCatalog;
 import id.nusmatika.feature.petakumpet.PetakUmpetMapActivity;
 import id.nusmatika.feature.petakumpet.PetakUmpetStore;
 
@@ -24,8 +23,8 @@ import android.content.Intent;
 public enum LearningCourse {
     DAKON("Dakon", 2, DakonMapActivity.class, DakonLearningActivity.class),
     BALAP("Balap Karung", 1, BalapKarungMapActivity.class, BalapKarungActivity.class),
-    PETAK("Petak Umpet", 4, PetakUmpetMapActivity.class, PetakUmpetActivity.class),
-    ENGKLEK("Engklek", 1, EngklekMapActivity.class, EngklekActivity.class);
+    PETAK("Petak Umpet", 2, PetakUmpetMapActivity.class, PetakUmpetActivity.class),
+    ENGKLEK("Engklek", 2, EngklekMapActivity.class, EngklekActivity.class);
     final String title;
     final int challenges;
     final Class<? extends Activity> map, lesson;
@@ -41,8 +40,9 @@ public enum LearningCourse {
             default: return new EngklekStore(context);
         }
     }
-    Intent lessonIntent(Context context, int stage) {
-        Class<? extends Activity> target = this == ENGKLEK && stage == 2
+    boolean hasMissions() { return this == PETAK || this == ENGKLEK; }
+    public Intent lessonIntent(Context context, int stage) {
+        Class<? extends Activity> target = this == ENGKLEK && stage >= 2
                 ? EngklekNambahiActivity.class : lesson;
         return new Intent(context, target).putExtra("level", stage);
     }
@@ -68,11 +68,12 @@ public enum LearningCourse {
             case DAKON: return node == 1 ? "Jawab empat soal dua bilangan. Bantuan tersedia."
                     : "Coba empat soal tiga bilangan dengan caramu.";
             case BALAP: return "Selesaikan tiga soal cerita dengan caramu.";
-            case PETAK:
-                String target = PetakUmpetCatalog.title(node + 1);
-                return "Temukan 6 bangun dan susun " + target
-                        + ". Hitung tiap jenis bangun dan tulis caramu menghitungnya.";
-            default: return "Buat pola baru dan pilih pola untuk kotak kado.";
+            case PETAK: return node == 1
+                    ? "Cari 6 bangun untuk menyusun huruf L. Lalu cari lagi untuk membuat rumah."
+                    : "Susun menara, lalu istana. Cari 6 bangun untuk setiap susunan. Sekarang ada tabung juga!";
+            default: return node == 1
+                    ? "Buat pola kubus baru. Lalu pilih pola yang pas untuk kotak kado."
+                    : "Cocokkan ukuran sisi balok. Pilih pola yang pas, lalu lengkapi polamu sendiri.";
         }
     }
 }

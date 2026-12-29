@@ -28,7 +28,7 @@ public final class PetakUmpetProgress {
     public String progressTitle(int level){
         require(level);if(!hasSession(level))return "Siap dimulai";
         PetakUmpetSession s=loadSession(level);
-        if (s.isComplete()) return "Level selesai";
+        if (s.isComplete()) return "Tahap selesai";
         if (s.isSearch()) return s.foundCount() + (level == 0 ? " dari 6 contoh diamati" : " dari 6 bangun ditemukan");
         if (level < 2) return "Gerbang · " + s.built() + " dari 6 bangun terpasang";
         return (s.isCounting() ? "Hitung penyusun " : "Susun ") + PetakUmpetCatalog.title(level);

@@ -156,6 +156,8 @@ public final class LessonPage {
         this.action = action;
         main.setText(text);
     }
+    // Balon Niteni sudah memuat aksi yang sama. Pertahankan tinggi halaman saat balon terbuka.
+    void coverPrimary(boolean covered) { main.setVisibility(covered ? View.INVISIBLE : View.VISIBLE); }
     // tombol abu-abu
     public void primaryEnabled(boolean enabled) {
         main.setAlpha(1);

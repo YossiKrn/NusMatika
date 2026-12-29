@@ -56,6 +56,7 @@ public abstract class LearningPathMapActivity extends Activity {
     protected String levelDescription(int level) { return ""; }
     protected boolean preparationCourse() { return false; }
     protected boolean engklekCourse() { return false; }
+    private boolean geometryMissions() { return hiddenShapeCourse() || engklekCourse(); }
     protected String lockedLevelMessage(int level) { return "Selesaikan level sebelumnya."; }
     protected Intent lessonIntent(int level) {
         return new Intent(this, lessonActivity()).putExtra("level", level);
@@ -71,7 +72,10 @@ public abstract class LearningPathMapActivity extends Activity {
     protected boolean marbleCourse() { return false; }
     protected boolean useTariOnMap() { return false; }
     protected float nodeStep() { return 114f; }
-    private float contentHeight() { return MAP_TOP + 100f + nodeStep() * levelCount(); }
+    private float contentHeight() {
+        // Ruang untuk teks dua baris di bawah misi pertama.
+        return geometryMissions() ? nodeY(0) + 88f : MAP_TOP + 100f + nodeStep() * levelCount();
+    }
     private boolean playableLevel(int level) { return level >= 0 && level < levelCount(); }
 
     private static final float DESIGN_WIDTH = 402f;
@@ -171,9 +175,10 @@ public abstract class LearningPathMapActivity extends Activity {
                         // Keep the current node and earlier route visible on short screens.
                         float activeBottom = (nodeY(learning.currentLevel()) + 58f)
                                 * map.scale;
-                        if (activeBottom > scroll.getHeight()) {
+                        if (geometryMissions() || activeBottom > scroll.getHeight()) {
+                            float position = hiddenShapeCourse() ? .5f : .73f;
                             int offset = Math.round(nodeY(learning.currentLevel())
-                                    * map.scale - scroll.getHeight() * .73f);
+                                    * map.scale - scroll.getHeight() * position);
                             scroll.scrollTo(0, Math.max(0, offset));
                         }
                     }
@@ -266,7 +271,8 @@ public abstract class LearningPathMapActivity extends Activity {
     }
 
     private float nodeY(int index) {
-        return MAP_TOP + 110f + nodeStep() * (levelCount() - 1 - index);
+        // Sisakan tempat untuk gelembung aksi di atas misi terakhir.
+        return MAP_TOP + (geometryMissions() ? 86f : 110f) + nodeStep() * (levelCount() - 1 - index);
     }
 
     private int dp(float value) {
@@ -285,6 +291,11 @@ public abstract class LearningPathMapActivity extends Activity {
             }
             startActivity(lessonIntent(level));
         });
+    }
+
+    private String spokenStage(int index) {
+        String caption = geometryMissions() ? progressCaption(index) : "Level " + (index + 1);
+        return caption + ". " + levelTitle(index);
     }
 
     private void showLevel(int index) {
@@ -313,7 +324,12 @@ public abstract class LearningPathMapActivity extends Activity {
             card.addView(desc, descParams);
         }
 
-        MainButton start = unlocked ? new MainButton(this, "Mulai", () -> launchLesson(index)) : null;
+        String action = "Mulai";
+        if (geometryMissions() && unlocked) {
+            if (learning.hasSession(index) && !learning.isSessionComplete(index)) action = "Lanjut";
+            else if (learning.isCompleted(index)) action = "Ulangi";
+        }
+        MainButton start = unlocked ? new MainButton(this, action, () -> launchLesson(index)) : null;
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
         actionParams.topMargin = dp(14);
         if (start != null) {
@@ -567,10 +583,11 @@ public abstract class LearningPathMapActivity extends Activity {
         }
 
         private String nodeDescription(int index) {
+            String unit = geometryMissions() ? "misi" : "level";
             String status = !playableLevel(index) ? "Belum tersedia."
-                    : learning.isCompleted(index) ? "Selesai. Ulangi level."
-                    : learning.isUnlocked(index) ? "Buka level." : "Terkunci.";
-            return "Level " + (index + 1) + ". " + levelTitle(index)
+                    : learning.isCompleted(index) ? "Selesai. Ulangi " + unit + "."
+                    : learning.isUnlocked(index) ? "Buka " + unit + "." : "Terkunci.";
+            return spokenStage(index)
                     + ". " + levelSubtitle(index) + ". " + status;
         }
 
@@ -578,8 +595,7 @@ public abstract class LearningPathMapActivity extends Activity {
             for (int index = 0; index < nodes.length; index++) {
                 nodes[index].setContentDescription(nodeDescription(index));
             }
-            surface.setContentDescription("Jalur " + courseTitle() + ". Level " + (learning.currentLevel() + 1)
-                    + ". " + levelTitle(learning.currentLevel()));
+            surface.setContentDescription("Jalur " + courseTitle() + ". " + spokenStage(learning.currentLevel()));
             requestLayout(); // gelembung ikut pindah saat level bertambah
             surface.invalidate();
         }
@@ -626,8 +642,8 @@ public abstract class LearningPathMapActivity extends Activity {
             }
             if (raka != null) {
                 float midX = (nodeX(1) + nodeX(2)) * .5f;
-                float midY = (nodeY(1) + nodeY(2)) * .5f;
-                float labelGap = levelCount() > 4 && showNodeLabels() ? 24f : 0f;
+                float midY = learning.currentLevel() >= 3 ? nodeY(3) : (nodeY(1) + nodeY(2)) * .5f;
+                float labelGap = showNodeLabels() ? 24f : 0f;
                 int rightEdge = Math.round((midX - RakaMapView.RIGHT_GAP - labelGap) * scale);
                 int y = Math.round(midY * scale - raka.getMeasuredHeight() * .5f);
                 raka.layout(rightEdge - raka.getMeasuredWidth(), y, rightEdge, y + raka.getMeasuredHeight());
@@ -704,10 +720,8 @@ public abstract class LearningPathMapActivity extends Activity {
             super(context);
             art = new DakonArtwork(context, font);
             if (!hiddenShapeCourse()) setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-            int active = learning.currentLevel();
-            setContentDescription("Peta level " + courseTitle() + ". Level " + (active + 1) + " dari "
-                    + levelCount() + ". " + levelTitle(active)
-                    + ".");
+            setContentDescription((geometryMissions() ? "Peta misi " : "Peta level ")
+                    + courseTitle() + ". " + spokenStage(learning.currentLevel()) + ".");
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             if (Build.VERSION.SDK_INT >= 28) setAccessibilityHeading(true);
             route.moveTo(nodeX(0), nodeY(0));

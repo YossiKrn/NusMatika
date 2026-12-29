@@ -13,7 +13,8 @@ import android.view.animation.LinearInterpolator;
 final class PetakUmpetMotion {
     private final View view;
     private ValueAnimator animator;
-    private float fraction = 1f;
+    // Papan Niteni menunggu anak memulai contoh sebelum memperlihatkan hasil akhirnya.
+    private float fraction;
     private static final Path FINGER = finger();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 

@@ -13,7 +13,7 @@ public final class EngklekSession {
     private final List<Long> discoveries = new ArrayList<>();
 
     public EngklekSession(int level) {
-        if (level < 0 || level >= 3) throw new IllegalArgumentException("Tahap tidak dikenal");
+        if (level < 0 || level >= EngklekCatalog.STAGES.length) throw new IllegalArgumentException("Tahap tidak dikenal");
         this.level = level;
         resetTask();
     }

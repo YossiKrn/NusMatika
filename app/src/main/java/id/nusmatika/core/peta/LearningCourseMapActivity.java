@@ -1,63 +1,79 @@
 package id.nusmatika.core.peta;
 
+import id.nusmatika.core.data.GeometryLevelStore;
 import id.nusmatika.core.data.LearningPathProgress;
 import id.nusmatika.core.data.LearningPathStore;
+import id.nusmatika.feature.engklek.EngklekCatalog;
 import id.nusmatika.feature.petakumpet.PetakUmpetCatalog;
 
 import android.app.Activity;
 import android.content.Intent;
 
-/** Satu jalur bersama. Jika tahap ditampilkan terpisah, nomor simpul sama dengan nomor sesi. */
+/** Peta geometri membuka setiap misi langsung, tanpa menu persiapan. */
 public abstract class LearningCourseMapActivity extends LearningPathMapActivity {
     protected abstract LearningCourse course();
-    private boolean separateStages() { return course() == LearningCourse.PETAK; }
+    private GeometryLevelStore missions;
     @Override protected LearningPathStore createLearningStore() {
-        if (separateStages()) return course().stages(this);
-        return new LearningPathProgress(course().stages(this), course().challenges);
+        LearningPathStore stages = course().stages(this);
+        if (!course().hasMissions()) return new LearningPathProgress(stages, course().challenges);
+        missions = hiddenShapeCourse() ? GeometryLevelStore.petakUmpet(stages) : GeometryLevelStore.engklek(stages);
+        return missions;
     }
     @Override protected String courseTitle() { return course().title; }
     @Override protected int levelCount() {
-        return separateStages() ? course().challenges + 2 : LearningPathProgress.NODE_COUNT;
+        return course().hasMissions() ? GeometryLevelStore.MISSION_COUNT : LearningPathProgress.NODE_COUNT;
     }
-    @Override protected boolean preparationCourse() { return !separateStages(); }
+    @Override protected boolean preparationCourse() { return !course().hasMissions(); }
     @Override protected boolean showNodeLabels() { return true; }
     @Override protected String progressCaption(int node) {
-        if (!separateStages()) return super.progressCaption(node);
-        return node < 2 ? "TAHAP BELAJAR " + (node + 1) + " DARI 2"
-                : "LEVEL " + (node - 1) + " DARI " + course().challenges;
+        if (!course().hasMissions()) return super.progressCaption(node);
+        return "MISI " + (node + 1) + " DARI " + levelCount();
     }
     @Override protected String levelTitle(int node) {
-        if (separateStages()) return PetakUmpetCatalog.levelTitle(node);
+        if (hiddenShapeCourse()) return PetakUmpetCatalog.levelTitle(node);
+        if (engklekCourse()) return EngklekCatalog.STAGES[node];
         return node == 0 ? "Tahap Belajar" : "Level " + node;
     }
     @Override protected String levelSubtitle(int node) {
-        if (separateStages()) return node == 0 ? "Amati contoh Raka" : node == 1 ? "Ikuti Raka"
-                : "Susun " + PetakUmpetCatalog.title(node);
+        if (hiddenShapeCourse()) return node == 0 ? "Amati contoh Raka" : node == 1 ? "Ikuti Raka"
+                : node == 2 ? "Huruf L dan rumah" : "Menara dan istana";
+        if (engklekCourse()) return EngklekCatalog.SUBTITLES[node];
         if (node == 0) return "Niteni dan Nirokke";
         if (node > course().challenges) return "Segera hadir";
         return course() == LearningCourse.DAKON
                 ? "Nambahi · " + (node == 1 ? "dua" : "tiga") + " bilangan" : "Nambahi";
     }
     @Override protected String levelDescription(int node) {
-        if (separateStages()) return node < 2 ? course().phaseDescription(node)
+        if (hiddenShapeCourse() && node >= 2 && !missions.isSessionComplete(node)) {
+            int stage = missions.lessonStage(node);
+            if (stage == 3 || stage == 5) {
+                return (stage == 3 ? "Huruf L sudah jadi! Sekarang susun rumah."
+                        : "Menara sudah jadi! Sekarang susun istana.")
+                        + " Hitung tiap jenis bangun dan tulis caramu.";
+            }
+        }
+        if (course().hasMissions()) return node < 2 ? course().phaseDescription(node)
                 : course().challengeDescription(node - 1);
         return node == 0 ? "Amati pada Niteni, lalu coba sendiri pada Nirokke."
                 : course().challengeDescription(node);
     }
     @Override protected String lockedLevelMessage(int node) {
-        if (separateStages() && node > 0) return "Selesaikan " + levelTitle(node - 1) + " dulu, ya.";
+        if (course().hasMissions() && node > 0) {
+            String previous = node == 3 ? "misi " + levelSubtitle(2) : levelTitle(node - 1);
+            return "Selesaikan " + previous + " dulu, ya.";
+        }
         return node > course().challenges ? "Level ini sedang disiapkan."
                 : node == 1 ? "Selesaikan Niteni dan Nirokke pada Tahap Belajar terlebih dahulu."
                 : "Selesaikan Level 1 terlebih dahulu.";
     }
     @Override protected Class<? extends Activity> lessonActivity() { return course().lesson; }
     @Override protected Intent lessonIntent(int node) {
-        if (separateStages()) return course().lessonIntent(this, node);
+        if (course().hasMissions()) return course().lessonIntent(this, missions.lessonStage(node));
         return node == 0 ? new Intent(this, LearningStageMenuActivity.class)
                 .putExtra("course", course().name()) : course().lessonIntent(this, node + 1);
     }
     @Override protected boolean sackRaceCourse() { return course() == LearningCourse.BALAP; }
     @Override protected boolean hiddenShapeCourse() { return course() == LearningCourse.PETAK; }
     @Override protected boolean engklekCourse() { return course() == LearningCourse.ENGKLEK; }
-    @Override protected float nodeStep() { return 160f; }
+    @Override protected float nodeStep() { return course().hasMissions() ? 156f : 160f; }
 }

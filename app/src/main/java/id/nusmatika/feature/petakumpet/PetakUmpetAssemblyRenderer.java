@@ -236,9 +236,11 @@ final class PetakUmpetAssemblyRenderer {
         }
     }
 
-    int hit(float x, float y) {
+    int hit(float x, float y, boolean placing) {
         sortByDepth(false);
-        for (int pass = 0; pass < 2; pass++) for (int j = COUNT - 1; j >= 0; j--) {
+        // Saat menaruh bangun, tepi petak kosong tetap milik petak itu sendiri.
+        int passes = placing ? 1 : 2;
+        for (int pass = 0; pass < passes; pass++) for (int j = COUNT - 1; j >= 0; j--) {
             int i = order[j];
             if (!model.placed[i]) continue;
             RectF face = face(i);

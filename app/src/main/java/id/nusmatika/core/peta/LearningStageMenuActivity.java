@@ -22,15 +22,18 @@ public final class LearningStageMenuActivity extends Activity {
         if (course != null) show(this, course);
     }
     static void show(Activity activity, LearningCourse course) {
+        // Tautan lama ke layar persiapan kini mengarah ke misi terpisah.
+        if (course.hasMissions()) {
+            course.openMap(activity);
+            return;
+        }
         LearningPathStore stages = course.stages(activity);
         LinearLayout page = EngklekUi.column(activity);
         EngklekUi.add(page, EngklekUi.button(activity, "‹ Peta " + course.title,
                 () -> course.openMap(activity)), 0);
         EngklekUi.add(page, EngklekUi.text(activity, course.title + " · Tahap Belajar", 26, true), 20);
         EngklekUi.add(page, EngklekUi.text(activity,
-                course == LearningCourse.PETAK
-                        ? "Amati contoh pada Niteni, lalu berlatih bersama Raka pada Nirokke."
-                        : "Amati pada Niteni, lalu coba sendiri pada Nirokke sebelum masuk Level 1.", 17, false), 8);
+                "Amati pada Niteni, lalu coba sendiri pada Nirokke sebelum masuk Level 1.", 17, false), 8);
         for (int stage = 0; stage < NAMES.length; stage++) {
             final int selected = stage;
             LinearLayout card = EngklekUi.column(activity);

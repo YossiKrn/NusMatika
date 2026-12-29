@@ -1,5 +1,6 @@
 package id.nusmatika.feature.petakumpet;
 
+import id.nusmatika.core.template.NiteniStep;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
@@ -66,14 +67,26 @@ public final class PetakUmpetSessionTest {
     private static void searchLessons() {
         PetakUmpetSession example = new PetakUmpetSession(0);
         check(example.showsMarkers(), "only Raka demonstrates the first search");
+        Set<String> explanations = new HashSet<>();
         for (int i = 0; i < 12; i++) {
+            NiteniStep step = PetakUmpetGuide.demoPrompt(example, false);
+            check(step.instruction().startsWith("Ketuk") && step.instruction().contains(step.button)
+                    && !step.button.equals("Berikutnya"), "the exact action comes first");
+            check(!step.purpose.isEmpty() && explanations.add(step.purpose), "specific purpose for each example");
+            NiteniStep next = PetakUmpetGuide.demoPrompt(example, true);
             check(!example.finish() && !example.finishPractice(2), "no skipped demonstration");
             check(!example.find(i % 6), "tapping never advances Niteni");
             check(example.nextExample(), "Next advances without a student answer");
             example = roundTrip(example);
+            check(next == PetakUmpetGuide.demoPrompt(example, false), "prompt matches saved next action");
             check(example.foundCount() == Math.min(6, i + 1), "one example at a time");
             check(example.built() == Math.max(0, i - 5), "assembly follows collection");
         }
+        NiteniStep filling = PetakUmpetGuide.demoPrompt(example, false);
+        check(filling.purpose.contains("ketik") && filling.purpose.contains("angka")
+                && filling.purpose.contains("alasan"), "explain both fields before showing the example");
+        check(PetakUmpetGuide.demoPrompt(example, true).button.equals("Selesai") && !example.isComplete(),
+                "last prompt waits for the learner");
         check(!example.nextExample() && example.finish(), "explicit end after final example");
         check(roundTrip(example).isComplete(), "Niteni stays complete");
 
@@ -85,7 +98,11 @@ public final class PetakUmpetSessionTest {
                     if (s.isFound(i)) continue;
                     check(s.nextItem() == i, "skip collected pieces from old saves");
                     int before = s.getFoundMask();
-                    if (stage == 0) check(s.nextExample(), "resume tutorial");
+                    if (stage == 0) {
+                        NiteniStep next = PetakUmpetGuide.demoPrompt(s, true);
+                        check(s.nextExample(), "resume tutorial");
+                        check(PetakUmpetGuide.demoPrompt(s, false) == next, "skip old saved finds in the popup");
+                    }
                     else {
                         check(!s.nextExample() && !s.showsMarkers(), "practice needs input");
                         for (int wrong = -1; wrong <= 6; wrong++) if (wrong != i) {
@@ -143,10 +160,11 @@ public final class PetakUmpetSessionTest {
         PetakUmpetSession s = new PetakUmpetSession(2);
         PetakUmpetAssemblyModel m = PetakUmpetGuide.build(6);
         check(s.isSearch() && s.foundCount() == 0 && !s.nextExample() && !s.finish(), "Nambahi starts empty");
-        for (int i = 0; i < 6; i++) {
-            check(s.isSearch() && s.nextItem() == i && !s.beginCounting(solved()), "find every piece before assembly");
-            check(!s.find((i + 1) % 6) && s.foundCount() == i, "wrong piece does not count");
-            check(s.find(i) && !s.find(i), "collect each piece exactly once");
+        int[] picks = {4, 1, 5, 2, 0, 3};
+        for (int i = 0; i < picks.length; i++) {
+            check(s.isSearch() && !s.beginCounting(solved()), "find every piece before assembly");
+            check(!s.find(-1) && !s.find(6) && !s.find(32) && s.foundCount() == i, "ignore invalid targets");
+            check(s.find(picks[i]) && !s.find(picks[i]), "collect each piece exactly once in any order");
             s = roundTrip(s);
             check(s.foundCount() == i + 1, "Nambahi saves every find");
         }
@@ -208,6 +226,7 @@ public final class PetakUmpetSessionTest {
         check(!pending.hasAnswer() && !pending.isCounting() && !pending.isSearch(), "editing layout clears old counts");
         for (String bad : new String[]{
                 "PU4|2|63|0|1|1|1|||4|2|||", "PU4|2|63|0|1|0|0|||4|2|1||",
+                "PU4|2|31|0|0|0|0|||4|2|||", "PU4|2|31|0|0|0|0||006100200062|||||",
                 "PU4|2|31|0|1|0|0|||4|2|||", "PU4|2|63|0|1|0|0||gggg|4|2|||",
                 "PU4|2|63|0|1|0|0|||44|123|||", "PU4|2|63|0|1|1|1||003100200032|4|2|||"}) {
             check(PetakUmpetSession.restore(2, bad).isSearch(), "reject corrupted answers and stages");
@@ -259,6 +278,25 @@ public final class PetakUmpetSessionTest {
         return m;
     }
 
+    private static int searchOrders(PetakUmpetSession session) {
+        if (!session.isSearch()) {
+            check(session.foundCount() == 6 && session.nextItem() == -1, "leave search with all six pieces");
+            return 1;
+        }
+        int hint = session.nextItem();
+        check(PetakUmpetCatalog.validItem(hint) && !session.isFound(hint), "hint points to an available piece");
+        int orders = 0;
+        for (int item = 0; item < PetakUmpetCatalog.ITEM_COUNT; item++) {
+            if (session.isFound(item)) continue;
+            PetakUmpetSession copy = roundTrip(session);
+            check(copy.find(item), "any remaining piece works, even when the hint points elsewhere");
+            check(!copy.find(item) && copy.getFoundMask() == (session.getFoundMask() | (1 << item)),
+                    "collection changes exactly one slot and never duplicates it");
+            orders += searchOrders(copy);
+        }
+        return orders;
+    }
+
     private static void fourChallenges() {
         check(PetakUmpetProgress.LEVEL_COUNT == 6, "two introductory stages and four challenges");
         PetakUmpetProgress progress = new PetakUmpetProgress(null, 3);
@@ -268,6 +306,7 @@ public final class PetakUmpetSessionTest {
             check(progress.currentLevel() == stage && progress.isUnlocked(stage), "next level opens in sequence");
             check(!progress.isUnlocked(stage + 1), "cannot skip any new challenge");
             PetakUmpetSession s = progress.loadSession(stage);
+            check(searchOrders(s) == 720, "all permutations of six pieces work in each challenge");
             PetakUmpetAssemblyModel board = placePattern(stage, 0, 0);
             check(board.isSolved() && placePattern(stage, 1, 1).isSolved(), "translation independent");
             check(!s.beginCounting(board), "search required even with a finished board");
@@ -314,6 +353,13 @@ public final class PetakUmpetSessionTest {
             s = roundTrip(s);
             check(s.hasReason() && !s.hasAnswer() && "01".equals(s.getAnswer(BALOK)),
                     "a partially filled form survives reopening");
+            check(s.countToReview() == KUBUS, "ask for the missing count before correcting other answers");
+            s.returnToBoard();
+            s = roundTrip(s);
+            check(!s.isCounting() && !s.canEdit() && !s.finish(), "draft cannot complete the board");
+            check(!s.beginCounting(new PetakUmpetAssemblyModel(stage)), "check the layout again before counting");
+            check(s.beginCounting(board) && s.getReason().equals("Satu per satu") && s.getAnswer(BALOK).equals("01"),
+                    "going back to inspect a board preserves typed answers and reason");
             s.setReason("");
             s.setAnswer(BALOK, "");
             s.setAnswer(BALOK, "-1");
@@ -327,6 +373,10 @@ public final class PetakUmpetSessionTest {
                 s.setAnswer(kind, Integer.toString(count));
                 s = roundTrip(s);
             }
+            s.setAnswer(KUBUS, "0");
+            check(s.countToReview() == KUBUS, "identify the shape that needs recounting");
+            s.setAnswer(KUBUS, Integer.toString(totals[stage - 2][KUBUS.ordinal()]));
+            check(s.countToReview() == null, "all counts match");
             check(s.hasAnswer() && !s.hasReason() && s.checkAnswers() == PetakUmpetSession.Feedback.INVALID,
                     "all right counts still require an explanation");
             s.setReason("123 !! ");

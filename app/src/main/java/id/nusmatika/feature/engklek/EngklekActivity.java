@@ -2,7 +2,6 @@ package id.nusmatika.feature.engklek;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -13,6 +12,7 @@ import id.nusmatika.core.peta.GeometryStageMenu;
 import id.nusmatika.core.peta.LearningCourse;
 import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.LessonVoice;
+import id.nusmatika.core.template.NiteniPopup;
 import id.nusmatika.core.ui.GameAudio;
 
 /** Niteni dan Nirokke memakai satu tombol utama sesuai langkah yang sedang dicoba. */
@@ -22,6 +22,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
     private EngklekSession session;
     private EngklekArenaView arena;
     private LessonPage page;
+    private NiteniPopup tutorial;
     private LessonVoice voice;
     private TextView instruction, counter;
     private LinearLayout tools;
@@ -43,7 +44,8 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         boolean guide = state != null ? state.getBoolean("guide")
                 : getIntent().getBooleanExtra("guide", LessonVoice.initialSound(this));
         voice = new LessonVoice(this, guide, null);
-        page = new LessonPage(this, "Kembali ke tahap belajar", this::finish);
+        page = new LessonPage(this, "Kembali ke peta misi", this::finish);
+        if (stage == 0) tutorial = new NiteniPopup(this, page);
         render();
     }
 
@@ -69,6 +71,10 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         arena = new EngklekArenaView(this, this);
         page.add(arena, 10);
         Button hint = page.ui.button("Petunjuk", () -> {
+            if (tutorial != null) {
+                tutorial.open();
+                return;
+            }
             showingHint = true;
             message = "";
             voice.say(task.hint);
@@ -124,6 +130,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
 
     private void foldAction() {
         if (arena.moving()) return;
+        if (tutorial != null) tutorial.clear();
         showingHint = false;
         if (arena.showingReference() && session.referenceOpened()) arena.beginHopping();
         else arena.animate(!arena.closed());
@@ -167,19 +174,24 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         String step = task.instruction;
         page.progress((session.taskIndex() + (session.passed() ? 1f : 0f)) / count);
         page.primaryEnabled(!choosing || left == 0 && !revise);
-        if (arena.showingReference()) {
+        if (observation) {
+            boolean closed = arena.closed();
+            boolean done = session.passed() && !closed;
+            if (closed) step = "Ketuk Buka pola untuk melihat kotak-kotaknya lagi.";
+            else if (done) step = session.taskIndex() + 1 == count
+                    ? "Bagus! Ketuk Selesai." : "Ketuk Lanjut untuk mencoba kegiatan berikutnya.";
+            tutorial.offer(EngklekCatalog.observationPrompt(session.taskIndex(), closed, session.passed()),
+                    done ? this::advance : this::foldAction, closed || done ? 900 : 180);
+        } else if (arena.showingReference()) {
             if (session.referenceOpened()) step = "Ingat letak kotaknya. Ketuk Mulai menyusun.";
             page.primary(session.referenceOpened() ? "Mulai menyusun" : task.title, this::foldAction);
-        } else if (session.passed() && !(observation && arena.closed())) {
+        } else if (session.passed()) {
             boolean last = session.taskIndex() + 1 == count;
             step = last ? "Bagus! Ketuk Selesai." : "Ketuk Lanjut untuk mencoba kegiatan berikutnya.";
             page.primary(last ? "Selesai" : "Lanjut", this::advance);
         } else if (arena.closed()) {
-            step = observation ? "Ketuk Buka pola untuk melihat kotak-kotaknya lagi."
-                    : "Ketuk Buka pola untuk memperbaiki pilihanmu.";
+            step = "Ketuk Buka pola untuk memperbaiki pilihanmu.";
             page.primary("Buka pola", this::foldAction);
-        } else if (observation) {
-            page.primary("Lipat pola", this::foldAction);
         } else {
             if (revise) step = task.hint;
             else if (left == 0) step = "Ketuk Periksa lipatan untuk mencoba polamu.";
@@ -188,7 +200,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
             page.primary("Periksa lipatan", this::check);
         }
 
-        boolean help = choosing || observation && !arena.closed() && !session.passed();
+        boolean help = choosing || observation;
         tools.setVisibility(help ? View.VISIBLE : View.GONE);
         if (repeat != null) repeat.setVisibility(session.passed() && !arena.closed() ? View.VISIBLE : View.GONE);
         counter.setVisibility(choosing ? View.VISIBLE : View.GONE);
@@ -212,30 +224,37 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
     }
 
     private void renderCompletion() {
+        if (tutorial != null) tutorial.clear();
         voice.pause();
         boolean first = session.level() == 0;
         page.progress(1);
         page.title("Engklek · " + EngklekCatalog.STAGES[session.level()], "Tahap selesai!");
         page.instruction(first ? "Sekarang, yuk susun sendiri pola kubus dan balok!"
-                : "Level 1 · Nambahi sudah terbuka. Yuk, coba tantangan baru!");
+                : "Nambahi sudah terbuka. Yuk, buat pola kotak kado!");
         page.primaryEnabled(true);
-        if (first) page.primary("Lanjut ke Nirokke", () -> {
-            if (store.isSessionComplete(1)) store.restartSession(1);
-            startActivity(new Intent(this, EngklekActivity.class).putExtra("level", 1)
-                    .putExtra("guide", voice.enabled()));
-            finish();
-        });
-        else page.primary("Ke peta level", () -> LearningCourse.ENGKLEK.openMap(this));
+        int next = session.level() + 1;
+        Runnable map = () -> LearningCourse.ENGKLEK.openMap(this);
+        if (store.isSessionComplete(next)) {
+            page.primary("Ke peta misi", map);
+        } else {
+            page.add(page.ui.button("Ke peta misi", map));
+            page.primary("Lanjut ke " + EngklekCatalog.STAGES[next], () -> {
+                startActivity(LearningCourse.ENGKLEK.lessonIntent(this, next).putExtra("guide", voice.enabled()));
+                finish();
+            });
+        }
     }
 
     private void save() { if (store != null && session != null) store.save(session); }
     @Override protected void onResume() {
         super.onResume();
+        if (tutorial != null) tutorial.resume();
         if (voice != null && !session.complete()) voice.resume();
         if (stageMenu != null) stageMenu.render();
         else if (session != null && arena != null) refresh();
     }
     @Override protected void onPause() {
+        if (tutorial != null) tutorial.pause();
         if (voice != null) voice.pause();
         if (arena != null) {
             arena.folded.finishAnimation();
@@ -249,6 +268,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         super.onSaveInstanceState(out);
     }
     @Override protected void onDestroy() {
+        if (tutorial != null) tutorial.clear();
         if (voice != null) voice.release();
         super.onDestroy();
     }

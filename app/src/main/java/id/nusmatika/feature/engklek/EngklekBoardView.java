@@ -44,6 +44,8 @@ public final class EngklekBoardView extends View {
         selected = mask;
         fixed = locked;
         editable = canEdit;
+        // Saat pilihan dibatalkan, bebaskan kotaknya agar tanda petunjuk terlihat lagi.
+        if (currentCell >= 0 && !canLand(currentCell)) clearHop();
         setContentDescription("Papan engklek, " + Long.bitCount(mask) + " dari 6 sisi dipilih. "
                 + (box ? "Ukuran bidang dalam satuan. " : "Setiap kotak adalah persegi satu satuan. ")
                 + (canEdit ? "Ketuk kotak, atau buka Daftar kotak." : "Amati polanya."));
@@ -145,8 +147,12 @@ public final class EngklekBoardView extends View {
 
     @Override public boolean performClick() { super.performClick(); return true; }
 
+    private boolean canLand(int cell) {
+        return editable && EngklekNet.contains(selected & ~fixed, cell);
+    }
+
     public void hopTo(int cell) {
-        if (cell < 0 || cell >= bounds.length) return;
+        if (!canLand(cell)) return;
         stopHop();
         RectF destination = bounds[cell];
         fromX = currentCell < 0 ? destination.centerX() : toX;

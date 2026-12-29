@@ -30,6 +30,7 @@ public final class PetakUmpetSession {
     public boolean isAssembled() { return assembled; }
     public boolean isCounting() { return counting; }
     public boolean isDemo() { return level == 0; }
+    boolean allowsFreeSearch() { return level >= 2; }
     public boolean isSearch() { return !complete && foundMask != ALL; }
     public boolean isBuilding() { return level < 2 && !complete && foundMask == ALL && built < COUNT; }
     public boolean showsMarkers() { return isDemo() && isSearch(); }
@@ -43,7 +44,7 @@ public final class PetakUmpetSession {
     public String getPracticeAnswer() { return practiceAnswer; }
     public String getReason() { return reason; }
 
-    // Sesi lama bisa menyimpan sembarang subset. Lewati semua temuan yang sudah tersimpan.
+    // Pada Nambahi, bangun berikutnya hanya saran saat anak meminta petunjuk.
     int nextItem() {
         if (isSearch()) for (int i = 0; i < COUNT; i++) if (!isFound(i)) return i;
         return -1;
@@ -59,7 +60,8 @@ public final class PetakUmpetSession {
 
     public boolean find(int item) {
         if (isDemo() || !isSearch()) return false;
-        if (item != nextItem()) {
+        if (!PetakUmpetCatalog.validItem(item) || isFound(item)
+                || (!allowsFreeSearch() && item != nextItem())) {
             feedback = Feedback.MISS;
             return false;
         }
@@ -78,9 +80,17 @@ public final class PetakUmpetSession {
     }
 
     boolean beginCounting(PetakUmpetAssemblyModel model) {
-        if (level < 2 || complete || isSearch() || model.level != level || !model.isSolved()) return false;
+        if (level < 2 || complete || counting || isSearch() || model.level != level || !model.isSolved()) return false;
         counting = true;
         return true;
+    }
+
+    // Menggeser keping tidak mengubah jumlah tiap jenis bangun. Simpan draf,
+    // tetapi periksa lagi susunannya sebelum membuka formulir.
+    void returnToBoard() {
+        if (!canEdit()) return;
+        counting = false;
+        feedback = Feedback.NONE;
     }
 
     void editLayout() {
@@ -159,11 +169,18 @@ public final class PetakUmpetSession {
         return true;
     }
 
+    PetakUmpetCatalog.Kind countToReview() {
+        for (PetakUmpetCatalog.Kind kind : kinds) {
+            if (getAnswer(kind).isEmpty()) return kind;
+        }
+        for (PetakUmpetCatalog.Kind kind : kinds) {
+            if (Integer.parseInt(getAnswer(kind)) != foundCount(kind)) return kind;
+        }
+        return null;
+    }
+
     private boolean answersCorrect() {
-        if (!hasAnswer()) return false;
-        for (PetakUmpetCatalog.Kind kind : kinds)
-            if (Integer.parseInt(getAnswer(kind)) != foundCount(kind)) return false;
-        return true;
+        return level >= 2 && countToReview() == null;
     }
 
     /** PU4 menyimpan juga isian sebagian dan alasan, termasuk pemisah dan baris baru. */
@@ -198,7 +215,8 @@ public final class PetakUmpetSession {
                 s.reason = unhex(f[8]);
                 for (PetakUmpetCatalog.Kind kind : PetakUmpetCatalog.Kind.values()) {
                     String value = f[9 + kind.ordinal()];
-                    if (!input(value) || !value.isEmpty() && (!s.counting || s.foundCount(kind) == 0)) return fresh;
+                    if (!input(value) || !value.isEmpty() &&
+                            (level < 2 || s.foundMask != ALL || s.foundCount(kind) == 0)) return fresh;
                     s.answers[kind.ordinal()] = value;
                 }
                 if (!s.validSnapshot()) return fresh;
@@ -219,7 +237,7 @@ public final class PetakUmpetSession {
             return !complete || hasReason() && hasAnswer() && Integer.parseInt(practiceAnswer) == PetakUmpetGuide.uprightCount();
         }
         if (built != 0 || !practiceAnswer.isEmpty() || complete && !assembled) return false;
-        if (!counting) return !assembled && reason.isEmpty();
+        if (!counting) return !assembled && (foundMask == ALL || reason.isEmpty());
         return foundMask == ALL && (!assembled || answersCorrect() && hasReason());
     }
 

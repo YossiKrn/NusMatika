@@ -15,7 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-/** Existing Nambahi questions, opened from Level 1. Answer rules remain in EngklekSession. */
+/** Kedua misi Nambahi memakai papan yang sama dengan soal dan progres terpisah. */
 public final class EngklekNambahiActivity extends Activity
         implements EngklekBoardView.Host, EngklekFoldView.Host {
     private EngklekStore store;
@@ -30,8 +30,8 @@ public final class EngklekNambahiActivity extends Activity
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         store = new EngklekStore(this);
-        int level = 2;
-        if (!store.isUnlocked(level)) { finish(); return; }
+        int level = getIntent().getIntExtra("level", 2);
+        if (level < 2 || !store.isUnlocked(level)) { finish(); return; }
         session = store.load(level);
         voice = new LessonVoice(this, state != null && state.getBoolean("guide"), null);
         render();
@@ -42,7 +42,7 @@ public final class EngklekNambahiActivity extends Activity
         LinearLayout page = EngklekUi.column(this);
         if (!session.complete()) EngklekUi.navigation(this, page, "‹ Peta Engklek", voice);
         EngklekUi.add(page, EngklekUi.text(this,
-                "Engklek · Level 1 · Nambahi", 14, true), 16);
+                "Engklek · Nambahi · " + EngklekCatalog.SUBTITLES[session.level()], 14, true), 16);
         if (session.complete()) { voice.pause(); renderCompletion(page); return; }
         EngklekCatalog.Task task = session.task();
         ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -95,7 +95,8 @@ public final class EngklekNambahiActivity extends Activity
             session.resetTask();
             preview.stop();
             board.clearHop();
-            message = "Papan kosong lagi. Pola yang kamu temukan tetap tersimpan.";
+            message = session.task().initial == 0 ? "Papan kosong lagi. Pola yang kamu temukan tetap tersimpan."
+                    : "Pilihanmu dihapus. Kotak biru tetap di tempatnya.";
             save();
             refresh();
         });
@@ -184,9 +185,18 @@ public final class EngklekNambahiActivity extends Activity
     }
 
     private void renderCompletion(LinearLayout page) {
-        EngklekUi.add(page, EngklekUi.text(this, "Level 1 selesai!", 28, true), 28);
+        int next = session.level() + 1;
+        boolean last = next == EngklekCatalog.STAGES.length;
+        EngklekUi.add(page, EngklekUi.text(this, "Misi selesai!", 28, true), 28);
         EngklekUi.add(page, EngklekUi.text(this,
-                "Kamu telah menyelesaikan Nambahi Engklek. Level 2 sedang disiapkan.", 18, false), 12);
+                last ? "Kamu berhasil mencocokkan ukuran sisi balok. Keempat misi Engklek selesai!"
+                        : "Kotak kadomu siap! Berikutnya, yuk cocokkan ukuran sisi balok.", 18, false), 12);
+        if (!last && !store.isSessionComplete(next)) {
+            EngklekUi.add(page, EngklekUi.button(this, "Lanjut ke ukuran sisi balok", () -> {
+                startActivity(LearningCourse.ENGKLEK.lessonIntent(this, next));
+                finish();
+            }), 12);
+        }
         EngklekUi.add(page, EngklekUi.button(this, "Kembali ke peta Engklek",
                 () -> LearningCourse.ENGKLEK.openMap(this)), 12);
         EngklekUi.install(this, page);

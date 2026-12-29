@@ -151,9 +151,10 @@ final class PetakUmpetAssemblyView extends View {
         if (action == MotionEvent.ACTION_DOWN) {
             float px = event.getX() / scale(), py = event.getY() / scale();
             downX = px; downY = py;
-            int item = renderer.hit(px, py);
+            boolean placing = !guided && model.selected >= 0 && inGrid(px, py);
+            int item = renderer.hit(px, py, placing);
             if (guided && renderer.targetContains(px, py)
-                    || !guided && item < 0 && model.selected >= 0 && inGrid(px, py)) {
+                    || placing && item < 0) {
                 tappedTarget = true;
                 pointer = event.getPointerId(0);
                 return true;

@@ -1,11 +1,15 @@
 package id.nusmatika.feature.petakumpet;
 
 import id.nusmatika.R;
-import id.nusmatika.core.template.Choices;
 import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.ui.GameAudio;
 
+import android.graphics.Rect;
+import android.graphics.Typeface;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -14,7 +18,6 @@ import android.widget.TextView;
 
 /** Nambahi. Tidak ada penanda sasaran, jawaban otomatis, atau pemeriksaan saat menggeser. */
 final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
-    private static final int[][] ANSWERS = {{3, 3}, {2, 4}, {4, 2}, {5, 1}};
     private final PetakUmpetActivity activity;
     private final LessonPage page;
     private final GameUi ui;
@@ -42,10 +45,12 @@ final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
         page.clearMessage();
         page.clear(true);
         boolean counting = session.isCounting();
-        controls.showHeader(false, null);
-        page.title("Petak Umpet · Level 1 · Nambahi", counting ? "Hitung bangunnya" : "Susun huruf L");
-        page.instruction(counting ? "Berapa balok dan kubus pada huruf L buatanmu?"
-                : "Tarik 6 bangun ke papan. Buat huruf L seperti contoh.");
+        int level = session.getLevel();
+        controls.showHeader(false, () -> controls.voice.say(guide()));
+        page.title("Petak Umpet · " + PetakUmpetCatalog.levelTitle(level),
+                counting ? "Hitung bangunnya" : "Susun " + PetakUmpetCatalog.title(level));
+        page.instruction(counting ? "Berapa jumlah tiap jenis bangun yang kamu pakai?"
+                : "Tiru contoh. Tarik bangun ke papan atau ketuk bangun lalu ketuk petaknya.");
         board = new PetakUmpetAssemblyView(activity, model, session, ui.regular, counting, this);
         page.add(board, 10);
         if (counting) question();
@@ -53,7 +58,7 @@ final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
     }
 
     private void arrange() {
-        controls.voice.say(R.raw.petak_susun);
+        controls.voice.say(guide());
         LinearLayout tools = ui.row();
         tools.setGravity(Gravity.CENTER);
         tip = ui.text("", 15, false);
@@ -88,81 +93,81 @@ final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
     }
 
     private void addTool(LinearLayout row, int icon, String name, String help, Runnable action) {
-        Button button = ui.button(name, () -> { });
-        button.setCompoundDrawablesWithIntrinsicBounds(0, icon, 0, 0);
-        button.setContentDescription(name + " untuk " + help);
-        button.setTooltipText(help);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ui.dp(82), ui.dp(64));
-        if (row.getChildCount() > 0) p.leftMargin = ui.dp(8);
+        Button button = controls.button(icon, name + " untuk " + help, () -> { });
+        button.setCompoundDrawableTintList(null);
+        LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) button.getLayoutParams();
+        if (row.getChildCount() > 0) p.leftMargin = ui.dp(14);
         row.addView(button, p);
         GameAudio.onClick(button, () -> {
             boolean confirmed = pending == button;
             clearTool();
             page.clearMessage();
             int i = model.selected;
+            String message;
             if (icon == R.drawable.petak_rotate && (i < 0 || !model.isBalok(i))) {
-                tip.setText("Pilih balok kuning dulu agar bisa diputar.");
+                message = "Pilih balok kuning dulu agar bisa diputar.";
             } else if (icon == R.drawable.petak_take_back && (i < 0 || !model.placed[i])) {
-                tip.setText("Ketuk dulu bangun di papan yang mau kamu ambil.");
+                message = "Ketuk dulu bangun di papan yang mau kamu ambil.";
             } else if (confirmed) {
                 action.run();
                 return;
             } else {
                 pending = button;
                 button.setSelected(true);
-                tip.setText("Ketuk lagi untuk " + help + ".");
+                message = "Ketuk lagi untuk " + help + ".";
             }
-            controls.voice.say(tip.getText().toString());
+            SpannableString hint = new SpannableString(name + " · " + message);
+            hint.setSpan(new StyleSpan(Typeface.BOLD), 0, name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            tip.setText(hint);
+            tip.post(() -> tip.requestRectangleOnScreen(new Rect(0, 0, tip.getWidth(), tip.getHeight())));
+            controls.voice.say(message);
         });
     }
 
     private void clearTool() {
-        controls.voice.restoreGuide(R.raw.petak_susun);
+        controls.voice.restoreGuide(guide());
         if (pending != null) pending.setSelected(false);
         pending = null;
         tip.setText("Ketuk gambar untuk tahu fungsinya.");
     }
 
+    private int guide() {
+        if (session.isCounting()) {
+            if (!session.isAssembled()) return R.raw.petak_hitung;
+            return session.getLevel() == 2 ? R.raw.petak_benar : R.raw.petak_hebat;
+        }
+        switch (session.getLevel()) {
+            case 3: return R.raw.susun_rumah;
+            case 4: return R.raw.susun_menara;
+            case 5: return R.raw.susun_istana;
+            default: return R.raw.petak_susun;
+        }
+    }
+
     private void question() {
-        board.setContentDescription("Huruf L hasil susunanmu dengan enam bangun.");
-        String[] labels = new String[ANSWERS.length];
-        int selected = -1;
-        for (int i = 0; i < labels.length; i++) {
-            labels[i] = ANSWERS[i][0] + " balok, " + ANSWERS[i][1] + " kubus";
-            if (Integer.toString(ANSWERS[i][0]).equals(session.getBalokAnswer())
-                    && Integer.toString(ANSWERS[i][1]).equals(session.getKubusAnswer())) selected = i;
-        }
-        Choices options = ui.choices(2, i -> {
-            session.selectAnswer(ANSWERS[i][0], ANSWERS[i][1]);
-            page.clearMessage();
-            page.primaryEnabled(true);
-            activity.save();
-        }, labels);
-        options.select(selected);
-        page.add(options);
+        board.setContentDescription("Susunan " + PetakUmpetCatalog.title(session.getLevel()) + " buatanmu.");
         page.progress(session.isAssembled() ? 1 : 13f / 14f);
-        if (session.isAssembled()) {
-            options.lock(true);
-            page.correct("Benar! Huruf L tersusun dari empat balok dan dua kubus.");
-            controls.voice.say(R.raw.petak_benar);
-            page.primaryEnabled(true);
-            page.primary("Selesai", () -> { if (session.finish()) activity.completed(); });
-            return;
-        }
-        controls.voice.say(R.raw.petak_hitung);
-        page.add(ui.button("Kembali ke papan", () -> {
-            session.editLayout();
-            activity.save();
-            render();
-        }));
-        page.primaryEnabled(selected >= 0);
-        page.primary("Periksa jawaban", () -> {
+        controls.voice.say(guide());
+        PetakUmpetAnswerForm form = new PetakUmpetAnswerForm(activity, page, session);
+        form.show(() -> {
             if (session.checkAnswers() == PetakUmpetSession.Feedback.CORRECT && session.assemble(model)) {
                 GameAudio.answer(true);
                 activity.save();
                 render();
-            } else issue("Jumlahnya belum tepat. Coba hitung lagi.");
+            } else form.showCountIssue();
         });
+        if (session.isAssembled()) {
+            page.correct("Jumlahnya tepat! Alasanmu sudah tersimpan.");
+            page.primaryEnabled(true);
+            page.primary("Selesai", () -> { if (session.finish()) activity.completed(); });
+            return;
+        }
+        page.add(ui.button("Kembali ke papan", () -> {
+            page.hideKeyboard();
+            session.returnToBoard();
+            activity.save();
+            render();
+        }));
     }
 
     @Override public void changed() {

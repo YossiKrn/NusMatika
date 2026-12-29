@@ -176,5 +176,33 @@
         <item>Tarik kubus yang ditandai ke petak kiri. Kamu juga bisa mengetuk petak tujuan.</item><item>@raw/guide_petak_34</item>
         <item>Tekan Putar balok agar balok yang ditandai berdiri tegak.</item><item>@raw/guide_petak_35</item>
         <item>Temukan balok yang mengintip dari semak dekat pintu sekolah.</item><item>@raw/guide_petak_36</item>
+        <item>Cari balok di balik semak dekat pohon.</item><item>@raw/cari_balok2</item>
+        <item>Cari balok di balik semak dekat pintu.</item><item>@raw/cari_balok3</item>
+        <item>Cari balok di balik pagar kanan.</item><item>@raw/cari_balok0</item>
+        <item>Cari balok di balik semak tengah.</item><item>@raw/cari_balok5</item>
+        <item>Cari kubus di balik semak tengah.</item><item>@raw/cari_kubus5</item>
+        <item>Cari kubus di balik pot di depan.</item><item>@raw/cari_kubus1</item>
+        <item>Cari limas di balik rumput dekat pot kiri.</item><item>@raw/cari_limas4</item>
+        <item>Cari limas di balik semak dekat pohon.</item><item>@raw/cari_limas2</item>
+        <item>Cari prisma di balik pagar kanan.</item><item>@raw/cari_prisma0</item>
+        <item>Cari prisma di balik pot di depan.</item><item>@raw/cari_prisma1</item>
+        <item>Cari tabung di balik pot di depan.</item><item>@raw/cari_tabung1</item>
+        <item>Cari tabung di balik semak dekat pohon.</item><item>@raw/cari_tabung2</item>
+        <item>Cari tabung di balik semak dekat pintu.</item><item>@raw/cari_tabung3</item>
+        <item>1. Cari nomor lubang yang membagi 14 tanpa sisa. Tandai dengan biru. 2. Ulangi untuk bilangan lain dengan warnanya. 3. Cari nomor terbesar yang berisi semua warna.</item><item>@raw/guide_dakon_80</item>
+        <item>1. Cari nomor lubang yang membagi 6 tanpa sisa. Tandai dengan biru. 2. Ulangi untuk bilangan lain dengan warnanya. 3. Cari nomor terbesar yang berisi semua warna.</item><item>@raw/guide_dakon_81</item>
+        <item>1. Mulai di lubang 3. Lompat 3 lubang setiap kali. 2. Ulangi untuk bilangan lain dengan warna berbeda. 3. Dari kiri, cari lubang pertama berisi semua warna.</item><item>@raw/guide_dakon_82</item>
+        <item>Tentukan FPB 12 dan 18. Coba caramu.</item><item>@raw/guide_dakon_83</item>
+        <item>Tentukan FPB 14 dan 21. Coba caramu.</item><item>@raw/guide_dakon_84</item>
+        <item>Tentukan FPB 6, 10, dan 14. Coba caramu.</item><item>@raw/guide_dakon_85</item>
+        <item>Tentukan FPB 6, 12, dan 18. Coba caramu.</item><item>@raw/guide_dakon_86</item>
+        <item>Tentukan FPB 8, 16, dan 24. Coba caramu.</item><item>@raw/guide_dakon_87</item>
+        <item>Tentukan FPB 9 dan 12. Coba caramu.</item><item>@raw/guide_dakon_88</item>
+        <item>Tentukan KPK 2, 3, dan 4. Coba caramu.</item><item>@raw/guide_dakon_89</item>
+        <item>Tentukan KPK 3 dan 4. Coba caramu.</item><item>@raw/guide_dakon_90</item>
+        <item>Tentukan KPK 3 dan 8. Coba caramu.</item><item>@raw/guide_dakon_91</item>
+        <item>Tentukan KPK 3, 4, dan 6. Coba caramu.</item><item>@raw/guide_dakon_92</item>
+        <item>Tentukan KPK 3, 6, dan 8. Coba caramu.</item><item>@raw/guide_dakon_93</item>
+        <item>Tentukan KPK 4 dan 5. Coba caramu.</item><item>@raw/guide_dakon_94</item>
     </array>
 </resources>

@@ -79,12 +79,12 @@ public final class PetakUmpetActivity extends Activity {
         int level = session.getLevel();
         page.hideKeyboard();
         page.title("Petak Umpet · " + PetakUmpetCatalog.levelTitle(level),
-                level >= 2 ? "Level " + (level - 1) + " selesai!" : "Tahap selesai!");
+                level >= 2 ? "Susunanmu selesai!" : "Tahap selesai!");
         page.instruction(level == 0 ? "Kamu sudah melihat Raka menyusun gerbang. Sekarang giliranmu!"
                 : level == 1 ? "Gerbangmu sudah jadi. Yuk, coba susun huruf L sendiri!"
                 : "Kamu berhasil menyusun " + PetakUmpetCatalog.title(level)
                         + " dan menghitung tiap jenis bangun."
-                        + (level == PetakUmpetProgress.LEVEL_COUNT - 1 ? " Empat misi selesai!" : ""));
+                        + (level == PetakUmpetProgress.LEVEL_COUNT - 1 ? " Keempat misi selesai!" : ""));
         celebration = new RakaMapView(this);
         LinearLayout center = new LinearLayout(this);
         center.setGravity(Gravity.CENTER);
@@ -93,9 +93,11 @@ public final class PetakUmpetActivity extends Activity {
         if (resumed) celebration.resume(!ValueAnimator.areAnimatorsEnabled());
         page.primaryEnabled(true);
         int next = level + 1;
-        if (next < PetakUmpetProgress.LEVEL_COUNT && !store.isCompleted(next)) {
+        if (next < PetakUmpetProgress.LEVEL_COUNT && (!store.isCompleted(next)
+                || store.hasSession(next) && !store.isSessionComplete(next))) {
             page.add(page.ui.button("Ke peta misi", this::map));
-            page.primary("Lanjut ke " + PetakUmpetCatalog.levelTitle(next), () -> nextStage(next));
+            String label = next < 2 ? "Lanjut ke Nirokke" : "Lanjut susun " + PetakUmpetCatalog.title(next);
+            page.primary(label, () -> nextStage(next));
         } else page.primary("Ke peta misi", this::map);
     }
 

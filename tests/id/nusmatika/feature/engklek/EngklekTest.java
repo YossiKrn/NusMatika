@@ -1,5 +1,7 @@
 package id.nusmatika.feature.engklek;
 
+import id.nusmatika.core.template.NiteniStep;
+
 public final class EngklekTest {
     private static int checks;
     private static void verify(boolean condition, String message) {
@@ -24,12 +26,51 @@ public final class EngklekTest {
                 "Valid cube topology with incompatible measured faces rejected as cuboid");
         verify(!EngklekNet.inspect(EngklekNet.cells(0,0,1,1,2,2,3,3,4,4,4,5),false).valid,
                 "Corner-only contacts are disconnected");
-        for (int stage=0;stage<3;stage++) {
+        verify(EngklekCatalog.STAGES.length == 4 && EngklekCatalog.SUBTITLES.length == 4,
+                "Four separately playable missions");
+        verify(EngklekCatalog.STAGES[0].equals("Niteni") && EngklekCatalog.STAGES[1].equals("Nirokke")
+                && EngklekCatalog.STAGES[2].equals("Nambahi") && EngklekCatalog.STAGES[3].equals("Nambahi")
+                && !EngklekCatalog.SUBTITLES[2].equals(EngklekCatalog.SUBTITLES[3]), "Named missions with distinct topics");
+        for (int stage=0; stage<EngklekCatalog.STAGES.length; stage++) {
             EngklekSession session = new EngklekSession(stage);
             for (int task=0;task<EngklekCatalog.count(stage);task++) {
                 verify(!session.advance(), "No advance before answer");
                 EngklekCatalog.Task item=session.task();
+                if (stage == 3) {
+                    verify(item.cuboid, "Second Nambahi uses measured faces throughout");
+                    for (int earlier=0; earlier<EngklekCatalog.count(2); earlier++) {
+                        verify(!item.title.equals(EngklekCatalog.task(2,earlier).title), "Different question from first Nambahi");
+                    }
+                    if (item.kind == EngklekCatalog.JUDGE) {
+                        verify(EngklekNet.inspect(item.initial, false).valid, "Shape alone is plausible");
+                        verify(EngklekNet.inspect(item.initial, true).valid == (item.correctChoice == 1),
+                                "Judgement follows physical face dimensions");
+                        verify(item.correctReason == (item.correctChoice == 1 ? 0 : 2), "Explain fit or size mismatch");
+                    } else if (item.kind == EngklekCatalog.GIFT) {
+                        for (int option=0; option<2; option++) {
+                            verify(EngklekNet.inspect(item.options[option], false).valid, "Both options fold as cube nets");
+                            verify(EngklekNet.inspect(item.options[option], true).valid == (item.correctChoice==option),
+                                    "Exactly one option fits the specified box");
+                        }
+                    } else {
+                        verify(item.kind == EngklekCatalog.BUILD && Long.bitCount(item.initial)==3
+                                && EngklekNet.inspect(item.reference, true).valid, "Complete a new measured net");
+                    }
+                }
                 if (item.kind==EngklekCatalog.OBSERVE) {
+                    NiteniStep fold=EngklekCatalog.observationPrompt(task, false, false);
+                    NiteniStep open=EngklekCatalog.observationPrompt(task, true, false);
+                    NiteniStep done=EngklekCatalog.observationPrompt(task, false, true);
+                    verify(fold.button.equals("Lipat pola") && open.button.equals("Buka pola"),
+                            "action matches the fold state");
+                    verify(done.button.equals(task+1 == EngklekCatalog.count(0) ? "Selesai" : "Lanjut"),
+                            "only the last prompt finishes the tutorial");
+                    verify(EngklekCatalog.observationPrompt(task, true, true) == open,
+                            "a replayed fold still prompts the child to reopen the net");
+                    for (NiteniStep prompt : new NiteniStep[]{fold, open, done}) {
+                        verify(prompt.instruction().startsWith("Ketuk") && prompt.instruction().contains(prompt.button)
+                                && !prompt.purpose.isEmpty(), "named action and purpose for every fold");
+                    }
                     session.observed(false);
                     verify(!session.passed(),"Unfolding alone cannot finish observation");
                     session.observed(true);
@@ -75,7 +116,9 @@ public final class EngklekTest {
                 verify(session.advance(),"Advance after answer");
                 session=EngklekSession.restore(stage,session.encode());
             }
-            verify(session.complete(),"All three stages complete");
+            verify(session.complete(),"All tasks in the mission complete");
+            if (stage == 2) verify(!EngklekSession.restore(3, session.encode()).complete(),
+                    "An old completed Nambahi does not skip the new mission");
         }
         EngklekSession alternative = new EngklekSession(1);
         alternative.toggle(EngklekNet.index(2, 3));
