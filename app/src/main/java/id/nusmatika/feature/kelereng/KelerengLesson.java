@@ -1,5 +1,7 @@
 package id.nusmatika.feature.kelereng;
 
+import id.nusmatika.core.template.NiteniStep;
+
 final class KelerengLesson {
     /** Level ke-4 berlatih mengukur sendiri, tanpa panduan. */
     static final String[] STAGES = {"Niteni", "Nirokke", "Nambahi", "Nambahi"};
@@ -10,6 +12,14 @@ final class KelerengLesson {
     private static final int GUIDE_OFF = 35;
     /** Langkah Nirokke yang dipandu, urut dari atas. */
     enum Guide {AIM, SHOOT, PLACE, ALIGN, READ, KIND, DONE}
+    private static final NiteniStep AIM = new NiteniStep("Lihat bidikan",
+            "Kelereng biru akan menyentil kelereng merah. Lihat garis biru untuk tahu arah sentilannya.");
+    private static final NiteniStep FLICK = new NiteniStep("Lihat sentilan",
+            "Amati kelereng merah setelah tersentil. Ke mana ia menggelinding?");
+    private static final NiteniStep MEASURE = new NiteniStep("Lihat busur",
+            "Kita akan mengukur sudut dari garis 0° di kanan sampai ke jejak merah.");
+    private static final NiteniStep FINISH = new NiteniStep("Selesai",
+            "Sudut yang kita ukur besarnya 50°. Ini sudut lancip karena lebih kecil dari 90°.");
     final int level;
     final Step[] steps;
     int page;
@@ -51,6 +61,12 @@ final class KelerengLesson {
     Step current() { return steps[page]; }
     boolean guided() { return level == 1; }
     boolean measuring() { return level == 1 || level == 3; }
+    NiteniStep niteniStep() {
+        if (level != 0 || finished) return null;
+        if (page == 0) return AIM;
+        if (page == 1) return current().hit ? MEASURE : FLICK;
+        return FINISH;
+    }
     MarbleShot shot() { return new MarbleShot(current().station, current().aim); }
     boolean worksheet() { return level == 2 && (opposite() || page == 2); }
     boolean opposite() { return page == 1 || page == 4; }

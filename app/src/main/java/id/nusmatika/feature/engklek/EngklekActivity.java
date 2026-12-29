@@ -226,23 +226,12 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
     private void renderCompletion() {
         if (tutorial != null) tutorial.clear();
         voice.pause();
-        boolean first = session.level() == 0;
-        page.progress(1);
-        page.title("Engklek · " + EngklekCatalog.STAGES[session.level()], "Tahap selesai!");
-        page.instruction(first ? "Sekarang, yuk susun sendiri pola kubus dan balok!"
-                : "Nambahi sudah terbuka. Yuk, buat pola kotak kado!");
-        page.primaryEnabled(true);
         int next = session.level() + 1;
-        Runnable map = () -> LearningCourse.ENGKLEK.openMap(this);
-        if (store.isSessionComplete(next)) {
-            page.primary("Ke peta misi", map);
-        } else {
-            page.add(page.ui.button("Ke peta misi", map));
-            page.primary("Lanjut ke " + EngklekCatalog.STAGES[next], () -> {
-                startActivity(LearningCourse.ENGKLEK.lessonIntent(this, next).putExtra("guide", voice.enabled()));
-                finish();
-            });
-        }
+        page.celebrateMission("Tahap selesai!", () -> LearningCourse.ENGKLEK.openMap(this),
+                "Lanjut ke " + EngklekCatalog.STAGES[next], store.isSessionComplete(next) ? null : () -> {
+                    startActivity(LearningCourse.ENGKLEK.lessonIntent(this, next).putExtra("guide", voice.enabled()));
+                    finish();
+                });
     }
 
     private void save() { if (store != null && session != null) store.save(session); }

@@ -101,9 +101,11 @@ public final class EngklekUi {
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         scroll.addView(column, new ScrollView.LayoutParams(-1, -2));
+        installFrame(activity).addView(scroll);
+    }
+    static FrameLayout installFrame(Activity activity) {
         FrameLayout safe = new FrameLayout(activity);
         safe.setBackgroundColor(Color.WHITE);
-        safe.addView(scroll);
         if (Build.VERSION.SDK_INT >= 30) activity.getWindow().setDecorFitsSystemWindows(false);
         activity.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
@@ -119,5 +121,6 @@ public final class EngklekUi {
         });
         activity.setContentView(safe);
         safe.requestApplyInsets();
+        return safe;
     }
 }

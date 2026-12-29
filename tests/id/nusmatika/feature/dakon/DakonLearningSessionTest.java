@@ -1,5 +1,7 @@
 package id.nusmatika.feature.dakon;
 
+import id.nusmatika.core.template.NiteniStep;
+
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -11,6 +13,7 @@ public final class DakonLearningSessionTest {
     public static void main(String[] args) {
         check(new DakonLearningSession(2).progressText().contains("1 / 4"), "Nambahi now has four questions total");
         introRequiresEveryAction();
+        introMessagesFollowEachTap();
         guidedExamplesAndResume();
         rejectedTapsAreWrongOnlyWhileGuided();
         independentBankAndCompleteFlow();
@@ -59,6 +62,31 @@ public final class DakonLearningSessionTest {
         s = roundTrip(s);
         check(s.primaryAction() && s.isComplete(), "Selesai completes intro");
         check(roundTrip(s).isComplete(), "intro completion persists");
+    }
+
+    private static void introMessagesFollowEachTap() {
+        DakonLearningSession s = new DakonLearningSession(0);
+        String[] labels = {"Lubang 5", "Biji biru", "Lubang 5", "Hapus", "Lubang 5", "Urungkan", "Selesai"};
+        Set<String> explanations = new HashSet<String>();
+        for (String label : labels) {
+            s = roundTrip(s);
+            NiteniStep step = s.introPrompt();
+            check(step != null && label.equals(step.button), "prompt names the next action");
+            check(step.instruction().contains(label) && !step.purpose.isEmpty()
+                    && explanations.add(step.purpose), "each tap has its own explanation");
+            if (s.highlightHole() > 0) {
+                check(label.equals("Lubang " + s.highlightHole()) && s.tapHole(s.highlightHole()), "spotlight hole");
+            } else if (s.highlightTool() == DakonLearningSession.UNDO) {
+                check(s.undo(), "spotlight undo");
+            } else if (s.primaryEnabled()) {
+                check(label.equals(s.primaryLabel()) && s.primaryAction(), "spotlight primary");
+            } else {
+                check(s.selectTool(s.highlightTool()), "spotlight tool");
+            }
+        }
+        check(s.isComplete() && s.introPrompt() == null, "no prompt over completion");
+        for (int level = 1; level <= 3; level++)
+            check(new DakonLearningSession(level).introPrompt() == null, "only Niteni has the popup");
     }
 
     private static void rejectedTapsAreWrongOnlyWhileGuided() {

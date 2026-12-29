@@ -2,6 +2,7 @@ package id.nusmatika.feature.kelereng;
 
 public final class KelerengTest {
     public static void main(String[] args) {
+        checkNiteni();
         for (int angle : new int[]{0, 40, 50, 90, 135, 180}) {
             MarbleShot direct = new MarbleShot(angle, angle);
             assert direct.hit && direct.degrees == angle;
@@ -162,6 +163,28 @@ public final class KelerengTest {
         own.current().ruler = 2;
         assert own.check().isEmpty();
         assert KelerengLesson.STAGES.length == 4;
+    }
+
+    private static void checkNiteni() {
+        KelerengLesson tutorial = new KelerengLesson(0);
+        assert tutorial.niteniStep().instruction().equals("Ketuk “Lihat bidikan”.");
+        tutorial.next();
+        assert tutorial.niteniStep().button.equals("Lihat sentilan");
+        tutorial.next();
+        assert tutorial.page == 1 && !tutorial.current().hit;
+        tutorial.current().hit = tutorial.shot().hit;
+        assert tutorial.niteniStep().button.equals("Lihat busur");
+        tutorial.current().hit = false;
+        assert tutorial.niteniStep().button.equals("Lihat sentilan");
+        tutorial.current().hit = true;
+        tutorial.next();
+        assert tutorial.niteniStep().button.equals("Selesai");
+        assert tutorial.niteniStep().purpose.contains(tutorial.expected() + "°");
+        tutorial.next();
+        assert tutorial.finished && tutorial.niteniStep() == null;
+        assert new KelerengLesson(1).niteniStep() == null;
+        assert new KelerengLesson(2).niteniStep() == null;
+        assert new KelerengLesson(3).niteniStep() == null;
     }
 
     private static void answer(KelerengLesson s,int degrees,int kind) {

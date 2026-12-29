@@ -1,17 +1,13 @@
 package id.nusmatika.feature.petakumpet;
 
-import id.nusmatika.core.karakter.RakaMapView;
 import id.nusmatika.core.peta.GeometryStageMenu;
 import id.nusmatika.core.peta.LearningCourse;
 import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.LessonVoice;
 
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.Gravity;
-import android.widget.LinearLayout;
 
 /** Rute, siklus hidup dan penyimpanan. Halaman latihan dan soal mandiri terpisah. */
 public final class PetakUmpetActivity extends Activity {
@@ -22,8 +18,7 @@ public final class PetakUmpetActivity extends Activity {
     private PetakUmpetControls controls;
     private PetakUmpetPractice practice;
     private PetakUmpetChallenge challenge;
-    private RakaMapView celebration;
-    private boolean resumed, leaving;
+    private boolean celebrating, leaving;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -68,37 +63,20 @@ public final class PetakUmpetActivity extends Activity {
     }
 
     void completed() {
-        if (!session.isComplete() || celebration != null) return;
+        if (!session.isComplete() || celebrating) return;
+        celebrating = true;
         save();
         if (practice != null) practice.stop();
         if (challenge != null) challenge.pause();
         if (controls != null) controls.voice.pause();
-        page.clearMessage();
-        page.clear(true);
-        page.progress(1);
         int level = session.getLevel();
-        page.hideKeyboard();
-        page.title("Petak Umpet · " + PetakUmpetCatalog.levelTitle(level),
-                level >= 2 ? "Susunanmu selesai!" : "Tahap selesai!");
-        page.instruction(level == 0 ? "Kamu sudah melihat Raka menyusun gerbang. Sekarang giliranmu!"
-                : level == 1 ? "Gerbangmu sudah jadi. Yuk, coba susun huruf L sendiri!"
-                : "Kamu berhasil menyusun " + PetakUmpetCatalog.title(level)
-                        + " dan menghitung tiap jenis bangun."
-                        + (level == PetakUmpetProgress.LEVEL_COUNT - 1 ? " Keempat misi selesai!" : ""));
-        celebration = new RakaMapView(this);
-        LinearLayout center = new LinearLayout(this);
-        center.setGravity(Gravity.CENTER);
-        center.addView(celebration, new LinearLayout.LayoutParams(page.ui.dp(134), page.ui.dp(190)));
-        page.add(center, 24);
-        if (resumed) celebration.resume(!ValueAnimator.areAnimatorsEnabled());
-        page.primaryEnabled(true);
         int next = level + 1;
-        if (next < PetakUmpetProgress.LEVEL_COUNT && (!store.isCompleted(next)
-                || store.hasSession(next) && !store.isSessionComplete(next))) {
-            page.add(page.ui.button("Ke peta misi", this::map));
-            String label = next < 2 ? "Lanjut ke Nirokke" : "Lanjut susun " + PetakUmpetCatalog.title(next);
-            page.primary(label, () -> nextStage(next));
-        } else page.primary("Ke peta misi", this::map);
+        boolean canContinue = next < PetakUmpetProgress.LEVEL_COUNT && (!store.isCompleted(next)
+                || store.hasSession(next) && !store.isSessionComplete(next));
+        String label = !canContinue ? null : next < 2 ? "Lanjut ke Nirokke"
+                : "Lanjut susun " + PetakUmpetCatalog.title(next);
+        page.celebrateMission(level < 2 ? "Tahap selesai!" : "Susunan selesai!",
+                this::map, label, canContinue ? () -> nextStage(next) : null);
     }
 
     private void nextStage(int stage) {
@@ -119,21 +97,17 @@ public final class PetakUmpetActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        resumed = true;
         if (stageMenu != null) stageMenu.render();
-        if (celebration != null) celebration.resume(!ValueAnimator.areAnimatorsEnabled());
-        else if (controls != null) {
+        if (!celebrating && controls != null) {
             controls.voice.resume();
             controls.updateSound();
             if (practice != null) practice.resume();
         }
     }
     @Override protected void onPause() {
-        resumed = false;
         if (controls != null) controls.voice.pause();
         if (practice != null) practice.pause();
         if (challenge != null) challenge.pause();
-        if (celebration != null) celebration.pause();
         save();
         super.onPause();
     }
@@ -145,7 +119,6 @@ public final class PetakUmpetActivity extends Activity {
     @Override protected void onDestroy() {
         if (controls != null) controls.voice.release();
         if (practice != null) practice.stop();
-        if (celebration != null) celebration.releaseArtwork();
         super.onDestroy();
     }
 }

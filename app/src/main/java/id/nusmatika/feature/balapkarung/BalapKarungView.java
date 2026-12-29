@@ -23,6 +23,9 @@ final class BalapKarungView extends BalapCanvas {
     private boolean running=true;
     private long tutorialMillis;
     private boolean tutorialReadyAnnounced;
+    private Runnable tutorialReady=()->{};
+    /** Saat jagoan dipilih atau balapan selesai, menurut animationMillis. */
+    private long raceStepAt;
     /** Halaman tutorial sekarang, dan halaman yang baru saja ditinggalkan. */
     private TutorialPage page,leaving;
     private final RectF triangleBounds=new RectF();
@@ -32,6 +35,7 @@ final class BalapKarungView extends BalapCanvas {
         track=new RaceTrack(art);triangle=new JkwTriangleArtwork(context);
     }
     private boolean correct(){return session.getFeedback()==BalapKarungSession.Feedback.CORRECT;}
+    private boolean guided(){return session.getLevel()==BalapKarungSession.NITENI&&session.getStage()==BalapKarungSession.NITENI;}
     private boolean watching(){return session.getStage()==BalapKarungSession.NITENI&&!session.isTriangleTutorial();}
     @Override void setRunning(boolean active){
         updateClock();running=active;tick=SystemClock.uptimeMillis();
@@ -69,7 +73,7 @@ final class BalapKarungView extends BalapCanvas {
             animationMillis+=delta;
             tutorialMillis+=delta;
             if(watching()&&track.tick(race,delta,host.isReducedMotion())){
-                changedAt=SystemClock.uptimeMillis();
+                changedAt=SystemClock.uptimeMillis();raceStepAt=animationMillis;
                 post(()->{host.playTap(race.won());announceForAccessibility(race.resultMessage());raceChanged();});
             }
         }
@@ -78,7 +82,7 @@ final class BalapKarungView extends BalapCanvas {
     @Override boolean actionEnabled(){
         int stage=session.getStage();
         if(session.isTriangleTutorial())return tutorialFrame().ready;
-        if(watching())return race.isSolved();
+        if(watching())return race.getPhase()==TebakJuaraSession.Phase.RACE||(guided()?tutorialReadyAnnounced:race.isSolved());
         if(stage==BalapKarungSession.COMPLETE)return true;
         if(correct())return true;
         return session.canSubmit();
@@ -86,10 +90,10 @@ final class BalapKarungView extends BalapCanvas {
     @Override String actionLabel(){
         int stage=session.getStage();
         if(stage==BalapKarungSession.COMPLETE)return session.getLevel()>=0?"Kembali ke jalur":"Main lagi";
-        if(session.isTriangleTutorial())return session.getTriangleExampleIndex()==2?"Lihat balapan":"Lanjut";
+        if(session.isTriangleTutorial())return session.tutorialStep(false).button;
         if(watching())switch(race.getPhase()){
             case PICK:return "Pilih jagoan dulu";
-            case READY:return "Mulai balapan!";
+            case READY:return BalapKarungSession.START_RACE;
             case RACE:return "Lewati";
             default:return "Selesai";
         }
@@ -105,6 +109,7 @@ final class BalapKarungView extends BalapCanvas {
         if(session.isTriangleTutorial())drawTutorial(c);
         else if(leaving!=null&&JkwTutorialMotion.leave(turnMillis())>0)drawLeavingTutorial(c);
         else drawStage(c,stage,reduced);
+        announceRace(reduced);
         drawAction(c,session.isTriangleTutorial()?tutorialFrame().button:actionEnabled()?1:0);
         c.restore();
         if(running&&isShown()&&(!reduced||race.getPhase()==TebakJuaraSession.Phase.RACE))postInvalidateOnAnimation();
@@ -177,11 +182,32 @@ final class BalapKarungView extends BalapCanvas {
         else drawTutorialText(c,now,leaving==null?1:JkwTutorialMotion.enter(time),
                 leaving==null?1:JkwTutorialMotion.story(time,old.bounds!=now.bounds),frame.visibleChars,frame.calculationAlpha);
         if(frame.ready&&!tutorialReadyAnnounced){
-            tutorialReadyAnnounced=true;
             // Lintasan disiapkan selagi contoh terakhir dibaca, agar perpindahannya tidak tersendat.
             if(session.getTriangleExampleIndex()==2)post(()->track.prepare(scale()));
+            announceTutorial(1300);
             sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
         }
+    }
+    private void announceTutorial(long delay){
+        tutorialReadyAnnounced=true;
+        postDelayed(()->{
+            if(tutorialReadyAnnounced && isAttachedToWindow())tutorialReady.run();
+        },delay);
+    }
+    /** Beri waktu melihat jagoannya melompat dan urutan juaranya sebelum tombolnya disorot. */
+    private void announceRace(boolean reduced){
+        TebakJuaraSession.Phase phase=race.getPhase();
+        if(!guided()||!watching()||tutorialReadyAnnounced)return;
+        long waited=reduced?Long.MAX_VALUE:animationMillis-raceStepAt;
+        if(phase==TebakJuaraSession.Phase.READY&&waited>=1000||phase==TebakJuaraSession.Phase.RESULT&&waited>=2400)announceTutorial(0);
+    }
+    /** Tombol utama ditekan lewat sorotan; bunyi ketuknya sudah dari sana. */
+    void followTutorial(){changedAt=0;activateContent(ACTION);tutorialReadyAnnounced=false;}
+    void onTutorialReady(Runnable ready){tutorialReady=ready;}
+    /** Selama Niteni tombol utama hanya lewat sorotan, kecuali "Lewati" saat balapan. */
+    @Override boolean allows(int id){
+        if(!guided()||id==SOUND||id==EXIT)return true;
+        return !tutorialReadyAnnounced&&(id!=ACTION||watching()&&race.getPhase()==TebakJuaraSession.Phase.RACE);
     }
     private void drawTutorialText(Canvas c,TutorialPage text,float heading,float story,int visible,float calculation){
         if(heading>0){
@@ -260,7 +286,7 @@ final class BalapKarungView extends BalapCanvas {
             boolean fresh=id-RaceTrack.RACER!=race.getPick();
             if(!race.choose(id-RaceTrack.RACER))return false;
             if(fresh)track.picked();
-            changedAt=0;raceChanged();return true;
+            changedAt=0;raceStepAt=animationMillis;raceChanged();return true;
         }
         if(id==ACTION&&watching()&&actionEnabled()&&race.getPhase()!=TebakJuaraSession.Phase.RESULT){
             if(SystemClock.uptimeMillis()-changedAt<TebakJuaraView.TAP_DELAY)return true;

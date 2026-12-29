@@ -95,12 +95,20 @@ abstract class BalapCanvas extends View {
         return true;
     }
     @Override public boolean performClick(){super.performClick();return true;}
+    /** Halaman yang sedang memandu bisa menahan kendali di luar langkahnya. */
+    boolean allows(int id){return true;}
     private boolean activate(int id){
+        if(!allows(id))return false;
         if(id!=SOUND)GameAudio.tap();
         if(id==EXIT){host.onExit();return true;}
         if(id==SOUND){host.onSoundToggle();return true;}
         if(id==HINT){host.onHint();return true;}
         return activateContent(id);
+    }
+    /** Letak tombol utama dalam piksel, untuk tombol Android yang menumpang di atasnya. */
+    final Rect actionBounds(){
+        RectF box=bounds(ACTION);float s=scale();
+        return new Rect(Math.round(box.left*s),Math.round(box.top*s),Math.round(box.right*s),Math.round(box.bottom*s));
     }
     private RectF bounds(int id){
         if(id==ACTION)return new RectF(16,actionY(),344,actionY()+MainButton.HEIGHT);

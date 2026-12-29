@@ -1,5 +1,7 @@
 package id.nusmatika.core.ui;
 
+import id.nusmatika.core.template.GameUi;
+
 import android.content.Context;
 import android.graphics.*;
 import android.os.SystemClock;
@@ -12,38 +14,56 @@ import java.io.*;
 
 public final class LevelCelebration extends FrameLayout {
     private final Stage stage;
-    private final MainButton back;
+    private final MainButton primary;
+    private final Button map;
     private final TextView title;
     private float unit;
 
     public static void show(FrameLayout safe, Runnable returnToMap) {
-        if(safe.getChildAt(0) instanceof LevelCelebration) return;
-        safe.removeAllViews();
-        safe.addView(new LevelCelebration(safe.getContext(),returnToMap),new FrameLayout.LayoutParams(-1,-1));
+        show(safe, "Level selesai!", "Kembali ke jalur", returnToMap, null, null);
     }
 
-    private LevelCelebration(Context context, Runnable returnToMap) {
+    /** Misi yang langsung terhubung tetap bisa dilanjutkan tanpa melewati peta. */
+    public static void showMission(FrameLayout safe, String heading, Runnable returnToMap,
+                                    String nextLabel, Runnable next) {
+        show(safe, heading, "Ke peta misi", returnToMap, nextLabel, next);
+    }
+
+    private static void show(FrameLayout safe, String heading, String mapLabel, Runnable returnToMap,
+                             String nextLabel, Runnable next) {
+        if(safe.getChildAt(0) instanceof LevelCelebration) return;
+        safe.removeAllViews();
+        safe.addView(new LevelCelebration(safe.getContext(), heading, mapLabel, returnToMap, nextLabel, next),
+                new FrameLayout.LayoutParams(-1,-1));
+    }
+
+    private LevelCelebration(Context context, String heading, String mapLabel, Runnable returnToMap,
+                             String nextLabel, Runnable next) {
         super(context);
         setBackgroundColor(Color.WHITE);
         title=new TextView(context);
-        title.setText("Level selesai!");
+        title.setText(heading);
         title.setTypeface(GameStyle.font(context,GameStyle.BOLD));
         title.setTextColor(GameStyle.INK);
         title.setGravity(Gravity.CENTER);
         stage=new Stage(context);
         addView(stage);
         addView(title);
-        back=new MainButton(context,"Kembali ke jalur",returnToMap);
-        addView(back);
+        map = next == null ? null : new GameUi(context).button(mapLabel, returnToMap);
+        if (map != null) addView(map);
+        primary = next == null ? new MainButton(context, mapLabel, returnToMap)
+                : new MainButton(context, nextLabel, next);
+        addView(primary);
     }
     @Override protected void onMeasure(int w,int h) {
         int width=MeasureSpec.getSize(w),height=MeasureSpec.getSize(h);
         unit=Math.min(width/360f,height/640f);
         title.setTextSize(TypedValue.COMPLEX_UNIT_PX,32*unit);
-        back.scale(unit);
+        primary.scale(unit);
         stage.measure(w,h);
         title.measure(w,exact(54*unit));
-        back.measure(exact(328*unit),exact(MainButton.HEIGHT*unit));
+        if (map != null) map.measure(exact(328*unit),exact(50*unit));
+        primary.measure(exact(328*unit),exact(MainButton.HEIGHT*unit));
         setMeasuredDimension(width,height);
     }
     private int exact(float px){return MeasureSpec.makeMeasureSpec(Math.round(px),MeasureSpec.EXACTLY);}
@@ -52,8 +72,12 @@ public final class LevelCelebration extends FrameLayout {
         stage.layout(0,0,w,h);
         int y=Math.round((h-640*unit)/2+366*unit);
         title.layout(0,y,w,y+title.getMeasuredHeight());
-        int x=(w-back.getMeasuredWidth())/2, end=h-Math.round(24*unit);
-        back.layout(x,end-back.getMeasuredHeight(),x+back.getMeasuredWidth(),end);
+        int x=(w-primary.getMeasuredWidth())/2, end=h-Math.round(24*unit);
+        primary.layout(x,end-primary.getMeasuredHeight(),x+primary.getMeasuredWidth(),end);
+        if (map != null) {
+            int bottom=primary.getTop()-Math.round(12*unit);
+            map.layout(x,bottom-map.getMeasuredHeight(),x+map.getMeasuredWidth(),bottom);
+        }
     }
     private final class Stage extends View {
         final int[][] frames;

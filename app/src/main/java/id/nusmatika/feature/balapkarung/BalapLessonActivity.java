@@ -13,6 +13,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -36,6 +37,8 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
     EditText answer;
     UnitButton unit;
     LessonVoice voice;
+    /** Lapisan bening di atas tombol utama selama panduan Niteni, atau null. */
+    View tutorialTarget;
     private HintSheet hints;
     private FrameLayout safe;
     private EditText working;
@@ -103,7 +106,7 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
         });
     }
     private final class GameLayout extends FrameLayout{
-        GameLayout(Context context){super(context);addView(game);if(working!=null)addView(working);addView(answer);addView(unit);}
+        GameLayout(Context context){super(context);addView(game);if(working!=null)addView(working);addView(answer);addView(unit);if(tutorialTarget!=null)addView(tutorialTarget);}
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int w=MeasureSpec.getSize(widthSpec);float s=w/360f;int h=Math.max(Math.round(740*s),MeasureSpec.getSize(heightSpec));
             setMeasuredDimension(w,h);game.measure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(h,MeasureSpec.EXACTLY));
@@ -119,6 +122,10 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
             unit.layout(Math.round(246*s),Math.round((answerTop+4)*s),Math.round(339*s),Math.round((answerTop+50)*s));
             answer.layout(Math.round(16*s),Math.round(answerTop*s),Math.round(252*s),Math.round((answerTop+54)*s));
             if(working!=null)working.layout(Math.round(16*s),Math.round(352*s),Math.round(344*s),Math.round(534*s));
+            if(tutorialTarget==null||tutorialTarget.getVisibility()!=View.VISIBLE)return;
+            Rect box=game.actionBounds();
+            tutorialTarget.measure(MeasureSpec.makeMeasureSpec(box.width(),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(box.height(),MeasureSpec.EXACTLY));
+            tutorialTarget.layout(box.left,box.top,box.right,box.bottom);
         }
     }
     private void refresh(){
@@ -161,7 +168,7 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
     @Override public void onSoundToggle(){sound=!sound;store.setSoundEnabled(sound);if(sound!=voice.enabled())voice.toggle();game.invalidate();}
     @Override public void playTap(boolean correct){if(sound)GameAudio.answer(correct);}
     @Override public boolean isReducedMotion(){try{return Settings.Global.getFloat(getContentResolver(),Settings.Global.ANIMATOR_DURATION_SCALE,1f)==0;}catch(RuntimeException ignored){return false;}}
-    @Override protected void onResume(){super.onResume();if(game!=null)game.setRunning(true);if(voice!=null&&!levelComplete())voice.resume();}
+    @Override protected void onResume(){super.onResume();if(game!=null&&!levelComplete())game.setRunning(true);if(voice!=null&&!levelComplete())voice.resume();}
     @Override protected void onPause(){if(voice!=null)voice.pause();if(game!=null){save();game.setRunning(false);}super.onPause();}
     @Override protected void onDestroy(){if(voice!=null)voice.release();if(hints!=null)hints.release();super.onDestroy();}
 }

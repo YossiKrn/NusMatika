@@ -1,5 +1,7 @@
 package id.nusmatika.feature.dakon;
 
+import id.nusmatika.core.template.NiteniStep;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -147,6 +149,21 @@ public final class DakonLearningSession {
         if(complete||level!=0)return -1;if(introStep==1)return DakonSession.BLUE;
         if(introStep==3&&getTool()!=DakonSession.REMOVE)return DakonSession.REMOVE;
         return introStep==4?UNDO:-1;
+    }
+    /** Memilih Hapus dan mengetuk lubangnya adalah dua ketukan pada satu langkah tersimpan. */
+    NiteniStep introPrompt(){
+        if(level!=0||complete)return null;
+        String hole="Lubang "+highlightHole();
+        switch(introStep){
+            case 0:return new NiteniStep(hole,"Lihat angka 5 di bawah lubang. Setiap lubang punya nomor sendiri.");
+            case 1:return new NiteniStep(blueLabel(),"Kita akan memakai biji biru untuk menandai angka di papan.");
+            case 2:return new NiteniStep(hole,"Satu biji biru akan masuk ke lubang ini untuk menandai angka 5.");
+            case 3:return getTool()==DakonSession.REMOVE
+                    ?new NiteniStep(hole,"Biji biru akan terangkat. Lubang nomor 5 jadi kosong lagi.")
+                    :new NiteniStep("Hapus","Salah menaruh biji? Alat ini bisa mengambilnya kembali.");
+            case 4:return new NiteniStep("Urungkan","Tombol ini membatalkan langkah terakhir. Biji yang tadi dihapus akan kembali.");
+            default:return new NiteniStep(primaryLabel(),"Kamu sudah bisa menaruh dan menghapus biji. Di Nirokke, ayo ikuti contohnya!");
+        }
     }
     public int[] commonHoles(){
         if(level!=1||guideStep<GUIDE_HOLES[guideExample].length)return new int[0];

@@ -2,134 +2,132 @@ package id.nusmatika.core.template;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.app.Dialog;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.Gravity;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
+import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
-import android.widget.ScrollView;
+import id.nusmatika.core.ui.GameAudio;
 
-/** Pesan Niteni menunggu ketukan anak. Menutup pesan saja tidak memajukan pelajaran. */
+/** Satu petunjuk dan satu tombol aktif untuk setiap contoh Niteni. */
 public final class NiteniPopup {
     private final Activity activity;
     private final LessonPage page;
+    private final GameUi ui;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable showMessage = this::open;
     private NiteniStep step;
     private Runnable action;
-    private Dialog dialog;
-    private View bubble;
-    private boolean resumed, requested, closing;
+    private NiteniSpotlight spotlight;
+    private View target;
+    private boolean resumed, closing;
+
+    public NiteniPopup(Activity activity) { this(activity, null); }
 
     public NiteniPopup(Activity activity, LessonPage page) {
         this.activity = activity;
         this.page = page;
+        ui = page == null ? new GameUi(activity) : page.ui;
     }
 
     public void offer(NiteniStep next, Runnable onAction, long delay) {
-        // Pembaruan papan atau onResume tidak boleh membuka lagi pesan yang baru ditutup.
-        if (step == next) return;
+        offer(page.primaryButton(), next, onAction, delay);
+    }
+
+    /** Untuk papan yang memakai tombol sendiri, misalnya lubang Dakon atau tombol balapan. */
+    public void offer(View button, NiteniStep next, Runnable onAction, long delay) {
+        if (step == next && target == button) {
+            action = onAction;
+            enable(spotlight != null && !closing);
+            return;
+        }
         clear();
+        target = button;
         step = next;
         action = onAction;
-        page.primaryEnabled(true);
-        page.primary(next.button, this::perform);
-        requested = true;
+        if (page != null) page.primary(next.button, this::accept);
+        else GameAudio.onClick(target, this::accept);
+        // Saat anak masih mengamati contoh, jangan sampai ia melewati pesan berikutnya.
+        enable(false);
         if (resumed) handler.postDelayed(showMessage, delay);
+    }
+
+    private void enable(boolean enabled) {
+        if (page != null) page.primaryEnabled(enabled);
+        else target.setEnabled(enabled);
     }
 
     public void open() {
         handler.removeCallbacks(showMessage);
-        if (!resumed || step == null || dialog != null || activity.isFinishing() || activity.isDestroyed()) return;
-        requested = true;
-        dialog = new Dialog(activity, android.R.style.Theme_Material_Light_Dialog_NoActionBar) {
-            @Override public void cancel() { NiteniPopup.this.hide(false); }
-        };
-        dialog.setCanceledOnTouchOutside(true);
-        Window window = dialog.getWindow();
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        window.setDimAmount(.64f);
-        window.setWindowAnimations(0);
-        window.setTitle("Petunjuk Niteni");
-
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        bubble = new NiteniBubble(page.ui, step, () -> hide(true), () -> hide(false));
-        scroll.addView(bubble, new ScrollView.LayoutParams(-1, -2));
-        dialog.setContentView(scroll);
-        int width = Math.min(page.ui.dp(456), activity.getResources().getDisplayMetrics().widthPixels);
-        window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+        if (!resumed || step == null || spotlight != null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (page != null) page.showTutorial(true);
+        spotlight = new NiteniSpotlight(ui, target, step);
+        ViewGroup root = activity.findViewById(android.R.id.content);
+        root.addView(spotlight, new ViewGroup.LayoutParams(-1, -1));
+        enable(true);
         if (ValueAnimator.areAnimatorsEnabled()) {
-            bubble.setAlpha(0f);
+            spotlight.setAlpha(0f);
+            spotlight.animate().alpha(1f).setDuration(170).start();
+            View bubble = spotlight.bubble;
             bubble.setScaleX(.82f);
             bubble.setScaleY(.82f);
             bubble.setRotation(-2.5f);
-            bubble.setTranslationY(page.ui.dp(28));
-            bubble.animate().alpha(1).scaleX(1).scaleY(1).translationY(0).rotation(0)
+            bubble.setTranslationY(ui.dp(12));
+            bubble.animate().scaleX(1).scaleY(1).translationY(0).rotation(0)
                     .setDuration(340).setInterpolator(new OvershootInterpolator(1.6f)).start();
         }
-        page.coverPrimary(true);
-        dialog.show();
     }
 
-    private void hide(boolean proceed) {
-        if (closing || dialog == null) return;
+    private void accept() {
+        if (!resumed || spotlight == null || closing) return;
         closing = true;
-        Runnable end = () -> {
-            requested = false;
-            removeDialog();
-            if (proceed) perform();
-        };
+        target.setEnabled(false);
         if (!ValueAnimator.areAnimatorsEnabled()) {
-            end.run();
+            perform();
             return;
         }
+        spotlight.animate().cancel();
+        spotlight.animate().alpha(0).setDuration(175).start();
+        View bubble = spotlight.bubble;
         bubble.animate().cancel();
-        bubble.animate().alpha(0).scaleX(.86f).scaleY(.86f).rotation(2f)
-                .translationY(page.ui.dp(24)).setDuration(175)
-                .setInterpolator(new AccelerateInterpolator()).withEndAction(end).start();
+        bubble.animate().scaleX(.86f).scaleY(.86f).rotation(2f).translationY(ui.dp(12))
+                .setDuration(175).setInterpolator(new AccelerateInterpolator()).withEndAction(this::perform).start();
     }
 
     private void perform() {
-        if (!resumed || action == null || activity.isFinishing()) return;
+        if (!resumed || action == null || !closing || activity.isFinishing()) return;
         Runnable run = action;
         clear();
-        page.primaryEnabled(false);
+        if (page != null) page.primaryEnabled(false);
         run.run();
     }
 
-    private void removeDialog() {
+    private void removeSpotlight() {
         handler.removeCallbacks(showMessage);
-        if (dialog != null) {
-            bubble.animate().cancel();
-            dialog.dismiss();
-            page.coverPrimary(false);
-            bubble = null;
-            dialog = null;
-        }
         closing = false;
+        if (spotlight == null) return;
+        spotlight.animate().cancel();
+        spotlight.bubble.animate().cancel();
+        if (page != null) page.showTutorial(false);
+        ViewGroup parent = (ViewGroup) spotlight.getParent();
+        if (parent != null) parent.removeView(spotlight);
+        spotlight = null;
     }
 
     public void clear() {
-        requested = false;
+        if (page == null && target != null) target.setOnClickListener(null);
+        target = null;
         step = null;
         action = null;
-        removeDialog();
+        removeSpotlight();
     }
     public void pause() {
         resumed = false;
-        removeDialog();
+        removeSpotlight();
     }
     public void resume() {
         resumed = true;
-        if (requested) handler.post(showMessage);
+        if (step != null) handler.post(showMessage);
     }
 }
