@@ -1,6 +1,7 @@
 package id.nusmatika.feature.engklek;
 
 import android.content.Context;
+import android.graphics.Path;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -50,6 +51,7 @@ public final class EngklekArenaView extends FrameLayout implements EngklekFoldVi
         long pattern = reference ? next.task().reference : next.selected();
         folded.setPattern(pattern, next.task().cuboid, reference || next.observingClosed()
                 || next.level() == 1 && next.passed());
+        folded.showState = next.level() != 0 || next.passed() && !folded.closed();
         updateVisibility();
         requestLayout();
     }
@@ -59,6 +61,14 @@ public final class EngklekArenaView extends FrameLayout implements EngklekFoldVi
     boolean showingFold() { return showingFold; }
     boolean closed() { return folded.closed(); }
     boolean moving() { return folded.moving(); }
+    /** Saat Niteni, pola terbuka maupun bangun tertutup digambar oleh tampilan lipatan. */
+    boolean tutorialShape(Path out) {
+        out.rewind();
+        if (session == null || session.level() != 0 || !showingFold || !folded.tutorialShape(out)) return false;
+        out.offset(folded.getLeft(), folded.getTop());
+        return true;
+    }
+
     void beginHopping() {
         reference = showingFold = false;
         folded.setPattern(session.selected(), session.task().cuboid, false);

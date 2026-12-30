@@ -40,6 +40,7 @@ final class PetakUmpetAssemblyRenderer {
     }
 
     boolean isInTray(float x, float y) { return x >= 0 && x <= WIDTH && y >= 277 && y <= HEIGHT; }
+    RectF traySlot(int item) { return slots[item]; }
     RectF face(int item) { return grid(model.x[item], model.y[item], model.w[item], model.h[item]); }
 
     private RectF grid(float x, float y, float width, float height) {
@@ -149,7 +150,7 @@ final class PetakUmpetAssemblyRenderer {
                     item, mix(4, 6, drag), false);
             c.restore();
         }
-        if (t < .95f) motion.point(c, cx, cy + 2, .82f);
+        if (motion.playing() && t < .95f) motion.point(c, cx, cy + 2, .82f);
     }
 
     private void drawReference(Canvas c, boolean gate, int placed) {

@@ -154,6 +154,7 @@ public final class LessonPage {
     // tombol besar
     public void primary(String text, Runnable action) {
         this.action = action;
+        main.setVisibility(View.VISIBLE);
         main.setText(text);
     }
     View primaryButton() { return main; }

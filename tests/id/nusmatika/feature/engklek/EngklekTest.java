@@ -61,8 +61,11 @@ public final class EngklekTest {
                     NiteniStep fold=EngklekCatalog.observationPrompt(task, false, false);
                     NiteniStep open=EngklekCatalog.observationPrompt(task, true, false);
                     NiteniStep done=EngklekCatalog.observationPrompt(task, false, true);
-                    verify(fold.button.equals("Lipat pola") && open.button.equals("Buka pola"),
-                            "action matches the fold state");
+                    verify(fold.instruction().equals("Ketuk pola berwarna.") &&
+                            open.button.equals(new String[]{"kubus","balok","bangun yang terlipat"}[task]),
+                            "point to the visible net or folded object");
+                    verify(!open.instruction().contains("“") && done.instruction().contains("“"),
+                            "quote button labels only on the navigation step");
                     verify(done.button.equals(task+1 == EngklekCatalog.count(0) ? "Selesai" : "Lanjut"),
                             "only the last prompt finishes the tutorial");
                     verify(EngklekCatalog.observationPrompt(task, true, true) == open,

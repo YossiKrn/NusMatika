@@ -53,18 +53,18 @@ public final class EngklekCatalog {
     // Satu pesan sebelum melipat, setelah terlipat, dan setelah dibuka kembali.
     private static final NiteniStep[][] OBSERVATION = {
         {
-            new NiteniStep("Lipat pola", "Perhatikan 6 persegi berwarna ini. Saat dilipat, tiap persegi menjadi satu sisi kubus."),
-            new NiteniStep("Buka pola", "Lihat kubus terbuka lagi. Ikuti tiap warna untuk menemukan letak keenam sisinya."),
+            NiteniStep.object("pola berwarna", "Lihat 6 persegi ini terlipat. Tiap persegi menjadi satu sisi kubus."),
+            NiteniStep.object("kubus", "Kubus akan terbuka lagi. Ikuti tiap warna untuk melihat letak keenam sisinya."),
             new NiteniStep("Lanjut", "Semua sisi kubus sama besar. Sekarang kita akan membandingkannya dengan sisi balok.")
         },
         {
-            new NiteniStep("Lipat pola", "Lihat angka pada tiap sisi. Cari dua sisi yang sama besar saat pola menjadi balok."),
-            new NiteniStep("Buka pola", "Perhatikan lagi ukurannya. Balok ini punya 3 pasang sisi yang sama besar."),
+            NiteniStep.object("pola berwarna", "Lihat angka pada tiap sisi. Cari dua sisi yang sama besar saat pola menjadi balok."),
+            NiteniStep.object("balok", "Saat balok terbuka, perhatikan ukurannya. Ada 3 pasang sisi yang sama besar."),
             new NiteniStep("Lanjut", "Sekarang kita akan mencoba pola lain. Apakah 6 persegi selalu bisa menjadi kubus?")
         },
         {
-            new NiteniStep("Lipat pola", "Amati persegi yang bergerak. Coba lihat apakah ada dua sisi yang saling menumpuk."),
-            new NiteniStep("Buka pola", "Dua sisi tadi bertumpuk. Lihat letaknya lagi agar kamu tahu mengapa kubusnya tidak tertutup."),
+            NiteniStep.object("pola berwarna", "Saat pola dilipat, coba lihat apakah ada dua sisi yang saling menumpuk."),
+            NiteniStep.object("bangun yang terlipat", "Dua sisi tadi bertumpuk. Buka lagi untuk melihat mengapa kubusnya tidak tertutup."),
             new NiteniStep("Selesai", "Letak tiap persegi menentukan apakah kubus bisa tertutup. Di Nirokke, kamu akan melengkapi polanya sendiri.")
         }
     };
@@ -75,11 +75,11 @@ public final class EngklekCatalog {
     private static final Task[][] TASKS = {
         {
             observe(false, "Ayo buat kubus!", CUBE,
-                    "Ketuk Lipat pola. Lihat 6 persegi menjadi kubus."),
+                    "Ketuk pola berwarna untuk melipatnya menjadi kubus."),
             observe(true, "Ayo buat balok!", BOX,
-                    "Lihat angka di tiap kotak. Ketuk Lipat pola dan cari sisi yang sama besar."),
+                    "Ketuk pola berwarna untuk melipatnya menjadi balok."),
             observe(false, "Bisakah jadi kubus?", RECTANGLE,
-                    "Ketuk Lipat pola. Adakah sisi yang bertumpuk?")
+                    "Ketuk pola berwarna. Adakah sisi yang bertumpuk saat dilipat?")
         },
         {
             build(false, "Lengkapi kubus", without(CUBE, 1, 3), CUBE,
