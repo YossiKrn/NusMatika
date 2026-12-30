@@ -40,7 +40,14 @@ final class KelerengStore implements LearningPathStore {
             for (int i = 0; i < Math.min(steps.length(),lesson.steps.length); i++) {
                 JSONObject item = steps.getJSONObject(i);
                 KelerengLesson.Step s = lesson.steps[i];
-                s.station = item.optInt("station", s.station);
+                int station = item.optInt("station", s.station);
+                if (lesson.measuring() && station != s.station) {
+                    // Simpanan dari susunan soal lama: mulai dari soal pertama, tanda tamatnya tetap.
+                    KelerengLesson fresh = new KelerengLesson(level);
+                    fresh.finished = lesson.finished;
+                    return fresh;
+                }
+                s.station = station;
                 s.aim = item.optDouble("aim", s.aim);
                 s.hit = item.optBoolean("hit", s.hit);
                 s.ruler = item.optInt("ruler", s.ruler);

@@ -16,6 +16,8 @@ public final class DakonLearningSessionTest {
         introMessagesFollowEachTap();
         guidedExamplesAndResume();
         rejectedTapsAreWrongOnlyWhileGuided();
+        finishedHolesAreNeverWrong();
+        repeatedTapsCountOnce();
         independentBankAndCompleteFlow();
         newSessionsUseThreeKpkAndThreeFpb();
         retiredQuestionsLeaveOnlyUntouchedSaves();
@@ -103,6 +105,39 @@ public final class DakonLearningSessionTest {
         s.tapHole(12);
         check(s.isFeedbackCorrect() && !s.isGuidingTaps(), "solved example has no wrong hole");
         check(!new DakonLearningSession(2).isGuidingTaps(), "independent board stays free");
+    }
+
+    /** Lubang yang baru diisi dengan benar tidak boleh ditandai salah bila terketuk lagi. */
+    private static void finishedHolesAreNeverWrong() {
+        DakonLearningSession s = new DakonLearningSession(1);
+        for (int example = 0; example < 4; example++) {
+            int previous = 0;
+            while (s.highlightHole() > 0) {
+                int hole = s.highlightHole(), tool = s.getTool();
+                check(!s.isPlaced(hole), "the next hole still needs its seed");
+                if (previous > 0) check(s.isPlaced(previous), "the last correct hole stays correct");
+                for (int other = 1; other <= 24; other++) if (other != previous) {
+                    boolean seeded = false;
+                    for (int kind : s.getSeeds(other)) seeded |= kind == tool;
+                    check(s.isPlaced(other) == seeded, "only holes filled with this color are done");
+                }
+                check(s.tapHole(hole), "guided placement accepted");
+                previous = hole;
+            }
+            check(!s.isPlaced(previous), "choosing the answer still checks every hole");
+            s.tapHole(example == 0 || example == 2 ? 12 : 6);
+            s.primaryAction();
+        }
+        check(!new DakonLearningSession(0).isPlaced(5) && !new DakonLearningSession(2).isPlaced(5), "other levels are unaffected");
+    }
+
+    private static void repeatedTapsCountOnce() {
+        RepeatTap taps = new RepeatTap();
+        check(!taps.repeated(3, 1000), "first tap counts");
+        check(taps.repeated(3, 1090) && taps.repeated(3, 1090 + RepeatTap.MILLIS - 1), "quick repeats on one hole are ignored");
+        check(!taps.repeated(4, 1100), "another hole counts at once");
+        check(!taps.repeated(3, 1110), "returning to a hole counts");
+        check(!taps.repeated(3, 1110 + RepeatTap.MILLIS), "a later tap on the same hole counts");
     }
 
     private static void guidedExamplesAndResume() {

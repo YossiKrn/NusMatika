@@ -269,6 +269,10 @@ public final class LessonPage {
             }
             invalidate();
         }
+        /** Bar memendek saat lampu petunjuk muncul, jadi isinya ikut menyesuaikan. */
+        @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+            until = SystemClock.uptimeMillis() + 490;
+        }
         @Override protected void onDraw(Canvas canvas) {
             float unit = getResources().getDisplayMetrics().density, width = getWidth() / unit;
             canvas.save();

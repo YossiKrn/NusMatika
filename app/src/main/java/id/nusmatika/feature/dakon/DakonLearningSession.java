@@ -194,6 +194,13 @@ public final class DakonLearningSession {
         }
         return !isWorksheet()&&editHole(hole);
     }
+    /** Nirokke: lubang ini baru saja diisi, atau sudah berisi warna yang sedang ditaruh. */
+    boolean isPlaced(int hole){
+        if(level!=1||hole<1||hole>24||guideStep<1||guideStep>=GUIDE_HOLES[guideExample].length)return false;
+        if(hole==GUIDE_HOLES[guideExample][guideStep-1])return true;
+        for(int kind:board.seeds[hole-1])if(kind==board.tool)return true;
+        return false;
+    }
     /** Langkah dituntun: ketukan yang ditolak berarti lubangnya belum tepat. */
     public boolean isGuidingTaps(){return !complete&&(level==0&&introStep<5||level==1&&result!=CORRECT);}
     public boolean canUndo(){return !complete&&!history.isEmpty()&&(level==0&&introStep==4||level>=2&&!isWorksheet());}
@@ -209,7 +216,7 @@ public final class DakonLearningSession {
     public String feedback(){
         if(result==NONE)return "";if(result==INVALID)return "Tulis jawaban dengan bilangan bulat positif.";
         if(result==WRONG&&level==1){if(currentQuestion().shares(guideChoice))return isKpkQuestion()?guideChoice+" juga kelipatan bersama. Cari yang paling kecil.":"Itu faktor bersama. Cari yang paling besar.";return operandCount()==2?"Pilih lubang yang dimiliki kedua bilangan.":"Pilih lubang yang dimiliki ketiga bilangan.";}
-        if(result==WRONG)return (isKpkQuestion()?"Cari kelipatan bersama yang paling kecil.":"Cari faktor bersama yang paling besar.")+" Ketuk ? untuk melihat langkahnya.";
+        if(result==WRONG)return (isKpkQuestion()?"Cari kelipatan bersama yang paling kecil.":"Cari faktor bersama yang paling besar.")+" Ketuk lampu untuk melihat langkahnya.";
         if(level==1)return "Benar! "+(isKpkQuestion()?"KPK ":"FPB ")+currentQuestion().numbers()+" adalah "+currentQuestion().solution()+".";
         return "Benar! "+(isKpkQuestion()?"KPK":"FPB")+" sudah ditemukan.";
     }

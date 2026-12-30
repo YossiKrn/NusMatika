@@ -48,6 +48,7 @@ public final class DakonLearningView extends View {
     private int wrongHole;
     private final SeedMotion motion=new SeedMotion();
     private long wrongSince;
+    private final RepeatTap repeat=new RepeatTap();
     private int pressed,accessibilityFocus=-1,hovered=-1,keyboardHole=1;
 
     DakonLearningView(Context context,DakonLearningSession session,Host host){
@@ -242,6 +243,8 @@ public final class DakonLearningView extends View {
 
     boolean tap(int hole){
         if(!boardVisible())return false;
+        // Di Niteni ketukan ulang sudah ditahan oleh sorotannya.
+        if(session.getLevel()>0&&repeat.repeated(hole,SystemClock.uptimeMillis()))return false;
         int[] before=session.getSeeds(hole);
         if(session.tapHole(hole)){
             wrongHole=0;
@@ -253,7 +256,8 @@ public final class DakonLearningView extends View {
             return true;
         }
         if(session.isGuidingTaps()){
-            markWrong(hole);
+            // Lubang yang sudah benar tidak ditandai merah; panah tetap menunjuk lubang berikutnya.
+            if(!session.isPlaced(hole))markWrong(hole);
             announceForAccessibility(session.highlightHole()>0?"Ketuk lubang "+session.highlightHole():session.instruction());
         }
         invalidate();return false;

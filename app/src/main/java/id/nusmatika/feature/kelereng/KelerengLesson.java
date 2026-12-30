@@ -3,7 +3,7 @@ package id.nusmatika.feature.kelereng;
 import id.nusmatika.core.template.NiteniStep;
 
 final class KelerengLesson {
-    /** Level ke-4 berlatih mengukur sendiri, tanpa panduan. */
+    /** Level ke-4 mengukur sendiri tanpa panduan, lalu mencari sudut berpasangan. */
     static final String[] STAGES = {"Niteni", "Nirokke", "Nambahi", "Nambahi"};
     static final String[] KINDS = {"Nol", "Lancip", "Siku-siku", "Tumpul", "Lurus"};
     static final int[] STATIONS = {50, 90, 135, 180, 0};
@@ -30,6 +30,9 @@ final class KelerengLesson {
         double aim;
         boolean hit, correct;
         String answer = "", reason = "";
+        /** Soal sudut berpasangan: besar sudut A, atau 0 bila sudutnya diukur dari sentilan. */
+        private int given;
+        private boolean opposite;
 
         Step(int station, boolean demonstration) {
             this.station = station;
@@ -47,15 +50,29 @@ final class KelerengLesson {
 
     KelerengLesson(int level) {
         this.level = level;
-        steps = new Step[level == 2 ? 5 : COUNT];
+        steps = new Step[level < 2 ? COUNT : 5];
         for (int i = 0; i < steps.length; i++) {
-            steps[i] = new Step(measuring() ? STATIONS[i] : i == 3 ? 135 : 50, level == 0);
+            // Level ke-4 melewati 50° yang sudah diukur di Nirokke.
+            int station = level == 1 ? STATIONS[i] : level == 3 && i < 3 ? STATIONS[i + 1] : level == 2 && i == 3 ? 135 : 50;
+            steps[i] = new Step(station, level == 0);
             if (guided()) steps[i].aim += GUIDE_OFF - 15;
         }
         if (level == 0) {
             steps[2].hit = true;
             steps[2].ruler = 2;
+        } else if (level == 2) {
+            pair(1, 40, true);
+            pair(2, 65, false);
+            pair(4, 110, true);
+        } else if (level == 3) {
+            pair(3, 120, true);
+            pair(4, 125, false);
         }
+    }
+
+    private void pair(int index, int given, boolean opposite) {
+        steps[index].given = given;
+        steps[index].opposite = opposite;
     }
 
     Step current() { return steps[page]; }
@@ -68,9 +85,11 @@ final class KelerengLesson {
         return FINISH;
     }
     MarbleShot shot() { return new MarbleShot(current().station, current().aim); }
-    boolean worksheet() { return level == 2 && (opposite() || page == 2); }
-    boolean opposite() { return page == 1 || page == 4; }
-    int given() { return page == 4 ? 110 : page == 1 ? 40 : 65; }
+    /** Level ke-4: busur dipasang lewat tombol utama sebelum jawabannya diperiksa. */
+    boolean needsRuler() { return level == 3 && !worksheet() && current().hit && current().ruler < 2; }
+    boolean worksheet() { return current().given > 0; }
+    boolean opposite() { return current().opposite; }
+    int given() { return current().given; }
     int expected() { return worksheet() ? (opposite() ? given() : 180 - given()) : shot().degrees; }
 
     static int kind(int angle) {
@@ -96,11 +115,11 @@ final class KelerengLesson {
         if (worksheet()) {
             if (s.sector < 0) return "Pilih daerah sudut pada gambar.";
             if (opposite() && s.sector != 2) return "Cari daerah yang tepat di seberang A.";
-            if (page == 2 && s.sector != 1 && s.sector != 3)
+            if (!opposite() && s.sector != 1 && s.sector != 3)
                 return "Cari tetangga A yang bersamanya membentuk garis lurus.";
         } else {
             if (!s.hit) return "Sentil hingga kelereng merah bergerak.";
-            if (level == 3 && s.ruler < 2) return "Pasang busur dan sejajarkan tanda 0°.";
+            if (needsRuler()) return "Pasang busur dan sejajarkan tanda 0°.";
         }
         int a;
         try { a = Integer.parseInt(s.answer.trim()); }
@@ -120,7 +139,7 @@ final class KelerengLesson {
         Step s = current();
         if (level < 2 || s.correct) return "";
         String kinds = "\n3. Kurang dari 90° lancip, tepat 90° siku-siku, lebih dari 90° tumpul.";
-        if (opposite() && worksheet())
+        if (opposite())
             return "1. Cari daerah yang tepat di seberang A.\n2. Dua sudut yang berseberangan selalu sama besar." + kinds;
         if (worksheet())
             return "1. Cari tetangga A yang bersamanya membentuk garis lurus.\n2. Garis lurus besarnya 180°. Jadi, kedua sudut itu berjumlah 180°." + kinds;

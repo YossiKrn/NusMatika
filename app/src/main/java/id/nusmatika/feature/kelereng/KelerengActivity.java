@@ -72,7 +72,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         }else if(lesson.worksheet()){
             title=lesson.opposite()?"Sudut bertolak belakang":"Sudut berpelurus";
             instruction=lesson.opposite()?"Jejak kelereng berpotongan. Sudut A = "+lesson.given()+"°. Sentuh sudut yang bertolak belakang dengan A.":
-                    "Pada jejak Bima, sudut A = 65°. Sentuh salah satu sudut yang berpelurus dengan A.";
+                    "Pada jejak "+(lesson.level==2?"Bima":"Raka")+", sudut A = "+lesson.given()+"°. Sentuh salah satu sudut yang berpelurus dengan A.";
         }else{
             title=lesson.level==2?"Buat sudutmu sendiri":"Bidik dan ukur";
             if(!s.hit)instruction=lesson.level==2?"Pilih posisi awal. Geser bidikan biru, lalu sentil sampai mengenai merah.":
@@ -83,7 +83,8 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         }
         if(!lesson.hintText().isEmpty())page.addHeaderAction(hint);
         page.addHeaderAction(voice.speaker(ui));
-        voice.guide(instruction);
+        // Angka baru di level terakhir belum punya rekaman.
+        voice.guide(lesson.level==3 && lesson.worksheet()?"":instruction);
         page.title(stage+" · "+counter,title);
         if(lesson.level!=0)page.instruction(instruction);
         page.add(board,12);board.sync();
@@ -253,7 +254,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         else if(s.correct)action=last?"Selesai":"Lanjut";
         else if(lesson.worksheet())action="Periksa";
         else if(!s.hit)action="Sentil";
-        else if(lesson.level==3 && s.ruler<2)action=s.ruler==0?"Pasang busur":"Sejajarkan 0°";
+        else if(lesson.needsRuler())action=s.ruler==0?"Pasang busur":"Sejajarkan 0°";
         else action="Periksa";
         page.primary(action,this::primary);page.primaryBusy(board.playing());
         if(lesson.guided())page.primaryEnabled(s.correct || !board.playing() && !action.equals("Lanjut"));
@@ -288,7 +289,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
             return;
         }
         if(!lesson.worksheet() && !s.hit){fire();return;}
-        if(lesson.level==3 && s.ruler<2){placeRuler();return;}
+        if(lesson.needsRuler()){placeRuler();return;}
         String error=lesson.check();page.hideKeyboard();
         GameAudio.answer(error.isEmpty());
         if(!error.isEmpty()){

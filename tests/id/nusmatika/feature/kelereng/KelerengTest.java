@@ -57,6 +57,7 @@ public final class KelerengTest {
         guided();
         drag();
         hints();
+        ownPractice();
         System.out.println("Kelereng: tumbukan, arah, jenis sudut, 3N dan LKPD lulus.");
     }
 
@@ -110,6 +111,38 @@ public final class KelerengTest {
         }
     }
 
+    /** Level terakhir: tiga sudut diukur sendiri, lalu dua sudut berpasangan dengan angka baru. */
+    private static void ownPractice() {
+        KelerengLesson g = new KelerengLesson(3);
+        int[] expected = {90, 135, 180, 120, 55}, sector = {-1, -1, -1, 2, 1};
+        java.util.Set<Integer> kinds = new java.util.HashSet<>();
+        for (int page = 0; page < expected.length; page++) {
+            assert g.page == page && !g.finished && g.worksheet() == page > 2;
+            KelerengLesson.Step s = g.current();
+            if (!g.worksheet()) { s.aim = s.station; s.hit = g.shot().hit; assert s.hit && g.needsRuler(); s.ruler = 2; }
+            assert !g.needsRuler();
+            assert g.expected() == expected[page];
+            int kind = KelerengLesson.kind(expected[page]);
+            answer(g, expected[page], kind);
+            if (g.worksheet()) {
+                assert !g.check().isEmpty();
+                s.sector = 0; assert !g.check().isEmpty();
+                s.sector = sector[page];
+                for (int old = 0; old < 5; old++) {
+                    KelerengLesson before = new KelerengLesson(2);
+                    before.page = old;
+                    assert !before.worksheet() || before.given() != g.given();
+                }
+            }
+            assert g.check().isEmpty();
+            s.answer = String.valueOf(180 - expected[page]);
+            assert expected[page] == 90 || !g.check().isEmpty();
+            kinds.add(kind);
+            g.next();
+        }
+        assert g.finished && kinds.size() == 4;
+    }
+
     private static void guided() {
         KelerengLesson g = new KelerengLesson(1);
         int[] expected = {50, 90, 135};
@@ -156,9 +189,9 @@ public final class KelerengTest {
         assert old.guide() == KelerengLesson.Guide.ALIGN;
 
         KelerengLesson own = new KelerengLesson(3);
-        assert own.measuring() && !own.guided() && !own.worksheet() && own.steps.length == 3 && own.current().aim != own.current().station;
+        assert own.measuring() && !own.guided() && !own.worksheet() && own.steps.length == 5 && new KelerengLesson(2).steps.length == 5 && own.current().aim != own.current().station;
         own.current().aim = own.current().station; own.current().hit = true;
-        answer(own, 50, 1); own.current().correct = false;
+        answer(own, 90, 2); own.current().correct = false;
         assert !own.check().isEmpty();
         own.current().ruler = 2;
         assert own.check().isEmpty();

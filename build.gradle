@@ -6,7 +6,7 @@ plugins {
 // The existing executable JVM tests live outside Android's JUnit source set.
 def pureModels = ['DakonSession', 'BoardGeometry', 'WorksheetState', 'WorksheetLayout',
         'BalapKarungSession', 'BalapLearningProgress', 'TebakJuaraSession', 'JkwTutorialMotion', 'CharacterMotion', 'SackRaceMotion', 'WelcomeMotion',
-        'DakonLearningSession', 'SeedMotion', 'PetakUmpetCatalog', 'PetakUmpetSession', 'PetakUmpetProgress',
+        'DakonLearningSession', 'RepeatTap', 'SeedMotion', 'PetakUmpetCatalog', 'PetakUmpetSession', 'PetakUmpetProgress',
         'PetakUmpetAssemblyModel', 'PetakUmpetGuide', 'EngklekNet', 'EngklekCatalog', 'EngklekSession', 'LearningPathStore', 'LearningPathProgress', 'GeometryLevelStore', 'PetakUmpetHiding',
         'KelerengLesson', 'KelerengDrag', 'MarbleShot', 'NiteniStep']
 def logicClasses = layout.buildDirectory.dir('logic-tests')
