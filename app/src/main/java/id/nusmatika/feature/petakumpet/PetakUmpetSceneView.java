@@ -4,6 +4,7 @@ import id.nusmatika.core.ui.DakonArtwork;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.view.View;
 import android.widget.Button;
@@ -62,6 +63,19 @@ final class PetakUmpetSceneView extends FrameLayout {
             targets[i].setVisibility(session.isFound(i) ? GONE : VISIBLE);
             targets[i].setEnabled(moving < 0);
         }
+    }
+
+    // Titik tengah sama dengan ujung bangun yang disentuh tangan Raka.
+    boolean tutorialBounds(Rect out) {
+        if (!session.isDemo() || !session.isSearch() || moving >= 0 || getWidth() == 0) return false;
+        PetakUmpetCatalog.Bounds spot = PetakUmpetHiding.visible(stage, session.nextItem());
+        float scale = getWidth() / PetakUmpetCatalog.SCENE_WIDTH;
+        int h = Math.round(48 * getResources().getDisplayMetrics().density);
+        int w = Math.max(h, Math.round((spot.right - spot.left + 12) * scale));
+        int x = Math.round(spot.centerX() * scale - w / 2f);
+        int y = Math.round(spot.centerY() * scale - h / 2f);
+        out.set(x, y, x + w, y + h);
+        return out.intersect(0, 0, getWidth(), getHeight());
     }
 
     void demonstrate(Runnable done) {

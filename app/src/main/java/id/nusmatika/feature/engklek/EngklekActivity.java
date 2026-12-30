@@ -13,6 +13,7 @@ import id.nusmatika.core.peta.LearningCourse;
 import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.LessonVoice;
 import id.nusmatika.core.template.NiteniPopup;
+import id.nusmatika.core.template.NiteniStep;
 import id.nusmatika.core.ui.GameAudio;
 
 /** Niteni dan Nirokke memakai satu tombol utama sesuai langkah yang sedang dicoba. */
@@ -64,6 +65,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         page.title("Engklek · " + EngklekCatalog.STAGES[session.level()]
                 + " · " + (session.taskIndex() + 1) + " dari " + count, task.title);
         instruction = page.ui.text("", 16, false);
+        if (tutorial != null) instruction.setMinLines(2);
         page.add(instruction, 5);
         counter = page.ui.text("", 14, true);
         counter.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -177,11 +179,15 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         if (observation) {
             boolean closed = arena.closed();
             boolean done = session.passed() && !closed;
-            if (closed) step = "Ketuk Buka pola untuk melihat kotak-kotaknya lagi.";
-            else if (done) step = session.taskIndex() + 1 == count
-                    ? "Bagus! Ketuk Selesai." : "Ketuk Lanjut untuk mencoba kegiatan berikutnya.";
-            tutorial.offer(EngklekCatalog.observationPrompt(session.taskIndex(), closed, session.passed()),
-                    done ? this::advance : this::foldAction, closed || done ? 900 : 180);
+            NiteniStep prompt = EngklekCatalog.observationPrompt(session.taskIndex(), closed, session.passed());
+            if (done) {
+                step = session.taskIndex() + 1 == count
+                        ? "Bagus! Ketuk Selesai." : "Ketuk Lanjut untuk mencoba kegiatan berikutnya.";
+                tutorial.offer(prompt, this::advance, 900);
+            } else {
+                if (closed) step = "Ketuk " + prompt.button + " untuk membukanya lagi.";
+                tutorial.offerShape(arena, arena::tutorialShape, prompt, this::foldAction, closed ? 900 : 180);
+            }
         } else if (arena.showingReference()) {
             if (session.referenceOpened()) step = "Ingat letak kotaknya. Ketuk Mulai menyusun.";
             page.primary(session.referenceOpened() ? "Mulai menyusun" : task.title, this::foldAction);
@@ -200,7 +206,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
             page.primary("Periksa lipatan", this::check);
         }
 
-        boolean help = choosing || observation;
+        boolean help = choosing || observation && session.passed() && !arena.closed();
         tools.setVisibility(help ? View.VISIBLE : View.GONE);
         if (repeat != null) repeat.setVisibility(session.passed() && !arena.closed() ? View.VISIBLE : View.GONE);
         counter.setVisibility(choosing ? View.VISIBLE : View.GONE);

@@ -70,12 +70,13 @@ public final class PetakUmpetSessionTest {
         Set<String> explanations = new HashSet<>();
         for (int i = 0; i < 12; i++) {
             NiteniStep step = PetakUmpetGuide.demoPrompt(example, false);
-            check(step.instruction().startsWith("Ketuk") && step.instruction().contains(step.button)
-                    && !step.button.equals("Berikutnya"), "the exact action comes first");
+            boolean cube = i < 6 ? (i == 1 || i == 4) : i < 8;
+            check(step.instruction().startsWith(cube ? "Ketuk kubus" : "Ketuk balok")
+                    && !step.instruction().contains("“"), "point to the piece for this example");
             check(!step.purpose.isEmpty() && explanations.add(step.purpose), "specific purpose for each example");
             NiteniStep next = PetakUmpetGuide.demoPrompt(example, true);
             check(!example.finish() && !example.finishPractice(2), "no skipped demonstration");
-            check(!example.find(i % 6), "tapping never advances Niteni");
+            check(!example.find(i % 6), "only the selected demonstration updates Niteni");
             check(example.nextExample(), "Next advances without a student answer");
             example = roundTrip(example);
             check(next == PetakUmpetGuide.demoPrompt(example, false), "prompt matches saved next action");
@@ -83,8 +84,11 @@ public final class PetakUmpetSessionTest {
             check(example.built() == Math.max(0, i - 5), "assembly follows collection");
         }
         NiteniStep filling = PetakUmpetGuide.demoPrompt(example, false);
-        check(filling.purpose.contains("ketik") && filling.purpose.contains("angka")
-                && filling.purpose.contains("alasan"), "explain both fields before showing the example");
+        check(filling.instruction().equals("Ketuk kotak angka.") && filling.purpose.contains("ketik"),
+                "tap the number field to see the count");
+        check(PetakUmpetGuide.REASON.instruction().equals("Ketuk kotak alasan.")
+                && PetakUmpetGuide.REASON.purpose.contains("menghitung"),
+                "tap the reason field to see how to explain the count");
         check(PetakUmpetGuide.demoPrompt(example, true).button.equals("Selesai") && !example.isComplete(),
                 "last prompt waits for the learner");
         check(!example.nextExample() && example.finish(), "explicit end after final example");

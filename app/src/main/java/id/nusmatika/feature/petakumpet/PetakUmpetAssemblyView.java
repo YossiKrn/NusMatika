@@ -2,6 +2,8 @@ package id.nusmatika.feature.petakumpet;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.HapticFeedbackConstants;
@@ -78,6 +80,21 @@ final class PetakUmpetAssemblyView extends View {
     }
 
     private boolean editable() { return !result && !session.isDemo() && !session.isComplete(); }
+
+    // Ambil slot keping yang akan bergerak, bukan petak tempat keping akan mendarat.
+    boolean tutorialBounds(Rect out) {
+        if (result || !session.isDemo() || !session.isBuilding() || getWidth() == 0
+                || motion.playing() || motion.at() >= 1) return false;
+        RectF slot = renderer.traySlot(current().item);
+        float scale = scale();
+        int w = Math.max(dp(44), Math.round((slot.width() - 4) * scale));
+        int h = Math.max(dp(48), Math.round((slot.height() - 4) * scale));
+        int x = Math.round(slot.centerX() * scale - w / 2f);
+        int y = Math.round(slot.centerY() * scale - h / 2f);
+        out.set(x, y, x + w, y + h);
+        return out.intersect(0, 0, getWidth(), getHeight());
+    }
+
     void demonstrate(Runnable done) {
         if (session.isBuilding()) motion.play(2250, done);
     }

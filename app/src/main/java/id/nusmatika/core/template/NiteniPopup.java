@@ -2,6 +2,8 @@ package id.nusmatika.core.template;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.graphics.Path;
+import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -12,6 +14,9 @@ import id.nusmatika.core.ui.GameAudio;
 
 /** Satu petunjuk dan satu tombol aktif untuk setiap contoh Niteni. */
 public final class NiteniPopup {
+    /** Posisi objek dihitung ulang dari gambar setelah papan selesai diukur. */
+    public interface Bounds { boolean locate(Rect out); }
+    public interface Shape { boolean trace(Path out); }
     private final Activity activity;
     private final LessonPage page;
     private final GameUi ui;
@@ -21,6 +26,7 @@ public final class NiteniPopup {
     private Runnable action;
     private NiteniSpotlight spotlight;
     private View target;
+    private Shape shape;
     private boolean resumed, closing;
 
     public NiteniPopup(Activity activity) { this(activity, null); }
@@ -37,6 +43,31 @@ public final class NiteniPopup {
 
     /** Untuk papan yang memakai tombol sendiri, misalnya lubang Dakon atau tombol balapan. */
     public void offer(View button, NiteniStep next, Runnable onAction, long delay) {
+        prepare(button, null, next, onAction, delay);
+    }
+
+    public void offerObject(View board, Bounds bounds, NiteniStep next, Runnable onAction, long delay) {
+        Rect box = new Rect();
+        prepare(board, path -> {
+            if (!bounds.locate(box) || box.isEmpty()) return false;
+            int radius = ui.dp(13);
+            path.addRoundRect(box.left, box.top, box.right, box.bottom, radius, radius, Path.Direction.CW);
+            return true;
+        }, next, onAction, delay);
+    }
+
+    public void offerField(AnswerField field, NiteniStep next, Runnable onAction, long delay) {
+        offerObject(field.input, box -> {
+            field.input.getDrawingRect(box);
+            return !box.isEmpty();
+        }, next, onAction, delay);
+    }
+
+    public void offerShape(View board, Shape outline, NiteniStep next, Runnable onAction, long delay) {
+        prepare(board, outline, next, onAction, delay);
+    }
+
+    private void prepare(View button, Shape outline, NiteniStep next, Runnable onAction, long delay) {
         if (step == next && target == button) {
             action = onAction;
             enable(spotlight != null && !closing);
@@ -44,9 +75,11 @@ public final class NiteniPopup {
         }
         clear();
         target = button;
+        shape = outline;
         step = next;
         action = onAction;
-        if (page != null) page.primary(next.button, this::accept);
+        if (shape != null) page.primaryButton().setVisibility(View.GONE);
+        else if (page != null) page.primary(next.button, this::accept);
         else GameAudio.onClick(target, this::accept);
         // Saat anak masih mengamati contoh, jangan sampai ia melewati pesan berikutnya.
         enable(false);
@@ -54,7 +87,8 @@ public final class NiteniPopup {
     }
 
     private void enable(boolean enabled) {
-        if (page != null) page.primaryEnabled(enabled);
+        if (shape != null) page.primaryEnabled(false);
+        else if (page != null) page.primaryEnabled(enabled);
         else target.setEnabled(enabled);
     }
 
@@ -62,7 +96,7 @@ public final class NiteniPopup {
         handler.removeCallbacks(showMessage);
         if (!resumed || step == null || spotlight != null || activity.isFinishing() || activity.isDestroyed()) return;
         if (page != null) page.showTutorial(true);
-        spotlight = new NiteniSpotlight(ui, target, step);
+        spotlight = new NiteniSpotlight(ui, target, step, shape, this::accept);
         ViewGroup root = activity.findViewById(android.R.id.content);
         root.addView(spotlight, new ViewGroup.LayoutParams(-1, -1));
         enable(true);
@@ -82,7 +116,7 @@ public final class NiteniPopup {
     private void accept() {
         if (!resumed || spotlight == null || closing) return;
         closing = true;
-        target.setEnabled(false);
+        if (shape == null) target.setEnabled(false);
         if (!ValueAnimator.areAnimatorsEnabled()) {
             perform();
             return;
@@ -118,6 +152,7 @@ public final class NiteniPopup {
     public void clear() {
         if (page == null && target != null) target.setOnClickListener(null);
         target = null;
+        shape = null;
         step = null;
         action = null;
         removeSpotlight();

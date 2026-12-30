@@ -16,6 +16,7 @@ import java.util.Map;
 
 /** Pratinjau 3D: setiap bidang berputar pada engsel rusuknya, bukan gambar pengganti. */
 public final class EngklekFoldView extends View {
+    boolean showState = true;
     public interface Host { void onFoldFinished(boolean folded); }
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Host host;
@@ -141,6 +142,54 @@ public final class EngklekFoldView extends View {
     private double px(V v) { return v.x - fraction * (v.x * .13 + v.z * .50); }
     private double py(V v) { return v.y + fraction * (-v.y * .10 + v.x * .23 + v.z * .40); }
 
+    /** Gambar dan sasaran ketuk memakai proyeksi yang sama, bahkan sebelum bingkai pertama digambar. */
+    private final class Projection {
+        final float inset = EngklekUi.dp(getContext(), 24);
+        final double scale, offsetX, offsetY;
+
+        Projection(List<Panel> panels) {
+            double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
+            double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+            for (Panel panel : panels) for (V vertex : panel.vertices) {
+                minX = Math.min(minX, px(vertex)); maxX = Math.max(maxX, px(vertex));
+                minY = Math.min(minY, py(vertex)); maxY = Math.max(maxY, py(vertex));
+            }
+            scale = Math.min((getWidth() - inset * 2) / Math.max(.1, maxX - minX),
+                    (getHeight() - inset * 3) / Math.max(.1, maxY - minY));
+            offsetX = getWidth() / 2f - (minX + maxX) * .5 * scale;
+            offsetY = (getHeight() - inset) / 2f - (minY + maxY) * .5 * scale;
+        }
+
+        float x(V v) { return (float) (offsetX + px(v) * scale); }
+        float y(V v) { return (float) (offsetY + py(v) * scale); }
+
+        void face(Panel panel, Path path) {
+            path.rewind();
+            path.moveTo(x(panel.vertices[0]), y(panel.vertices[0]));
+            for (int i = 1; i < panel.vertices.length; i++)
+                path.lineTo(x(panel.vertices[i]), y(panel.vertices[i]));
+            path.close();
+        }
+    }
+
+    boolean tutorialShape(Path out) {
+        if (moving() || result == null || result.faces.size() != 6) return false;
+        List<Panel> panels = panels();
+        Projection projection = new Projection(panels);
+        if (projection.scale <= 0) return false;
+        Path face = new Path();
+        // Satukan juga sisi yang bertumpuk agar tetap bisa diketuk pada contoh pola yang keliru.
+        for (Panel panel : panels) {
+            projection.face(panel, face);
+            if (out.isEmpty()) out.set(face);
+            else if (!out.op(face, Path.Op.UNION)) {
+                out.rewind();
+                return false;
+            }
+        }
+        return !out.isEmpty();
+    }
+
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         paint.setColor(0xFFF5F8FC);
@@ -152,26 +201,11 @@ public final class EngklekFoldView extends View {
             return;
         }
         List<Panel> panels = panels();
-        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
-        for (Panel panel : panels) for (V vertex : panel.vertices) {
-            minX = Math.min(minX, px(vertex)); maxX = Math.max(maxX, px(vertex));
-            minY = Math.min(minY, py(vertex)); maxY = Math.max(maxY, py(vertex));
-        }
-        float inset = EngklekUi.dp(getContext(), 24);
-        double scale = Math.min((getWidth() - inset * 2) / Math.max(.1, maxX - minX),
-                (getHeight() - inset * 3) / Math.max(.1, maxY - minY));
-        double offsetX = getWidth() / 2f - (minX + maxX) * .5 * scale;
-        double offsetY = (getHeight() - inset) / 2f - (minY + maxY) * .5 * scale;
+        Projection projection = new Projection(panels);
         panels.sort(Comparator.comparingDouble(panel -> panel.depth));
+        Path path = new Path();
         for (Panel panel : panels) {
-            Path path = new Path();
-            for (int corner = 0; corner < 4; corner++) {
-                float x = (float) (offsetX + px(panel.vertices[corner]) * scale);
-                float y = (float) (offsetY + py(panel.vertices[corner]) * scale);
-                if (corner == 0) path.moveTo(x, y); else path.lineTo(x, y);
-            }
-            path.close();
+            projection.face(panel, path);
             int order = Long.bitCount(mask & ((1L << panel.cell) - 1));
             paint.setColor(EngklekUi.FACE_COLORS[order % 6]);
             paint.setStyle(Paint.Style.FILL);
@@ -183,13 +217,14 @@ public final class EngklekFoldView extends View {
             if (cuboid && fraction < .01f) {
                 V center = panel.vertices[0].plus(panel.vertices[2]).times(.5);
                 String size = EngklekNet.width(true, panel.cell) + "×" + EngklekNet.height(true, panel.cell);
-                label(canvas, size, (float) (offsetX + px(center) * scale),
-                        (float) (offsetY + py(center) * scale) + EngklekUi.dp(getContext(), 4), 12, EngklekUi.INK);
+                label(canvas, size, projection.x(center),
+                        projection.y(center) + EngklekUi.dp(getContext(), 4), 12, EngklekUi.INK);
             }
         }
+        if (!showState && !moving()) return;
         String state = fraction < .01f ? "Pola terbuka"
                 : fraction < .99f ? "Lihat gerak sisinya" : result.valid ? "Semua sisi menutup" : "Belum bisa menutup";
-        label(canvas, state, getWidth() / 2f, getHeight() - inset / 2, 13,
+        label(canvas, state, getWidth() / 2f, getHeight() - projection.inset / 2, 13,
                 fraction > .99f && !result.valid ? 0xFFCB374F : EngklekUi.INK);
     }
     private void label(Canvas canvas, String text, float x, float y, int size, int color) {

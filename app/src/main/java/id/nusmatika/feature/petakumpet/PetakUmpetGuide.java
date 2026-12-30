@@ -52,23 +52,25 @@ final class PetakUmpetGuide {
     };
 
     private static final NiteniStep[] SEARCH = {
-        new NiteniStep("Cari balok", "Lihat semak di kiri. Raka akan menunjukkan cara menemukan balok yang mengintip."),
-        new NiteniStep("Cari kubus", "Lihat di balik pot. Coba bedakan kubus ini dari balok yang lebih panjang."),
-        new NiteniStep("Intip pagar", "Perhatikan celah pagar. Sedikit warna kuning bisa membantumu menemukan balok."),
-        new NiteniStep("Lihat rumput", "Cari ujung balok di rumput kiri. Meski tertutup, bagian panjangnya masih terlihat."),
-        new NiteniStep("Cari kubus", "Amati semak di kanan. Kubus biru ini akan menjadi kaki gerbang yang kedua."),
-        new NiteniStep("Cari balok terakhir", "Lihat rumput di depan. Setelah balok ini ditemukan, kita punya 6 bangun untuk membuat gerbang.")
+        NiteniStep.object("balok di semak", "Lihat bagian kuning yang mengintip di kiri. Itu balok pertama kita!"),
+        NiteniStep.object("kubus di balik pot", "Kubus biru ini punya sisi berbentuk persegi. Coba bandingkan dengan balok tadi."),
+        NiteniStep.object("balok di pagar", "Sedikit warna kuning di celah pagar memberi tahu kita tempat balok bersembunyi."),
+        NiteniStep.object("balok di rumput", "Bagian panjangnya masih terlihat meski tertutup rumput."),
+        NiteniStep.object("kubus di semak", "Kubus biru di kanan ini akan menjadi kaki gerbang yang kedua."),
+        NiteniStep.object("balok terakhir", "Setelah mengambil balok di rumput ini, kita punya 6 bangun untuk membuat gerbang.")
     };
     private static final NiteniStep[] ASSEMBLE = {
-        new NiteniStep("Pasang kubus", "Lihat Raka meletakkan kubus di kiri. Kubus ini menjadi kaki gerbang."),
-        new NiteniStep("Pasang kaki kanan", "Kubus kedua dipasang di kanan. Ruang di tengahnya menjadi jalan masuk."),
-        new NiteniStep("Putar balok", "Lihat balok diputar sampai berdiri. Balok itu menjadi tiang kiri."),
-        new NiteniStep("Pasang tiang kanan", "Balok kedua juga harus berdiri agar kedua tiang sama tinggi."),
-        new NiteniStep("Pasang atap", "Balok ini diletakkan mendatar di atas tiang kiri untuk membuat atap."),
-        new NiteniStep("Sambung atap", "Balok terakhir menghubungkan atap dengan tiang kanan. Gerbangnya pun lengkap!")
+        NiteniStep.object("kubus biru", "Lihat Raka meletakkan kubus di kiri. Kubus ini menjadi kaki gerbang."),
+        NiteniStep.object("kubus kedua", "Kubus kedua dipasang di kanan. Ruang di tengahnya menjadi jalan masuk."),
+        NiteniStep.object("balok kuning", "Lihat balok diputar sampai berdiri. Balok itu menjadi tiang kiri."),
+        NiteniStep.object("balok yang menyala", "Balok kedua juga harus berdiri agar kedua tiang sama tinggi."),
+        NiteniStep.object("balok yang menyala", "Balok ini diletakkan mendatar di atas tiang kiri untuk membuat atap."),
+        NiteniStep.object("balok terakhir", "Balok terakhir menghubungkan atap dengan tiang kanan. Gerbangnya pun lengkap!")
     };
-    private static final NiteniStep COUNTING = new NiteniStep("Lihat cara mengisi",
-            "Saat giliranmu, ketik jumlah tiang di kotak angka. Lalu tulis caramu menghitung di kotak alasan.");
+    private static final NiteniStep COUNTING = NiteniStep.object("kotak angka",
+            "Lihat Raka mengisi jumlah tiang. Saat giliranmu, ketik angkanya di sini.");
+    static final NiteniStep REASON = NiteniStep.object("kotak alasan",
+            "Lihat Raka menulis caranya menghitung dua tiang.");
     private static final NiteniStep FINISH = new NiteniStep("Selesai",
             "Ada 1 tiang di kiri dan 1 di kanan. Jadi, ada 2 tiang. Di Nirokke, giliranmu mencoba!");
 

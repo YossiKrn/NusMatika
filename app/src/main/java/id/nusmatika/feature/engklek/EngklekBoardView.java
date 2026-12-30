@@ -10,6 +10,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 
+import id.nusmatika.core.karakter.RaniArtwork;
+
 /** Papan engklek: bidang berskala, ketukan pilihan, serta tokoh yang melompat antarkotak. */
 public final class EngklekBoardView extends View {
     public interface Host { void onCellSelected(int cell); }
@@ -19,7 +21,7 @@ public final class EngklekBoardView extends View {
     private final Typeface font;
     private long selected, fixed;
     private boolean cuboid, editable;
-    private final EngklekHopperArtwork hopper = new EngklekHopperArtwork();
+    private final RaniArtwork rani = new RaniArtwork();
     private int currentCell = -1;
     private int suggestion = -1;
     private float fromX, fromY, toX, toY;
@@ -100,17 +102,30 @@ public final class EngklekBoardView extends View {
                 }
                 String label = cuboid ? EngklekNet.width(true, cell) + "×" + EngklekNet.height(true, cell)
                         : chosen ? "✓" : highlight ? "+" : "";
-                text(canvas, label, x + width / 2, y + height / 2, highlight && !cuboid ? 22 : 12,
+                // Di petak balok, ukuran tetap terbaca di samping Rani setelah mendarat.
+                float labelX = x + width / 2;
+                if (cuboid && currentCell == cell) labelX -= unit * .4f;
+                text(canvas, label, labelX, y + height / 2, highlight && !cuboid ? 22 : 12,
                         highlight ? 0xFF006E64 : EngklekUi.INK);
                 x += width;
             }
             y += height;
         }
         if (editable && currentCell >= 0) {
-            float x = fromX + (toX - fromX) * jump;
-            float footY = fromY + (toY - fromY) * jump - (float)Math.sin(jump * Math.PI) * unit * .55f;
-            float size = Math.min(unit * .9f / 50f, EngklekUi.dp(getContext(),.9f));
-            hopper.draw(canvas, x, footY, size, jump > 0 && jump < 1);
+            float height = Math.min(unit * .86f, EngklekUi.dp(getContext(), 45));
+            float size = height / RaniArtwork.HEIGHT;
+            float x = fromX + (toX - fromX) * jump + (cuboid ? unit * .53f : 0);
+            float ground = fromY + (toY - fromY) * jump + height / 2;
+            float air = (float) Math.sin(jump * Math.PI);
+            float shadow = (30 - 12 * air) * size;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0x30356D7D);
+            canvas.drawOval(x - shadow, ground - size * 5, x + shadow, ground + size * 5, paint);
+            canvas.save();
+            canvas.translate(x, ground - air * unit * .55f);
+            canvas.scale(size, size);
+            rani.draw(canvas, 0, air);
+            canvas.restore();
         }
     }
 
@@ -156,9 +171,9 @@ public final class EngklekBoardView extends View {
         stopHop();
         RectF destination = bounds[cell];
         fromX = currentCell < 0 ? destination.centerX() : toX;
-        fromY = currentCell < 0 ? destination.centerY() + 22 : toY;
+        fromY = currentCell < 0 ? destination.centerY() : toY;
         toX = destination.centerX();
-        toY = destination.centerY() + Math.min(destination.height() * .28f, EngklekUi.dp(getContext(),14));
+        toY = destination.centerY();
         currentCell = cell;
         if (animation != null) animation.cancel();
         animation = ValueAnimator.ofFloat(0, 1);
