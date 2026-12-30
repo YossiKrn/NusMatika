@@ -40,11 +40,11 @@ public final class LevelCelebration extends FrameLayout {
     private LevelCelebration(Context context, String heading, String mapLabel, Runnable returnToMap,
                              String nextLabel, Runnable next) {
         super(context);
-        setBackgroundColor(Color.WHITE);
+        setBackgroundColor(AppTheme.background());
         title=new TextView(context);
         title.setText(heading);
         title.setTypeface(GameStyle.font(context,GameStyle.BOLD));
-        title.setTextColor(GameStyle.INK);
+        title.setTextColor(AppTheme.text());
         title.setGravity(Gravity.CENTER);
         stage=new Stage(context);
         addView(stage);

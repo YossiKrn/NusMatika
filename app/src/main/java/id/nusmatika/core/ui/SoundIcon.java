@@ -17,7 +17,7 @@ public final class SoundIcon {
     public static void draw(Canvas canvas, DakonArtwork art, float x, float y, boolean on) {
         canvas.save();
         canvas.translate(x, y);
-        art.stroke(GameStyle.CLOSE, 2.5f);
+        art.stroke(AppTheme.icon(), 2.5f);
         canvas.drawPath(BODY, art.paint);
         if (on) canvas.drawPath(WAVE, art.paint);
         else {

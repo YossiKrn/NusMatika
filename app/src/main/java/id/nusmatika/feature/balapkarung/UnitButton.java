@@ -1,5 +1,6 @@
 package id.nusmatika.feature.balapkarung;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.ThemeColor;
@@ -30,9 +31,9 @@ final class UnitButton extends Button {
         canvas.save();
         canvas.scale(getWidth() / WIDTH, getHeight() / HEIGHT);
         GameStyle.raised(canvas, art.paint, 0, 0, WIDTH, HEIGHT, down);
-        art.text(canvas, getText().toString(), 39, 26 + down, 14, GameStyle.BOLD, GameStyle.INK, true);
+        art.text(canvas, getText().toString(), 39, 26 + down, 14, GameStyle.BOLD, AppTheme.text(), true);
         if (isEnabled()) {
-            art.stroke(ThemeColor.current().ink, 2.6f);
+            art.stroke(ThemeColor.current().link(), 2.6f);
             canvas.drawLine(73, 19 + down, 77.5f, 23.5f + down, art.paint);
             canvas.drawLine(77.5f, 23.5f + down, 82, 19 + down, art.paint);
         }

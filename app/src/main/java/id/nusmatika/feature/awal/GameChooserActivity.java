@@ -1,7 +1,8 @@
 package id.nusmatika.feature.awal;
 
+import id.nusmatika.core.ui.GameStyle;
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
-
 import id.nusmatika.core.karakter.BaraClip;
 import id.nusmatika.core.karakter.CharacterMotion;
 import id.nusmatika.core.ui.DakonArtwork;
@@ -11,6 +12,7 @@ import id.nusmatika.feature.engklek.EngklekMapActivity;
 import id.nusmatika.feature.kelereng.KelerengMapActivity;
 import id.nusmatika.feature.petakumpet.PetakUmpetMapActivity;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -21,7 +23,6 @@ import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
-import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
@@ -38,6 +39,7 @@ public final class GameChooserActivity extends Activity {
     private static final float[] CARD_TOP = {172f, 406f, 640f, 874f, 1108f};
     private static final int[] CARD_BASE = {0xFFE6B15E, 0xFFD4AA73, 0xFF96D6D2, 0xFFD4B9EE, 0xFF98B9E0};
     private static final int[] CARD_FACE = {0xFFFFF2D9, 0xFFF5D7B0, 0xFFDCF6F2, 0xFFF3EAFE, 0xFFEAF4FF};
+    private static final int[] NIGHT_CARDS = {0xFF443526, 0xFF493133, 0xFF153D42, 0xFF393253, 0xFF213C59};
     private static final String[] GAME_NAMES = {"Dakon", "Balap Karung", "Kelereng", "Petak Umpet", "Engklek"};
     private static final Class<?>[] GAME_ACTIVITIES = {DakonMapActivity.class, BalapKarungMapActivity.class,
             KelerengMapActivity.class, PetakUmpetMapActivity.class, EngklekMapActivity.class};
@@ -59,16 +61,11 @@ public final class GameChooserActivity extends Activity {
         }
         chooser = new ChooserLayout(this, font);
         FrameLayout safeArea = new FrameLayout(this);
-        safeArea.setBackgroundColor(Color.WHITE);
         ScrollView games = new ScrollView(this);
         games.setFillViewport(true);
         games.setVerticalScrollBarEnabled(false);
         games.addView(chooser, new ScrollView.LayoutParams(-1, -2));
         safeArea.addView(games, new FrameLayout.LayoutParams(-1, -1));
-        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         safeArea.setOnApplyWindowInsetsListener((view, insets) -> {
             int left, top, right, bottom;
             if (Build.VERSION.SDK_INT >= 30) {
@@ -103,23 +100,9 @@ public final class GameChooserActivity extends Activity {
         startActivity(new Intent(this, SettingsActivity.class));
     }
 
-    private boolean isReducedMotion() {
-        try {
-            return Settings.Global.getFloat(getContentResolver(),
-                    Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
-        } catch (RuntimeException ignored) {
-            return false;
-        }
-    }
-
-    /** Setiap kali menu muncul kembali, gerakan pembuka kartu diputar lagi. */
-    @Override protected void onStart() {
-        super.onStart();
-        if (chooser != null) chooser.surface.restartIntro();
-    }
-
     @Override protected void onResume() {
         super.onResume();
+        AppTheme.applyWindow(this);
         launching = false;
         if (chooser != null) chooser.surface.setRunning(true);
     }
@@ -139,7 +122,6 @@ public final class GameChooserActivity extends Activity {
 
         ChooserLayout(Context context, Typeface font) {
             super(context);
-            setBackgroundColor(Color.WHITE);
             surface = new ChooserSurface(context, font);
             addView(surface);
             baraButton = new Button(context);
@@ -239,9 +221,8 @@ public final class GameChooserActivity extends Activity {
     private final class ChooserSurface extends View {
         private final DakonArtwork art;
         private final GameCardArtwork cardArt;
-        private final long[] introStart = new long[GAME_NAMES.length];
+        private final long[] firstShown = new long[GAME_NAMES.length];
         private final Rect visible = new Rect();
-        private long introNext;
         private final GearArtwork gear = new GearArtwork();
         private final BaraClip sleepingBara;
         private final BaraClip angryBara;
@@ -263,14 +244,8 @@ public final class GameChooserActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 28) setAccessibilityHeading(true);
         }
 
-        void restartIntro() {
-            java.util.Arrays.fill(introStart, 0);
-            introNext = 0;
-        }
-
         void setRunning(boolean value) {
             running = value;
-            if (value && introNext == 0) introNext = SystemClock.uptimeMillis() + 350;
             if (!value) wakeTime = -1;
             if (value) invalidate();
         }
@@ -287,9 +262,9 @@ public final class GameChooserActivity extends Activity {
             canvas.save();
             canvas.translate(chooser.contentLeft, 0f);
             canvas.scale(chooser.contentScale, chooser.contentScale);
-            art.text(canvas, "NusMatika", 16, 76, 31, 900, DakonArtwork.INK, false);
-            art.text(canvas, "Pilih permainan", 16, 130, 19, 750, 0xFF777777, false);
-            boolean reduced = isReducedMotion();
+            art.text(canvas, "NusMatika", 16, 76, 31, 900, AppTheme.text(), false);
+            art.text(canvas, "Pilih permainan", 16, 130, 19, 750, AppTheme.pick(0xFF777777, AppTheme.muted()), false);
+            boolean reduced = !ValueAnimator.areAnimatorsEnabled();
             long now = SystemClock.uptimeMillis();
             int time = reduced ? 0 : (int)((now - animationEpoch) % sleepingBara.duration);
             long age = wakeTime < 0 ? 0 : now - wakeTime;
@@ -330,39 +305,37 @@ public final class GameChooserActivity extends Activity {
                 art.stroke(DakonArtwork.BLUE, 2.5f);
                 canvas.drawCircle(GEAR_X, GEAR_Y + 1, 19, art.paint);
             }
-            for (int index = 0; index < GAME_NAMES.length; index++) drawCard(canvas, index, now, reduced);
+            // Cukup gambar kartu yang terlihat. Saat animasi dimatikan, siapkan seluruh
+            // daftar sekali agar kartu di luar layar juga tersedia ketika digulir.
+            boolean cull = running && !reduced && getLocalVisibleRect(visible);
+            for (int index = 0; index < GAME_NAMES.length; index++) {
+                float top = CARD_TOP[index];
+                if (cull && (top * chooser.contentScale >= visible.bottom
+                        || (top + CARD_HEIGHT) * chooser.contentScale <= visible.top)) continue;
+                if (firstShown[index] == 0) firstShown[index] = now;
+                // Semua kartu bergerak pada 50% kecepatan asli, tetap digambar setiap frame.
+                long animationMillis = (now - firstShown[index]) / 2;
+                drawCard(canvas, index, animationMillis, reduced);
+            }
             canvas.restore();
             if (running && isShown() && !reduced) postInvalidateOnAnimation();
             else if (running && reduced && wakeTime >= 0) postInvalidateDelayed(angryBara.duration - age);
         }
 
-        /** Detik sejak gerakan pembuka kartu dimulai; kartu menunggu sampai cukup terlihat di layar. */
-        private float introTime(int index, long now, boolean reduced) {
-            if (reduced) return GameCardArtwork.DURATION;
-            if (introStart[index] == 0) {
-                View card = chooser.cards[index];
-                if (!running || !card.getLocalVisibleRect(visible) || visible.height() < card.getHeight() / 2)
-                    return 0;
-                // Jeda pertama memberi waktu peralihan halaman; kartu berikutnya menyusul berurutan.
-                introStart[index] = Math.max(now + 80, introNext);
-                introNext = introStart[index] + 160;
-            }
-            return Math.min(GameCardArtwork.DURATION, Math.max(0, now - introStart[index]) / 1000f);
-        }
-
-        private void drawCard(Canvas canvas, int index, long now, boolean reduced) {
+        private void drawCard(Canvas canvas, int index, long elapsed, boolean reduced) {
             float top = CARD_TOP[index];
             float pressed = chooser.cards[index].isPressed() ? 3f : 0f;
-            int base = CARD_BASE[index], face = CARD_FACE[index];
+            int face = AppTheme.pick(CARD_FACE[index], NIGHT_CARDS[index]);
+            int base = AppTheme.pick(CARD_BASE[index], GameStyle.darker(face));
             art.round(canvas, CARD_LEFT, top + 5, CARD_WIDTH, CARD_HEIGHT - 5, 24, base);
             art.round(canvas, CARD_LEFT, top + pressed, CARD_WIDTH, CARD_HEIGHT - 5, 24, face);
             canvas.save();
             canvas.translate(0, pressed);
-            cardArt.draw(canvas, index, top, introTime(index, now, reduced));
+            cardArt.draw(canvas, index, top, elapsed, reduced, face);
             art.text(canvas, GAME_NAMES[index], 40, top + 178,
-                    26, 900, DakonArtwork.INK, false);
+                    26, 900, AppTheme.text(), false);
             float arrowY = top + 169;
-            art.stroke(DakonArtwork.INK, 3f);
+            art.stroke(AppTheme.text(), 3f);
             canvas.drawLine(300, arrowY - 6, 307, arrowY, art.paint);
             canvas.drawLine(307, arrowY, 300, arrowY + 6, art.paint);
             canvas.restore();

@@ -1,5 +1,6 @@
 package id.nusmatika.feature.balapkarung;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.R;
 import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.template.HintSheet;
@@ -12,7 +13,6 @@ import id.nusmatika.core.ui.LevelCelebration;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
@@ -43,7 +43,7 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
     private FrameLayout safe;
     private EditText working;
     private float answerTop;
-    private boolean updating,sound;
+    private boolean updating;
 
     abstract boolean levelComplete();
     /** Samakan isian dan suara dengan keadaan pelajaran. */
@@ -53,7 +53,7 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
     abstract void selectUnit(String unit);
     abstract void answerChanged(String text);
 
-    @Override public void onCreate(Bundle state){super.onCreate(state);store=new BalapLearningStore(this);sound=store.isSoundEnabled();}
+    @Override public void onCreate(Bundle state){super.onCreate(state);store=new BalapLearningStore(this);}
 
     final EditText createWorking(Consumer<String> changed){
         working=new GameUi(this).input(false);
@@ -66,7 +66,7 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
     final void open(BalapCanvas canvas,float answerTop){
         game=canvas;this.answerTop=answerTop;
         game.setId(R.id.balap_canvas);
-        voice=new LessonVoice(this,sound,game::invalidate);
+        voice=new LessonVoice(this, game::invalidate);
         hints=new HintSheet(this);
         DakonArtwork unitArt=new DakonArtwork(this);
         unit=new UnitButton(this,unitArt);
@@ -83,11 +83,10 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
         prepare(answer,this::answerChanged);
         answer.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_DONE){hideKeyboard();game.focusAction();return true;}return false;});
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
-        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);scroll.setBackgroundColor(Color.WHITE);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);scroll.setBackgroundColor(AppTheme.background());
         scroll.addView(new GameLayout(this),new ScrollView.LayoutParams(-1,-2));
-        safe=new FrameLayout(this);safe.setBackgroundColor(Color.WHITE);safe.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
-        if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        safe=new FrameLayout(this);safe.setBackgroundColor(AppTheme.background());safe.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        AppTheme.applyWindow(this);
         safe.setOnApplyWindowInsetsListener((v,insets)->{
             if(Build.VERSION.SDK_INT>=30){
                 android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
@@ -164,9 +163,9 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
     /** Level yang masih terkunci atau tidak dikenal kembali ke jalur. */
     final void leave(){openMap();}
     @Override public void onExit(){hideKeyboard();save();openMap();}
-    @Override public boolean isSoundEnabled(){return sound;}
-    @Override public void onSoundToggle(){sound=!sound;store.setSoundEnabled(sound);if(sound!=voice.enabled())voice.toggle();game.invalidate();}
-    @Override public void playTap(boolean correct){if(sound)GameAudio.answer(correct);}
+    @Override public boolean isSoundEnabled(){return voice != null && voice.enabled();}
+    @Override public void onSoundToggle(){voice.toggle();game.invalidate();}
+    @Override public void playTap(boolean correct){GameAudio.answer(correct);}
     @Override public boolean isReducedMotion(){try{return Settings.Global.getFloat(getContentResolver(),Settings.Global.ANIMATOR_DURATION_SCALE,1f)==0;}catch(RuntimeException ignored){return false;}}
     @Override protected void onResume(){super.onResume();if(game!=null&&!levelComplete())game.setRunning(true);if(voice!=null&&!levelComplete())voice.resume();}
     @Override protected void onPause(){if(voice!=null)voice.pause();if(game!=null){save();game.setRunning(false);}super.onPause();}

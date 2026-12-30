@@ -1,5 +1,7 @@
 package id.nusmatika.feature.engklek;
 
+import id.nusmatika.core.ui.AppTheme;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
@@ -42,9 +44,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         int stage = getIntent().getIntExtra("level", 0);
         if (stage < 0 || stage > 1 || !store.isUnlocked(stage)) { finish(); return; }
         session = store.load(stage);
-        boolean guide = state != null ? state.getBoolean("guide")
-                : getIntent().getBooleanExtra("guide", LessonVoice.initialSound(this));
-        voice = new LessonVoice(this, guide, null);
+        voice = new LessonVoice(this, null);
         page = new LessonPage(this, "Kembali ke peta misi", this::finish);
         if (stage == 0) tutorial = new NiteniPopup(this, page);
         render();
@@ -107,7 +107,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
                     + (EngklekNet.contains(session.task().initial, cell) ? " · sudah tersedia"
                     : EngklekNet.contains(session.selected(), cell) ? " · terpilih" : "");
         }
-        new AlertDialog.Builder(this).setTitle("Pilih kotak")
+        new AlertDialog.Builder(this, AppTheme.dialog()).setTitle("Pilih kotak")
                 .setItems(labels, (dialog, cell) -> onCellSelected(cell))
                 .setNegativeButton("Tutup", null).show();
     }
@@ -235,7 +235,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         int next = session.level() + 1;
         page.celebrateMission("Tahap selesai!", () -> LearningCourse.ENGKLEK.openMap(this),
                 "Lanjut ke " + EngklekCatalog.STAGES[next], store.isSessionComplete(next) ? null : () -> {
-                    startActivity(LearningCourse.ENGKLEK.lessonIntent(this, next).putExtra("guide", voice.enabled()));
+                    startActivity(LearningCourse.ENGKLEK.lessonIntent(this, next));
                     finish();
                 });
     }
@@ -257,10 +257,6 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         }
         save();
         super.onPause();
-    }
-    @Override protected void onSaveInstanceState(Bundle out) {
-        if (voice != null) out.putBoolean("guide", voice.enabled());
-        super.onSaveInstanceState(out);
     }
     @Override protected void onDestroy() {
         if (tutorial != null) tutorial.clear();

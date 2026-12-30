@@ -1,9 +1,9 @@
 package id.nusmatika.feature.awal;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.DakonArtwork;
 
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -37,7 +37,7 @@ final class GearArtwork {
         art.fill(FACE);
         canvas.drawPath(shape, art.paint);
         art.circle(canvas, 0, 0, 4.9f, LIP);
-        art.circle(canvas, 0, .9f, 4, Color.WHITE);
+        art.circle(canvas, 0, .9f, 4, AppTheme.background());
         canvas.restore();
     }
 }

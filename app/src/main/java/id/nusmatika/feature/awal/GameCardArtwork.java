@@ -1,5 +1,6 @@
 package id.nusmatika.feature.awal;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.WelcomeIcons;
 import id.nusmatika.feature.balapkarung.SackRacerArtwork;
@@ -11,32 +12,25 @@ import static id.nusmatika.core.karakter.CharacterMotion.*;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Typeface;
 
-/** Gambar kartu pemilih permainan, dengan gerakan pembuka singkat yang berakhir pada gambar diam. */
+/** Animasi berulang pada kartu pemilih permainan. Waktu dihitung sejak kartu pertama terlihat. */
 final class GameCardArtwork {
-    /** Detik; setelah ini semua kartu sudah diam. */
-    static final float DURATION = 2f;
     private static final float CARD_LEFT = 16, CARD_RIGHT = 344;
 
-    /** Tiap biji melompat tiga kali dan berhenti pada lubang terakhir. */
+    /** Tiap biji bolak-balik mengikuti jalur lubangnya. */
     private static final int[][] SEED_HOLES = {{14, 8, 7, 1}, {15, 9, 10, 4}, {1, 0, 6, 12}, {22, 21, 20, 19}};
-    private static final int JUMPS = 4;
-    /** Lama lari dalam detik, jarak tiap lompatan, dan jeda mulai tiap pelari. */
-    private static final float RUN = 1.9f, STRIDE = 50;
-    private static final float[] LATE = {.06f, .15f, 0, .1f};
-    private static final int TRACK = 0xFFF5D7B0;
+    private static final int[] LATE_MS = {60, 150, 0, 100};
     /** Semak: x dan ukuran. Kerikil: x, jarak di bawah garis, dan panjang. */
     private static final float[][] BUSHES = {{20, 17}, {118, 23}, {214, 15}, {300, 21}};
     private static final float[][] PEBBLES = {{10, 7, 9}, {66, 11, 5}, {121, 7, 12}, {178, 11, 8},
             {236, 7, 6}, {289, 11, 11}, {345, 8, 7}};
     /** Kolom dan baris petak, lalu urutan petak yang dilompati gacuk. */
     private static final int[][] CELLS = {{1, 0}, {0, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 2}};
-    private static final int[] HOP_CELLS = {4, 3, 0, 1, 5, 2};
+    private static final int[] HOP_CELLS = {4, 3, 0, 1, 5, 2, 3};
     /** Jalur kaca pembesar: detik, x, y. */
     private static final float[][] LENS = {{0, -20, -24}, {.35f, -20, -24}, {.72f, -24, -58},
-            {.86f, -24, -58}, {1.2f, 24, -20}, {1.36f, 24, -20}, {1.75f, 31, -48}};
+            {.86f, -24, -58}, {1.2f, 24, -20}, {1.36f, 24, -20}, {1.75f, 31, -48}, {2.4f, -20, -24}};
 
     private final DakonArtwork art;
     private final PetakUmpetArtwork solids;
@@ -48,15 +42,20 @@ final class GameCardArtwork {
         icons = new WelcomeIcons(art);
     }
 
-    void draw(Canvas canvas, int game, float top, float time) {
-        if (game == 0) dakon(canvas, top, time);
-        else if (game == 1) racers(canvas, top, time);
-        else if (game == 2) marbles(canvas, top, time);
-        else if (game == 3) hiddenShapes(canvas, top, time);
-        else engklek(canvas, top, time);
+    void draw(Canvas canvas, int game, float top, long elapsed, boolean reduced, int face) {
+        if (game == 0) dakon(canvas, top, elapsed, reduced);
+        else if (game == 1) racers(canvas, top, elapsed, reduced, face);
+        else if (game == 2) marbles(canvas, top, reduced ? 1.65f : (elapsed % 2200) / 1000f);
+        else if (game == 3) hiddenShapes(canvas, top, reduced ? 1750 : elapsed);
+        else engklek(canvas, top, elapsed, reduced);
     }
 
-    private void dakon(Canvas canvas, float top, float time) {
+    // Batasi waktu sebelum konversi ke float agar gerakan tetap halus setelah lama bermain.
+    private static float cycle(long elapsed, int stepMillis, int steps) {
+        return (Math.max(0L, elapsed) % (stepMillis * steps)) / (float) stepMillis;
+    }
+
+    private void dakon(Canvas canvas, float top, long elapsed, boolean reduced) {
         art.round(canvas, 36, top + 32, 188, 98, 15, 0xFFC68A34);
         art.round(canvas, 36, top + 28, 188, 98, 15, 0xFFFBD18A);
         for (int hole = 0; hole < 24; hole++) {
@@ -66,8 +65,10 @@ final class GameCardArtwork {
         }
         for (int seed = 0; seed < SEED_HOLES.length; seed++) {
             int[] holes = SEED_HOLES[seed];
-            float hops = Math.max(0, (time - seed * .1f) / .48f);
-            int step = Math.min(holes.length - 2, (int) hops);
+            int last = holes.length - 1;
+            float phase = cycle(elapsed - seed * 100L, 480, 2 * last);
+            float hops = reduced ? last : last - Math.abs(phase - last);
+            int step = Math.min(last - 1, (int) hops);
             float move = ease((hops - step) / .78f), air = arc(move);
             float x = mix(holeX(holes[step]), holeX(holes[step + 1]), move);
             float y = mix(holeY(holes[step], top), holeY(holes[step + 1], top), move);
@@ -78,59 +79,49 @@ final class GameCardArtwork {
     private static float holeY(int hole, float top) { return top + 44 + (hole / 6) * 21f; }
 
     /** Pelari melompat ke kanan dan kamera mengikuti, sehingga tanah dan semak yang bergeser ke kiri. */
-    private void racers(Canvas canvas, float top, float time) {
-        float ground = top + 124, camera = JUMPS * STRIDE * travel(time / RUN);
-        float moving = ease(time / .25f) * ease((RUN - time) / .3f);
+    private void racers(Canvas canvas, float top, long elapsed, boolean reduced, int face) {
+        float ground = top + 124;
         canvas.save();
         canvas.clipRect(CARD_LEFT, top, CARD_RIGHT, top + 140);
-        if (moving > 0) {
-            int bush = blend(TRACK, 0xFFEBC48D, moving), pebble = blend(TRACK, 0xFFDDB079, moving);
+        if (!reduced) {
+            int bush = AppTheme.pick(0xFFEBC48D, 0xFF69493E);
+            int pebble = AppTheme.pick(0xFFDDB079, 0xFF996B53);
+            float far = cycle(elapsed, 7600, 1), near = cycle(elapsed, 3440, 1);
             for (float[] shape : BUSHES) {
-                float x = scroll(shape[0], camera * .45f), size = shape[1];
+                float x = scroll(shape[0], far), size = shape[1];
                 art.circle(canvas, x - size * .8f, ground, size * .7f, bush);
                 art.circle(canvas, x, ground, size, bush);
                 art.circle(canvas, x + size * .9f, ground, size * .6f, bush);
             }
-            // Bagian bawah semak ditutup warna kartu agar tampak tumbuh dari garis tanah.
-            art.round(canvas, CARD_LEFT, ground, CARD_RIGHT - CARD_LEFT, 16, 0, TRACK);
+            art.round(canvas, CARD_LEFT, ground, CARD_RIGHT - CARD_LEFT, 16, 0, face);
             for (float[] stone : PEBBLES) {
-                float x = scroll(stone[0], camera);
+                float x = scroll(stone[0], near);
                 art.stroke(pebble, 3f);
                 canvas.drawLine(x, ground + stone[1], x + stone[2], ground + stone[1], art.paint);
             }
         }
         art.stroke(0xFFE4BB85, 3f);
-        canvas.drawLine(mix(40, CARD_LEFT, moving), ground, mix(292, CARD_RIGHT, moving), ground, art.paint);
-        for (int racer = 0; racer < 4; racer++) {
-            float jumps = clamp((time - LATE[racer]) / .43f, 0, JUMPS);
-            int step = Math.min(JUMPS - 1, (int) jumps);
-            // Hanya sebagian kecil selisihnya dipakai agar barisan tetap rapi dan tidak berhimpitan.
-            float run = STRIDE * (step + ease((jumps - step - .2f) / .54f));
-            SackRacerArtwork.draw(canvas, racer, 70 + racer * 60f + .3f * (run - camera), top + 121,
-                    .65f, jumps, jumps == 0 || jumps == JUMPS);
+        canvas.drawLine(reduced ? 40 : CARD_LEFT, ground, reduced ? 292 : CARD_RIGHT, ground, art.paint);
+        for (int racer = 0; racer < LATE_MS.length; racer++) {
+            float jumps = reduced ? 0 : cycle(elapsed - LATE_MS[racer], 430, 2);
+            float step = jumps - (int) jumps;
+            // Pelari menyalip sedikit saat melompat, lalu kamera menyusul saat mendarat.
+            float offset = 15 * (ease((step - .2f) / .54f) - step);
+            SackRacerArtwork.draw(canvas, racer, 70 + racer * 60f + offset, top + 121,
+                    .65f, jumps, reduced);
         }
         canvas.restore();
     }
-    /** Laju rata dengan awal dan akhir yang halus, dari 0 sampai 1. */
-    private static float travel(float value) {
-        float t = clamp(value, 0, 1), ramp = .18f, speed = 1 / (1 - ramp);
-        if (t < ramp) return speed * t * t / (2 * ramp);
-        if (t > 1 - ramp) return 1 - speed * (1 - t) * (1 - t) / (2 * ramp);
-        return speed * (t - ramp / 2);
-    }
-    private static float scroll(float x, float camera) {
-        float span = CARD_RIGHT - CARD_LEFT + 60, shifted = (x - camera) % span;
-        return CARD_LEFT - 30 + (shifted < 0 ? shifted + span : shifted);
-    }
-    private static int blend(int from, int to, float amount) {
-        return Color.rgb(Math.round(mix(Color.red(from), Color.red(to), amount)),
-                Math.round(mix(Color.green(from), Color.green(to), amount)),
-                Math.round(mix(Color.blue(from), Color.blue(to), amount)));
+
+    private static float scroll(float x, float phase) {
+        float span = CARD_RIGHT - CARD_LEFT + 80;
+        return CARD_LEFT - 40 + (x + (1 - phase) * span) % span;
     }
 
     private void marbles(Canvas canvas, float top, float time) {
         float degrees = mix(mix(mix(0, 130, ease(time / .6f)), 30, ease((time - .65f) / .5f)),
                 60, ease((time - 1.2f) / .45f));
+        degrees = mix(degrees, 0, ease((time - 1.7f) / .5f));
         canvas.save();
         canvas.translate(170, top + 74);
         canvas.scale(1.85f, 1.85f);
@@ -139,13 +130,16 @@ final class GameCardArtwork {
     }
 
     /** Kaca pembesar mencari; bangun muncul saat dilewati. */
-    private void hiddenShapes(Canvas canvas, float top, float time) {
+    private void hiddenShapes(Canvas canvas, float top, long elapsed) {
         canvas.save();
         canvas.translate(150, top + 129);
         canvas.scale(1.4f, 1.4f);
-        solid(canvas, -40, 0, 47, 25, PetakUmpetCatalog.Kind.BALOK, time - .15f);
-        solid(canvas, -40, -25, 25, 47, PetakUmpetCatalog.Kind.BALOK, time - .5f);
-        solid(canvas, 10, 0, 25, 25, PetakUmpetCatalog.Kind.KUBUS, time - 1);
+        // Bangun yang sudah ditemukan tetap terlihat saat kaca pembesar berkeliling lagi.
+        float reveal = Math.min(elapsed, 1750) / 1000f;
+        solid(canvas, -40, 0, 47, 25, PetakUmpetCatalog.Kind.BALOK, reveal - .15f);
+        solid(canvas, -40, -25, 25, 47, PetakUmpetCatalog.Kind.BALOK, reveal - .5f);
+        solid(canvas, 10, 0, 25, 25, PetakUmpetCatalog.Kind.KUBUS, reveal - 1);
+        float time = (elapsed % 2400) / 1000f;
         int leg = 1;
         while (leg < LENS.length - 1 && time > LENS[leg][0]) leg++;
         float[] from = LENS[leg - 1], to = LENS[leg];
@@ -167,18 +161,20 @@ final class GameCardArtwork {
     }
 
     /** Gacuk melompat melewati semua petak; petak yang diinjak sedikit mengecil. */
-    private void engklek(Canvas canvas, float top, float time) {
-        float hops = Math.max(0, (time - .1f) / .3f);
-        int step = Math.min(HOP_CELLS.length - 2, (int) hops);
+    private void engklek(Canvas canvas, float top, long elapsed, boolean reduced) {
+        float hops = reduced ? 5 : cycle(elapsed, 300, HOP_CELLS.length);
+        int step = (int) hops;
+        int current = HOP_CELLS[step], next = HOP_CELLS[(step + 1) % HOP_CELLS.length];
+        float phase = hops - step;
         for (int index = 0; index < CELLS.length; index++) {
             float press = 0;
-            for (int hop = 1; hop < HOP_CELLS.length; hop++)
-                if (HOP_CELLS[hop] == index) press = 2.6f * pulse(hops, hop - .3f, .8f);
+            if (!reduced && index == current) press = 2.6f * pulse(phase, -.3f, .8f);
+            if (!reduced && index == next) press = 2.6f * pulse(phase, .7f, .8f);
             float x = 58 + CELLS[index][0] * 37f, y = top + 22 + CELLS[index][1] * 37f;
             art.round(canvas, x + press, y + press, 33 - 2 * press, 33 - 2 * press, 5, EngklekUi.FACE_COLORS[index]);
         }
-        float move = ease((hops - step) / .8f);
-        int[] from = CELLS[HOP_CELLS[step]], to = CELLS[HOP_CELLS[step + 1]];
+        float move = ease(phase / .8f);
+        int[] from = CELLS[current], to = CELLS[next];
         art.circle(canvas, 76 + 37 * mix(from[0], to[0], move),
                 top + 39 + 37 * mix(from[1], to[1], move) - 15 * arc(move), 8, 0xFFE86435);
     }

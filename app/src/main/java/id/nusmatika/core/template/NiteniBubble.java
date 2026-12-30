@@ -1,5 +1,6 @@
 package id.nusmatika.core.template;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.ThemeColor;
 
 import android.graphics.Canvas;
@@ -38,7 +39,7 @@ final class NiteniBubble extends FrameLayout {
         content.setPadding(ui.dp(42), ui.dp(71), ui.dp(42), ui.dp(54));
         TextView action = ui.text(step.instruction(), 22, true);
         action.setGravity(Gravity.CENTER);
-        action.setTextColor(theme.title);
+        action.setTextColor(theme.heading());
         if (Build.VERSION.SDK_INT >= 28) action.setAccessibilityHeading(true);
         content.addView(action, new LinearLayout.LayoutParams(-1, -2));
 
@@ -93,7 +94,7 @@ final class NiteniBubble extends FrameLayout {
         tail.lineTo(base + 22, edge - sign * 4);
         tail.close();
         outline.op(tail, Path.Op.UNION);
-        paper = new LinearGradient(0, 40, 0, bottom * .7f, theme.paper, Color.WHITE, Shader.TileMode.CLAMP);
+        paper = new LinearGradient(0, 40, 0, bottom * .7f, theme.panel(), AppTheme.surface(), Shader.TileMode.CLAMP);
         invalidate();
     }
 

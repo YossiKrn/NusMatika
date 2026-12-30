@@ -1,5 +1,6 @@
 package id.nusmatika.core.peta;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.data.LearningPathStore;
 import id.nusmatika.feature.engklek.EngklekUi;
 
@@ -37,7 +38,7 @@ public final class LearningStageMenuActivity extends Activity {
         for (int stage = 0; stage < NAMES.length; stage++) {
             final int selected = stage;
             LinearLayout card = EngklekUi.column(activity);
-            card.setBackground(EngklekUi.background(0xFFF3F8EC, 0xFFD8E7C7, activity));
+            card.setBackground(EngklekUi.background(AppTheme.pick(0xFFF3F8EC, AppTheme.surface()), AppTheme.pick(0xFFD8E7C7, AppTheme.line()), activity));
             EngklekUi.add(card, EngklekUi.text(activity, NAMES[stage], 23, true), 0);
             EngklekUi.add(card, EngklekUi.text(activity, course.phaseDescription(stage), 16, false), 8);
             boolean available = stages.isUnlocked(stage);

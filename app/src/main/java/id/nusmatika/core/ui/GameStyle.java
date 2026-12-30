@@ -47,14 +47,14 @@ public final class GameStyle {
 
     // tulisan kecil di atas judul
     public static void small(Canvas canvas, DakonArtwork art, String text, float x, float y, float width) {
-        fit(canvas, art, text, x, y, width, SMALL, MUTED);
+        fit(canvas, art, text, x, y, width, SMALL, AppTheme.muted());
     }
     public static void title(Canvas canvas, DakonArtwork art, String text, float x, float y, float width) {
-        fit(canvas, art, text, x, y, width, TITLE, INK);
+        fit(canvas, art, text, x, y, width, TITLE, AppTheme.text());
     }
     // judul kotak isian
     public static void label(Canvas canvas, DakonArtwork art, String text, float x, float y) {
-        art.text(canvas, text, x, y, LABEL, BOLD, INK, false);
+        art.text(canvas, text, x, y, LABEL, BOLD, AppTheme.text(), false);
     }
     // mengecil bila terlalu panjang
     private static void fit(Canvas canvas, DakonArtwork art, String text, float x, float y, float width,
@@ -65,7 +65,7 @@ public final class GameStyle {
     }
     // kotak isian
     public static void field(Canvas canvas, DakonArtwork art, float x, float y, float width, float height, int line) {
-        art.round(canvas, x, y, width, height, FIELD_RADIUS, PAPER);
+        art.round(canvas, x, y, width, height, FIELD_RADIUS, AppTheme.field());
         art.stroke(line, 2);
         canvas.drawRoundRect(x, y, x + width, y + height, FIELD_RADIUS, FIELD_RADIUS, art.paint);
     }
@@ -89,7 +89,7 @@ public final class GameStyle {
     }
     // tombol putih timbul
     public static void raised(Canvas canvas, Paint paint, float x, float y, float width, float height, float down) {
-        raised(canvas, paint, x, y, width, height, down, 2, LINE, LINE, Color.WHITE);
+        raised(canvas, paint, x, y, width, height, down, 2, AppTheme.line(), AppTheme.line(), AppTheme.surface());
     }
     // tombol timbul yang dipilih
     public static void raised(Canvas canvas, Paint paint, float x, float y, float width, float height, float down,

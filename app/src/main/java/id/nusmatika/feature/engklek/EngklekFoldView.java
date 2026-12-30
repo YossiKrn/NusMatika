@@ -1,5 +1,7 @@
 package id.nusmatika.feature.engklek;
 
+import id.nusmatika.core.ui.AppTheme;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -192,12 +194,12 @@ public final class EngklekFoldView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        paint.setColor(0xFFF5F8FC);
+        paint.setColor(AppTheme.pick(0xFFF5F8FC, AppTheme.surface()));
         paint.setStyle(Paint.Style.FILL);
         canvas.drawRoundRect(0, 0, getWidth(), getHeight(), 24, 24, paint);
         if (result == null || result.faces.size() != 6) {
             label(canvas, "Pilih enam sisi yang tersambung untuk melihat lipatan.", getWidth() / 2f,
-                    getHeight() / 2f, 11, EngklekUi.MUTED);
+                    getHeight() / 2f, 11, AppTheme.muted());
             return;
         }
         List<Panel> panels = panels();
@@ -225,7 +227,7 @@ public final class EngklekFoldView extends View {
         String state = fraction < .01f ? "Pola terbuka"
                 : fraction < .99f ? "Lihat gerak sisinya" : result.valid ? "Semua sisi menutup" : "Belum bisa menutup";
         label(canvas, state, getWidth() / 2f, getHeight() - projection.inset / 2, 13,
-                fraction > .99f && !result.valid ? 0xFFCB374F : EngklekUi.INK);
+                fraction > .99f && !result.valid ? AppTheme.pick(0xFFCB374F, 0xFFFF9AA1) : AppTheme.pick(EngklekUi.INK, AppTheme.text()));
     }
     private void label(Canvas canvas, String text, float x, float y, int size, int color) {
         paint.setStyle(Paint.Style.FILL);

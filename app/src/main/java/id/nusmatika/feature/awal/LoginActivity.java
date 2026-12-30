@@ -1,8 +1,8 @@
 package id.nusmatika.feature.awal;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.R;
 import id.nusmatika.core.karakter.BaraTutor;
-import id.nusmatika.core.ui.DakonArtwork;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -20,12 +20,12 @@ public final class LoginActivity extends Activity {
         super.onCreate(state);
         page = new AuthPageLayout(this, "Masuk. Simpan progres belajarmu.") {
             @Override void drawPage(Canvas canvas) {
-                art.text(canvas, "Masuk", 180, 43, 20, 800, MUTED, true);
+                art.text(canvas, "Masuk", 180, 43, 20, 800, AppTheme.muted(), true);
                 drawBara(canvas, 180, 220, 200, BaraTutor.PUZZLED);
-                art.text(canvas, "Simpan progres belajarmu", 180, 378, 23, 850, DakonArtwork.INK, true);
+                art.text(canvas, "Simpan progres belajarmu", 180, 378, 23, 850, AppTheme.text(), true);
                 if (unavailable) {
-                    art.text(canvas, "Masuk dan daftar belum tersedia.", 180, 414, 16, 650, MUTED, true);
-                    art.text(canvas, "Kamu tetap bisa bermain dulu.", 180, 436, 16, 650, MUTED, true);
+                    art.text(canvas, "Masuk dan daftar belum tersedia.", 180, 414, 16, 650, AppTheme.muted(), true);
+                    art.text(canvas, "Kamu tetap bisa bermain dulu.", 180, 436, 16, 650, AppTheme.muted(), true);
                 }
             }
         };
@@ -48,6 +48,6 @@ public final class LoginActivity extends Activity {
         startActivity(new Intent(this, GameChooserActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
-    @Override protected void onResume() { super.onResume(); launching = false; page.setRunning(true); }
+    @Override protected void onResume() { super.onResume(); AppTheme.applyWindow(this); launching = false; page.setRunning(true); }
     @Override protected void onPause() { page.setRunning(false); super.onPause(); }
 }

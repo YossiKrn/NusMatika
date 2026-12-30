@@ -1,5 +1,6 @@
 package id.nusmatika.feature.petakumpet;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.R;
 import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.LessonVoice;
@@ -19,9 +20,9 @@ final class PetakUmpetControls {
     private Button replay;
     private boolean replayExample;
 
-    PetakUmpetControls(PetakUmpetActivity activity, LessonPage page, boolean sound) {
+    PetakUmpetControls(PetakUmpetActivity activity, LessonPage page) {
         this.page = page;
-        voice = new LessonVoice(activity, sound, () -> {
+        voice = new LessonVoice(activity, () -> {
             updateSound();
             Toast.makeText(activity, "Panduan suara belum tersedia. Ikuti petunjuk di layar.",
                     Toast.LENGTH_LONG).show();
@@ -50,7 +51,7 @@ final class PetakUmpetControls {
         int size = page.ui.dp(48);
         button.setLayoutParams(new LinearLayout.LayoutParams(size, size));
         button.setCompoundDrawablesWithIntrinsicBounds(icon, 0, 0, 0);
-        button.setCompoundDrawableTintList(ColorStateList.valueOf(GameStyle.INK));
+        button.setCompoundDrawableTintList(ColorStateList.valueOf(AppTheme.text()));
         int padding = (size - button.getCompoundDrawables()[0].getIntrinsicWidth()) / 2;
         button.setPadding(padding, 0, 0, page.ui.dp(GameStyle.LIP));
         describe(button, label);

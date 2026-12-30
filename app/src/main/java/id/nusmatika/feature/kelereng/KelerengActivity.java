@@ -1,8 +1,8 @@
 package id.nusmatika.feature.kelereng;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.ui.GameAudio;
-
 import id.nusmatika.core.template.AnswerField;
 import id.nusmatika.core.template.Choices;
 import id.nusmatika.core.template.GameUi;
@@ -49,7 +49,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         page=new LessonPage(this,"Kembali ke jalur",this::finish);
         if(level==0 && !lesson.finished)tutorial=new NiteniPopup(this,page);
         ui=page.ui;
-        voice=new LessonVoice(this, state!=null && state.getBoolean("guide"), null);
+        voice=new LessonVoice(this, null);
         board=new KelerengBoard(this,ui.bold,lesson,this);
         hint=new HintButton(this,this::showHint);hints=new HintSheet(this);
         if(lesson.finished)celebrate();else render(true);
@@ -96,7 +96,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
             }),7);
         }
         if(lesson.level==0 && lesson.page==2){
-            TextView result=ui.text("50°  ·  Sudut lancip",21,true);result.setTextColor(TEAL);page.add(result,13);
+            TextView result=ui.text("50°  ·  Sudut lancip",21,true);result.setTextColor(AppTheme.pick(TEAL, 0xFF79E2DB));page.add(result,13);
             page.add(ui.text("Jejaknya berhenti sebelum tanda 90° pada busur.",16,false),4);
         }
         if(lesson.level>0 && !lesson.worksheet() && !s.correct && !retryBesideMeasure()){
@@ -189,7 +189,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
                 if(!caption.isAttachedToWindow())return;
                 int n=(int)Math.min(words.length(),(SystemClock.uptimeMillis()-start)/27+1);
                 android.text.SpannableString spans=new android.text.SpannableString(words);
-                spans.setSpan(new android.text.style.ForegroundColorSpan(GameUi.INK),0,n,0);
+                spans.setSpan(new android.text.style.ForegroundColorSpan(AppTheme.text()),0,n,0);
                 caption.setText(spans);
                 if(n<words.length())caption.postDelayed(this,27);
             }
@@ -341,7 +341,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         lesson.current().sector=index;note="";save();board.sync();sectors.select(index);setFooter();
     }
     private void save(){if(lesson!=null)store.save(lesson);}
-    @Override protected void onSaveInstanceState(Bundle b){save();if(voice!=null)b.putBoolean("guide",voice.enabled());super.onSaveInstanceState(b);}
+    @Override protected void onSaveInstanceState(Bundle b){save();super.onSaveInstanceState(b);}
     @Override protected void onResume(){
         super.onResume();
         if(tutorial!=null&&!celebrating)tutorial.resume();

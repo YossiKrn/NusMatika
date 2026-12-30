@@ -3,7 +3,6 @@ package id.nusmatika.feature.petakumpet;
 import id.nusmatika.core.peta.GeometryStageMenu;
 import id.nusmatika.core.peta.LearningCourse;
 import id.nusmatika.core.template.LessonPage;
-import id.nusmatika.core.template.LessonVoice;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -35,9 +34,7 @@ public final class PetakUmpetActivity extends Activity {
             completed();
             return;
         }
-        boolean sound = getIntent().getBooleanExtra("rakaSound", LessonVoice.initialSound(this));
-        if (state != null) sound = state.getBoolean("sound", sound);
-        controls = new PetakUmpetControls(this, page, sound);
+        controls = new PetakUmpetControls(this, page);
         showStage();
         save();
     }
@@ -83,7 +80,6 @@ public final class PetakUmpetActivity extends Activity {
         if (leaving || !store.isUnlocked(stage)) return;
         leaving = true;
         Intent next = new Intent(this, PetakUmpetActivity.class).putExtra("level", stage);
-        if (controls != null) next.putExtra("rakaSound", controls.voice.enabled());
         startActivity(next);
         finish();
     }
@@ -113,7 +109,6 @@ public final class PetakUmpetActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle state) {
         save();
-        if (controls != null) state.putBoolean("sound", controls.voice.enabled());
         super.onSaveInstanceState(state);
     }
     @Override protected void onDestroy() {

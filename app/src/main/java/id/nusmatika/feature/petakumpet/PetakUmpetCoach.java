@@ -26,15 +26,15 @@ final class PetakUmpetCoach extends LinearLayout {
         bubble.setOrientation(VERTICAL);
         bubble.setPadding(ui.dp(13), ui.dp(9), ui.dp(13), ui.dp(11));
         GradientDrawable shape = new GradientDrawable();
-        shape.setColor(theme.paper);
+        shape.setColor(theme.panel());
         shape.setStroke(ui.dp(1), theme.border);
         shape.setCornerRadius(ui.dp(18));
         bubble.setBackground(shape);
         TextView name = ui.text("Raka", 14, true);
-        name.setTextColor(theme.note);
+        name.setTextColor(theme.detail());
         bubble.addView(name);
         words = ui.text("", 16, false);
-        words.setTextColor(theme.title);
+        words.setTextColor(theme.heading());
         words.setLineSpacing(ui.dp(1), 1);
         words.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         bubble.addView(words);

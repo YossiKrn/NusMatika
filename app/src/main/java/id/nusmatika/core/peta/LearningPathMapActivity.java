@@ -1,7 +1,7 @@
 package id.nusmatika.core.peta;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
-
 import id.nusmatika.R;
 import id.nusmatika.core.data.LearningPathStore;
 import id.nusmatika.core.karakter.BaraClip;
@@ -85,11 +85,11 @@ public abstract class LearningPathMapActivity extends Activity {
     private static final float NODE_WIDTH = 76f;
     private static final float NODE_HEIGHT = 64f;
     private static final float[] NODE_X = {.50f, .34f, .24f, .34f, .50f, .66f};
-    private static final int PAPER = Color.WHITE;
-    private static final int LINE = 0xFFE5E5E5;
-    private static final int MUTED = 0xFF777777;
-    private static final int NODE_FACE = 0xFFE5E5E5;
-    private static final int NODE_EDGE = 0xFFCECECE;
+    private final int PAPER = AppTheme.background();
+    private final int LINE = AppTheme.line();
+    private final int MUTED = AppTheme.pick(0xFF777777, AppTheme.muted());
+    private final int NODE_FACE = AppTheme.line();
+    private final int NODE_EDGE = AppTheme.pick(0xFFCECECE, 0xFF293F52);
     private static final int LOCK_INK = 0xFFB7B7B7;
     private static final String SCROLL_STATE = "learningPathScroll";
 
@@ -139,12 +139,7 @@ public abstract class LearningPathMapActivity extends Activity {
         safeArea = new FrameLayout(this);
         safeArea.setBackgroundColor(PAPER);
         safeArea.addView(column, new FrameLayout.LayoutParams(-1, -1));
-        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        getWindow().setStatusBarColor(PAPER);
-        getWindow().setNavigationBarColor(PAPER);
+        AppTheme.applyWindow(this);
         safeArea.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets bars = insets.getInsets(
@@ -307,18 +302,18 @@ public abstract class LearningPathMapActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(16), dp(18), dp(16));
-        TextView title = label(stage, 22, unlocked ? ThemeColor.current().title : DakonArtwork.INK, true);
+        TextView title = label(stage, 22, unlocked ? ThemeColor.current().heading() : AppTheme.text(), true);
         if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         card.addView(title, new LinearLayout.LayoutParams(-1, -2));
         TextView number = label(showNodeLabels() ? progressCaption(index)
                         : "Pelajaran " + (index + 1) + " dari " + levelCount(),
-                15, unlocked ? ThemeColor.current().note : 0xFF61675E, false);
+                15, unlocked ? ThemeColor.current().detail() : AppTheme.pick(0xFF61675E, AppTheme.muted()), false);
         LinearLayout.LayoutParams numberParams = new LinearLayout.LayoutParams(-1, -2);
         numberParams.topMargin = dp(5);
         card.addView(number, numberParams);
         String description = levelDescription(index);
         if (unlocked && description != null && !description.isEmpty()) {
-            TextView desc = label(description, 15, 0xFF61675E, false);
+            TextView desc = label(description, 15, AppTheme.pick(0xFF61675E, AppTheme.muted()), false);
             LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1, -2);
             descParams.topMargin = dp(10);
             card.addView(desc, descParams);
@@ -335,7 +330,7 @@ public abstract class LearningPathMapActivity extends Activity {
         if (start != null) {
             card.addView(start, actionParams);
         } else {
-            TextView hint = label(lockedLevelMessage(index), 14, 0xFF61675E, false);
+            TextView hint = label(lockedLevelMessage(index), 14, AppTheme.pick(0xFF61675E, AppTheme.muted()), false);
             card.addView(hint, actionParams);
         }
 
@@ -349,7 +344,7 @@ public abstract class LearningPathMapActivity extends Activity {
         LevelPopover popover = new LevelPopover(this, trigger, card, unlocked, nodeTop, nodeBottom,
                 motionReduced);
         if (Build.VERSION.SDK_INT >= 28) popover.setAccessibilityPaneTitle(stage);
-        popover.setOnClickListener(view -> closeLevelPopover(true, null));
+        GameAudio.onClick(popover, () -> closeLevelPopover(true, null));
         popover.setFocusable(true);
         pathFocusability = column.getDescendantFocusability();
         column.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
@@ -481,11 +476,11 @@ public abstract class LearningPathMapActivity extends Activity {
             canvas.save();
             canvas.translate(0, (getHeight() - HEADER_HEIGHT * header.scale) * .5f);
             canvas.scale(header.scale, header.scale);
-            if (header.back.isPressed()) art.round(canvas, 14, 15, 48, 48, 13, 0xFFF1F1F1);
-            art.stroke(DakonArtwork.INK, 3f);
+            if (header.back.isPressed()) art.round(canvas, 14, 15, 48, 48, 13, AppTheme.field());
+            art.stroke(AppTheme.text(), 3f);
             canvas.drawLine(42, 31, 34, 39, art.paint);
             canvas.drawLine(34, 39, 42, 47, art.paint);
-            art.text(canvas, courseTitle(), 76, 48, 23, 900, DakonArtwork.INK, false);
+            art.text(canvas, courseTitle(), 76, 48, 23, 900, AppTheme.text(), false);
             drawMiniBoard(canvas);
             drawBanner(canvas);
             if (header.back.isFocused()) {
@@ -793,10 +788,10 @@ public abstract class LearningPathMapActivity extends Activity {
             canvas.scale(map.scale, map.scale);
             canvas.save();
             canvas.translate(0, 2f);
-            art.stroke(0xFFB8D3DF, 13f);
+            art.stroke(AppTheme.pick(0xFFB8D3DF, 0xFF254053), 13f);
             canvas.drawPath(route, art.paint);
             canvas.restore();
-            art.stroke(0xFFD4EAF4, 11f);
+            art.stroke(AppTheme.pick(0xFFD4EAF4, 0xFF39566C), 11f);
             canvas.drawPath(route, art.paint);
             for (int index = 0; index < levelCount(); index++) drawNode(canvas, index, elapsed, moving);
             if (moving) drawCharacter(canvas, elapsed);
@@ -863,7 +858,7 @@ public abstract class LearningPathMapActivity extends Activity {
             canvas.restore();
             if (showNodeLabels()) {
                 art.text(canvas, levelTitle(index), x, y + 58f, index == 0 ? 14 : 15,
-                        850, DakonArtwork.INK, true);
+                        850, AppTheme.text(), true);
                 art.text(canvas, levelSubtitle(index), x, y + 76f, 11, 700, MUTED, true);
             }
             if (map.nodes[index].isFocused()) {
@@ -885,7 +880,7 @@ public abstract class LearningPathMapActivity extends Activity {
             canvas.drawPath(bubble, art.paint);
             art.stroke(LINE, 2f);
             canvas.drawPath(bubble, art.paint);
-            art.text(canvas, mapAction, 0, 17, 12, 900, ThemeColor.current().ink, true);
+            art.text(canvas, mapAction, 0, 17, 12, 900, ThemeColor.current().link(), true);
             canvas.restoreToCount(frame);
         }
     }

@@ -1,5 +1,6 @@
 package id.nusmatika.feature.balapkarung;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.karakter.CharacterMotion;
 import id.nusmatika.core.ui.DakonArtwork;
@@ -112,7 +113,7 @@ final class TebakJuaraView extends BalapCanvas {
         GameStyle.label(c, art, session.prompt(), 16, 574);
         float top = RaceTrack.NAMES_TOP;
         GameStyle.field(c, art, 16, top, 328, 54, session.numberWrong() ? DakonArtwork.CORAL
-                : session.isSolved() ? DakonArtwork.GREEN : GameStyle.LINE);
+                : session.isSolved() ? DakonArtwork.GREEN : AppTheme.line());
         if (!session.unitWrong()) return;
         art.stroke(DakonArtwork.CORAL, 2.5f);
         c.drawRoundRect(244.5f, top + 2.5f, 340.5f, top + 51.5f, 13, 13, art.paint);
@@ -128,15 +129,15 @@ final class TebakJuaraView extends BalapCanvas {
         drawKnown(c);
         if (result || ready || wrong) GameStyle.message(c, art, Collections.singletonList(result ? session.resultMessage()
                 : ready ? "Benar, " + session.value(session.unknown()) + "!" : session.wrongMessage()), 147, 170, 197, 22, right);
-        else art.text(c, instruction(), 157, 185, 17, GameStyle.BOLD, GameStyle.INK, false);
+        else art.text(c, instruction(), 157, 185, 17, GameStyle.BOLD, AppTheme.text(), false);
     }
     /** Dua angka yang sudah diketahui. Rumusnya tidak ditulis, supaya petunjuk tetap berguna. */
     private void drawKnown(Canvas c) {
         if (session.getPick() < 0) return;
-        art.text(c, "Diketahui:", 157, 132, 12, GameStyle.BOLD, GameStyle.MUTED, false);
+        art.text(c, "Diketahui:", 157, 132, 12, GameStyle.BOLD, AppTheme.muted(), false);
         for (int i = 0; i < 2; i++) {
             BalapKarungSession.Quantity part = session.part(i);
-            art.text(c, TebakJuaraSession.name(part) + " = " + session.value(part), 157, 148 + 16 * i, 14, GameStyle.BOLD, GameStyle.INK, false);
+            art.text(c, TebakJuaraSession.name(part) + " = " + session.value(part), 157, 148 + 16 * i, 14, GameStyle.BOLD, AppTheme.text(), false);
         }
     }
     private String instruction() {
@@ -156,8 +157,8 @@ final class TebakJuaraView extends BalapCanvas {
                     part == session.target() || i == 2 && session.getPhase() == TebakJuaraSession.Phase.CHOOSE);
         }
         String operation = session.unknown() == BalapKarungSession.Quantity.DISTANCE ? "×" : "÷";
-        art.text(c, operation, slotLeft(1) - 13, SLOT_TOP + 23, 20, GameStyle.BOLD, GameStyle.INK, true);
-        art.text(c, "=", slotLeft(2) - 13, SLOT_TOP + 23, 20, GameStyle.BOLD, GameStyle.INK, true);
+        art.text(c, operation, slotLeft(1) - 13, SLOT_TOP + 23, 20, GameStyle.BOLD, AppTheme.text(), true);
+        art.text(c, "=", slotLeft(2) - 13, SLOT_TOP + 23, 20, GameStyle.BOLD, AppTheme.text(), true);
         if (flying < 0) return;
         float move = CharacterMotion.ease(fly), x = flyFrom.centerX() + (slotLeft(flying) + SLOT_WIDTH / 2 - flyFrom.centerX()) * move;
         float y = flyFrom.centerY() + (SLOT_TOP + SLOT_HEIGHT / 2 - flyFrom.centerY()) * move;
@@ -167,11 +168,11 @@ final class TebakJuaraView extends BalapCanvas {
     }
     private static float slotLeft(int index) { return 16 + index * (SLOT_WIDTH + 26); }
     private void slot(Canvas c, float x, String text, boolean filled, boolean active) {
-        art.round(c, x, SLOT_TOP, SLOT_WIDTH, SLOT_HEIGHT, 11, filled ? GameStyle.RIGHT_PAPER : GameStyle.PAPER);
-        art.stroke(filled || active ? DakonArtwork.GREEN : GameStyle.LINE, 2);
+        art.round(c, x, SLOT_TOP, SLOT_WIDTH, SLOT_HEIGHT, 11, filled ? GameStyle.RIGHT_PAPER : AppTheme.field());
+        art.stroke(filled || active ? DakonArtwork.GREEN : AppTheme.line(), 2);
         c.drawRoundRect(x, SLOT_TOP, x + SLOT_WIDTH, SLOT_TOP + SLOT_HEIGHT, 11, 11, art.paint);
         art.text(c, text, x + SLOT_WIDTH / 2, SLOT_TOP + 21.5f, filled ? 16 : 14, GameStyle.BOLD,
-                filled ? GameStyle.RIGHT_INK : GameStyle.MUTED, true);
+                filled ? GameStyle.RIGHT_INK : AppTheme.muted(), true);
     }
     private void drawChoices(Canvas c, boolean reduced) {
         for (int i = 0; i < TebakJuaraSession.CHOICES; i++) {
@@ -185,7 +186,7 @@ final class TebakJuaraView extends BalapCanvas {
                     DakonArtwork.CORAL, GameStyle.darker(DakonArtwork.CORAL), GameStyle.WRONG_PAPER);
             else GameStyle.raised(c, art.paint, x, CHOICE_TOP, CHOICE_WIDTH, CHOICE_HEIGHT, down);
             art.text(c, session.choice(i), x + CHOICE_WIDTH / 2, CHOICE_TOP + 23.5f + down, 16, GameStyle.BOLD,
-                    wrong ? GameStyle.WRONG_INK : GameStyle.INK, true);
+                    wrong ? GameStyle.WRONG_INK : AppTheme.text(), true);
         }
     }
 

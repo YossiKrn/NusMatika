@@ -33,7 +33,7 @@ public final class LessonProgressFill {
             startedAt = now;
         }
         float width = at(now);
-        art.round(canvas,56,20,track,14,7,0xFFE5E5E5);
+        art.round(canvas,56,20,track,14,7,AppTheme.line());
         if (width > 0) art.round(canvas,56,20,width,14,Math.min(7,width / 2),ThemeColor.current().face);
         if (width > 14) art.round(canvas,62,23,width-14,4,2,ThemeColor.current().light);
     }

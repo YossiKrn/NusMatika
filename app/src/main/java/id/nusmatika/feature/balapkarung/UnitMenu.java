@@ -1,5 +1,7 @@
 package id.nusmatika.feature.balapkarung;
 
+import id.nusmatika.core.ui.AppTheme;
+import id.nusmatika.core.ui.GameAudio;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.ThemeColor;
 
@@ -15,7 +17,7 @@ import android.widget.RadioButton;
 final class UnitMenu extends ViewGroup {
     interface Listener { void selected(String unit); }
 
-    private static final int LINE = 0xFFE5E5E5;
+    private final int LINE = AppTheme.line();
     private static final float WIDTH = 150, ROW = 48, EDGE = 2, LIP = 4, GAP = 8;
     /** Jarak tepi kanan tombol ke tepi kanan kotak jawaban. */
     private static final float BOX_INSET = 5;
@@ -38,7 +40,7 @@ final class UnitMenu extends ViewGroup {
         for (String unit : units) {
             Row row = card.new Row(anchor.getContext(), unit);
             row.setChecked(unit.equals(chosen));
-            row.setOnClickListener(view -> {
+            GameAudio.onClick(row, () -> {
                 popup.dismiss();
                 listener.selected(unit);
             });
@@ -67,7 +69,7 @@ final class UnitMenu extends ViewGroup {
         canvas.scale(scale, scale);
         art.round(canvas, 0, LIP, WIDTH, face, 15, LINE);
         art.round(canvas, 0, 0, WIDTH, face, 15, LINE);
-        art.round(canvas, EDGE, EDGE, WIDTH - 2 * EDGE, face - 2 * EDGE, 13, Color.WHITE);
+        art.round(canvas, EDGE, EDGE, WIDTH - 2 * EDGE, face - 2 * EDGE, 13, AppTheme.surface());
         canvas.restore();
     }
 
@@ -90,11 +92,11 @@ final class UnitMenu extends ViewGroup {
             canvas.save();
             canvas.scale(scale, scale);
             if (isChecked() || isPressed())
-                art.round(canvas, 6, 4, WIDTH - 12, ROW - 8, 10, isPressed() ? 0xFFF1F1F1 : theme.paper);
+                art.round(canvas, 6, 4, WIDTH - 12, ROW - 8, 10, isPressed() ? AppTheme.field() : theme.panel());
             art.text(canvas, getText().toString(), 18, 30, 17, 800,
-                    isChecked() ? theme.ink : DakonArtwork.INK, false);
+                    isChecked() ? theme.link() : AppTheme.text(), false);
             if (isChecked()) {
-                art.stroke(theme.ink, 3);
+                art.stroke(theme.link(), 3);
                 canvas.drawLine(118, 24.5f, 122.5f, 29, art.paint);
                 canvas.drawLine(122.5f, 29, 131, 19.5f, art.paint);
             }

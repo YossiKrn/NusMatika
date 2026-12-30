@@ -1,5 +1,6 @@
 package id.nusmatika.feature.dakon;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.karakter.CharacterMotion;
 import id.nusmatika.core.ui.DakonArtwork;
@@ -8,7 +9,6 @@ import id.nusmatika.core.ui.LessonProgressFill;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -56,7 +56,8 @@ public final class DakonLearningView extends View {
         this.session=session;this.host=host;
         art=new DakonArtwork(context);
         bara=new BaraTutor(context);
-        setBackgroundColor(Color.WHITE);
+        setBackgroundColor(AppTheme.background());
+        setSoundEffectsEnabled(false);
         // This scrolling surface can exceed the screen height when the keyboard
         // opens. A software bitmap layer would exceed Android 9's drawing cache.
         setLayerType(View.LAYER_TYPE_NONE,null);
@@ -145,24 +146,24 @@ public final class DakonLearningView extends View {
         if(!session.isComplete()){
             List<String> instruction=lines(session.instruction(),191,14);
             float top=156-(Math.min(4,instruction.size())*18)/2f;
-            drawWrapped(canvas,session.instruction(),153,top,191,14,18,GameStyle.INK,GameStyle.REGULAR);
+            drawWrapped(canvas,session.instruction(),153,top,191,14,18,AppTheme.text(),GameStyle.REGULAR);
         }
         if(session.isComplete()){
-            art.text(canvas,session.title()+" sudah selesai.",16,238,20,GameStyle.REGULAR,GameStyle.INK,false);
+            art.text(canvas,session.title()+" sudah selesai.",16,238,20,GameStyle.REGULAR,AppTheme.text(),false);
         }else if(boardVisible()){
             art.board(canvas,session,motion,SystemClock.uptimeMillis());
             drawBoardCues(canvas,elapsed,reduced);
             drawWrongHole(canvas,reduced);
-            if(!promptInHeading())drawWrapped(canvas,session.prompt(),16,boardPromptTop(),328,15,20,GameStyle.INK,GameStyle.REGULAR);
+            if(!promptInHeading())drawWrapped(canvas,session.prompt(),16,boardPromptTop(),328,15,20,AppTheme.text(),GameStyle.REGULAR);
         }else if(session.isWorksheet()){
-            drawWrapped(canvas,session.prompt(),16,216,328,20,27,GameStyle.INK,GameStyle.REGULAR);
+            drawWrapped(canvas,session.prompt(),16,216,328,20,27,AppTheme.text(),GameStyle.REGULAR);
             GameStyle.label(canvas,art,"Caramu (boleh dikosongkan)",16,workingTop()-14);
-            GameStyle.field(canvas,art,16,workingTop(),328,130,GameStyle.LINE);
+            GameStyle.field(canvas,art,16,workingTop(),328,130,AppTheme.line());
         }
         if(!session.isComplete()&&session.isAnswerVisible()){
             GameStyle.label(canvas,art,"Jawaban",16,answerTop()-13);
-            GameStyle.field(canvas,art,16,answerTop(),session.answerUnit().isEmpty()?328:228,54,GameStyle.LINE);
-            if(!session.answerUnit().isEmpty())drawWrapped(canvas,session.answerUnit(),258,answerTop()+13,86,15,19,GameStyle.MUTED,GameStyle.REGULAR);
+            GameStyle.field(canvas,art,16,answerTop(),session.answerUnit().isEmpty()?328:228,54,AppTheme.line());
+            if(!session.answerUnit().isEmpty())drawWrapped(canvas,session.answerUnit(),258,answerTop()+13,86,15,19,AppTheme.muted(),GameStyle.REGULAR);
         }
         if(!session.isComplete()&&!session.feedback().isEmpty()){
             List<String> feedback=feedbackLines();

@@ -1,5 +1,9 @@
 package id.nusmatika.feature.engklek;
 
+import id.nusmatika.core.ui.ThemeColor;
+import id.nusmatika.core.ui.AppTheme;
+import id.nusmatika.core.ui.GameAudio;
+
 import android.content.Context;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -55,8 +59,15 @@ final class EngklekAnswerPanel {
     private RadioButton radio(String label) {
         RadioButton radio = new RadioButton(context);
         radio.setText(label);
+        radio.setSoundEffectsEnabled(false);
+        radio.setOnClickListener(view -> GameAudio.tap());
         radio.setTextSize(15);
-        radio.setTextColor(EngklekUi.INK);
+        radio.setTextColor(AppTheme.pick(EngklekUi.INK, AppTheme.text()));
+        if (AppTheme.dark()) {
+            radio.setButtonTintList(new android.content.res.ColorStateList(
+                    new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
+                    new int[]{ThemeColor.current().light, AppTheme.muted()}));
+        }
         radio.setTypeface(EngklekUi.font(context));
         radio.setMinHeight(EngklekUi.dp(context, 52));
         return radio;

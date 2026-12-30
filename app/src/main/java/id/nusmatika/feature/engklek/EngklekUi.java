@@ -1,12 +1,11 @@
 package id.nusmatika.feature.engklek;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
-
 import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.template.LessonVoice;
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -48,7 +47,7 @@ public final class EngklekUi {
         TextView label = new TextView(context);
         label.setText(text);
         label.setTextSize(size);
-        label.setTextColor(INK);
+        label.setTextColor(AppTheme.pick(INK, AppTheme.text()));
         label.setTypeface(font(context), bold ? Typeface.BOLD : Typeface.NORMAL);
         label.setLineSpacing(dp(context, 2), 1f);
         return label;
@@ -59,10 +58,10 @@ public final class EngklekUi {
         button.setTextSize(15);
         button.setAllCaps(false);
         button.setTypeface(font(context), Typeface.BOLD);
-        button.setTextColor(INK);
+        button.setTextColor(AppTheme.pick(INK, AppTheme.text()));
         button.setMinHeight(dp(context, 50));
         button.setPadding(dp(context, 8), dp(context, 6), dp(context, 8), dp(context, 6));
-        button.setBackground(background(0xFFF1F7E9, 0xFFD2E3BF, context));
+        button.setBackground(background(AppTheme.pick(0xFFF1F7E9, AppTheme.surface()), AppTheme.pick(0xFFD2E3BF, AppTheme.line()), context));
         GameAudio.onClick(button, action);
         return button;
     }
@@ -70,7 +69,7 @@ public final class EngklekUi {
         LinearLayout column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(dp(context, 18), dp(context, 10), dp(context, 18), dp(context, 24));
-        column.setBackgroundColor(Color.WHITE);
+        column.setBackgroundColor(AppTheme.background());
         return column;
     }
     public static void add(LinearLayout parent, View child, int top) {
@@ -105,11 +104,8 @@ public final class EngklekUi {
     }
     static FrameLayout installFrame(Activity activity) {
         FrameLayout safe = new FrameLayout(activity);
-        safe.setBackgroundColor(Color.WHITE);
-        if (Build.VERSION.SDK_INT >= 30) activity.getWindow().setDecorFitsSystemWindows(false);
-        activity.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        safe.setBackgroundColor(AppTheme.background());
+        AppTheme.applyWindow(activity);
         safe.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets bars = insets.getInsets(

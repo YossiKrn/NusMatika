@@ -1,7 +1,7 @@
 package id.nusmatika.core.template;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
-
 import id.nusmatika.core.ui.GameStyle;
 
 import android.content.Context;
@@ -21,7 +21,6 @@ import java.util.function.IntConsumer;
 
 // elemen satuan
 public final class GameUi {
-    public static final int INK = GameStyle.INK, MUTED = GameStyle.MUTED;
     // huruf
     public final Typeface regular, bold;
     final Context context;
@@ -39,7 +38,7 @@ public final class GameUi {
         TextView view = new TextView(context);
         view.setText(value);
         view.setTextSize(size);
-        view.setTextColor(INK);
+        view.setTextColor(AppTheme.text());
         view.setIncludeFontPadding(false);
         view.setTypeface(heavy ? bold : regular);
         return view;
@@ -87,8 +86,8 @@ public final class GameUi {
         EditText input = new EditText(context);
         input.setTextSize(numeric ? GameStyle.NUMBER : GameStyle.WRITING);
         input.setTypeface(numeric ? bold : regular);
-        input.setTextColor(INK);
-        input.setHintTextColor(GameStyle.HINT);
+        input.setTextColor(AppTheme.text());
+        input.setHintTextColor(AppTheme.hint());
         input.setBackgroundColor(Color.TRANSPARENT);
         input.setInputType(numeric ? InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -109,7 +108,7 @@ public final class GameUi {
         button.setTypeface(bold);
         button.setIncludeFontPadding(false);
         button.setGravity(Gravity.CENTER);
-        button.setTextColor(INK);
+        button.setTextColor(AppTheme.text());
         button.setPadding(dp(5), dp(6), dp(5), dp(6));
         button.setStateListAnimator(null);
         GameAudio.onClick(button, action);

@@ -1,7 +1,7 @@
 package id.nusmatika.core.template;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.karakter.BaraClip;
-import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.ThemeColor;
 
 import android.animation.ValueAnimator;
@@ -30,25 +30,40 @@ import android.widget.TextView;
 public final class HintSheet {
     private final Activity activity;
     private final GameUi ui;
+    private final boolean dimBackground;
     private BaraClip bara;
     private Dialog dialog;
     private View sheet;
     private boolean closing;
 
     public HintSheet(Activity activity) {
+        this(activity, false);
+    }
+
+    public HintSheet(Activity activity, boolean dimBackground) {
+        this.dimBackground = dimBackground;
         this.activity = activity;
         ui = new GameUi(activity);
     }
 
     /** Satu langkah per baris, misalnya "1. Lihat papan.". */
     public void show(String steps, Runnable onClosed) {
-        if (!steps.isEmpty()) show(steps(steps), onClosed);
+        show("Petunjuk", steps, onClosed);
+    }
+
+    public void show(String heading, String steps, Runnable onClosed) {
+        if (!steps.isEmpty()) show(heading, steps(steps), onClosed);
     }
     /** Petunjuk berupa gambar, di tengah lembarnya. */
     public void show(View hint, Runnable onClosed) {
+        show("Petunjuk", hint, onClosed);
+    }
+
+    public void show(String heading, View hint, Runnable onClosed) {
         if (dialog != null || activity.isFinishing() || activity.isDestroyed()) return;
         if (bara == null) bara = BaraClip.load(activity, "bara_petunjuk.bin");
-        Dialog opened = new Dialog(activity, android.R.style.Theme_Material_Light_Dialog_NoActionBar) {
+        Dialog opened = new Dialog(activity, AppTheme.pick(android.R.style.Theme_Material_Light_Dialog_NoActionBar,
+                android.R.style.Theme_Material_Dialog_NoActionBar)) {
             @Override public void cancel() { slideOut(); }
         };
         dialog = opened;
@@ -60,12 +75,15 @@ public final class HintSheet {
             onClosed.run();
         });
         opened.setCanceledOnTouchOutside(true);
-        sheet = content(hint);
+        sheet = content(heading, hint);
         opened.setContentView(sheet);
         Window window = opened.getWindow();
-        window.setTitle("Petunjuk");
+        window.setTitle(heading);
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        if (dimBackground) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(.44f);
+        } else window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         window.setWindowAnimations(0);
         window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
@@ -76,7 +94,7 @@ public final class HintSheet {
         opened.show();
     }
 
-    private void slideOut() {
+    public void slideOut() {
         if (closing || dialog == null) return;
         closing = true;
         if (!ValueAnimator.areAnimatorsEnabled()) {
@@ -97,19 +115,19 @@ public final class HintSheet {
         leaving.dismiss();
     }
 
-    private View content(View hint) {
+    private View content(String heading, View hint) {
         LinearLayout panel = new LinearLayout(activity);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(18));
 
-        TextView title = ui.text("Petunjuk", 20, true);
+        TextView title = ui.text(heading, 20, true);
         if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         TextView close = ui.plainButton("×", this::slideOut);
         close.setTextSize(30);
-        close.setTextColor(GameStyle.CLOSE);
+        close.setTextColor(AppTheme.icon());
         close.setBackgroundColor(Color.TRANSPARENT);
         close.setPadding(0, 0, 0, 0);
-        close.setContentDescription("Tutup petunjuk");
+        close.setContentDescription("Tutup " + heading.toLowerCase(java.util.Locale.ROOT));
         LinearLayout head = new LinearLayout(activity);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(new Bara(activity), new LinearLayout.LayoutParams(ui.dp(72), ui.dp(72)));
@@ -127,7 +145,7 @@ public final class HintSheet {
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         scroll.setVerticalScrollBarEnabled(false);
         // garis tepi hanya di atas
-        LayerDrawable paper = new LayerDrawable(new Drawable[]{top(GameStyle.LINE), top(Color.WHITE)});
+        LayerDrawable paper = new LayerDrawable(new Drawable[]{top(AppTheme.line()), top(AppTheme.surface())});
         paper.setLayerInset(1, 0, ui.dp(2), 0, 0);
         scroll.setBackground(paper);
         scroll.addView(panel, new ScrollView.LayoutParams(-1, -2));
@@ -140,8 +158,8 @@ public final class HintSheet {
         for (String step : steps.split("\n")) {
             TextView badge = ui.text(Integer.toString(++number), 14, true);
             badge.setGravity(Gravity.CENTER);
-            badge.setTextColor(ThemeColor.current().ink);
-            badge.setBackground(ui.shape(ThemeColor.current().paper, 0, 13));
+            badge.setTextColor(ThemeColor.current().link());
+            badge.setBackground(ui.shape(ThemeColor.current().panel(), 0, 13));
             TextView text = ui.text(step.replaceFirst("^\\d+\\. ", ""), 16, false);
             text.setLineSpacing(ui.dp(3), 1);
             LinearLayout row = new LinearLayout(activity);

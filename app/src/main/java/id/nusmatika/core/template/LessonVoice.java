@@ -36,9 +36,9 @@ public final class LessonVoice {
     private SoundButton speaker;
     private static final Map<String, Integer> clips = new HashMap<>();
 
-    public LessonVoice(Context context, boolean enabled, Runnable onUnavailable) {
+    public LessonVoice(Context context, Runnable onUnavailable) {
         this.context = context.getApplicationContext();
-        this.enabled = enabled;
+        enabled = GameAudio.Channel.GUIDE.enabled(context);
         this.onUnavailable = onUnavailable;
         if (clips.isEmpty()) {
             TypedArray pairs = context.getResources().obtainTypedArray(R.array.panduan);
@@ -61,13 +61,9 @@ public final class LessonVoice {
     private void updateButton() {
         if (speaker == null) return;
         speaker.on(enabled);
-        String label = failed ? "Coba suara lagi" : enabled ? "Matikan suara" : "Dengarkan petunjuk";
+        String label = failed ? "Coba suara lagi" : enabled ? "Matikan panduan suara" : "Nyalakan panduan suara";
         speaker.setContentDescription(label);
         speaker.setTooltipText(label);
-    }
-
-    public static boolean initialSound(Context context) {
-        return GameAudio.enabled(context);
     }
 
     public boolean enabled() { return enabled; }
@@ -78,6 +74,7 @@ public final class LessonVoice {
             failed = false;
         }
         enabled = !enabled;
+        GameAudio.Channel.GUIDE.setEnabled(context, enabled);
         updateButton();
         if (enabled) play(); else stop();
     }
@@ -107,6 +104,10 @@ public final class LessonVoice {
     }
 
     public void resume() {
+        if (!failed) {
+            enabled = GameAudio.Channel.GUIDE.enabled(context);
+            updateButton();
+        }
         active = true;
         play();
     }

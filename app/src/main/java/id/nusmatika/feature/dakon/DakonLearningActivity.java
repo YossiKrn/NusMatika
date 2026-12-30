@@ -1,7 +1,7 @@
 package id.nusmatika.feature.dakon;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
-
 import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.template.HintButton;
 import id.nusmatika.core.template.HintSheet;
@@ -67,7 +67,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         }
         session=store.loadSession(level);
         ui=new GameUi(this);
-        voice=new LessonVoice(this,state!=null&&state.getBoolean("guide"),null);
+        voice=new LessonVoice(this, null);
         speaker=voice.speaker(ui);
         game=new DakonLearningView(this,session,this);
         if(level==0){
@@ -79,7 +79,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
             game.setFocusable(false);
         }
         answer=createInput(false);working=createInput(true);
-        back=createButton("×");back.setContentDescription("Simpan dan kembali ke jalur");back.setTextColor(GameStyle.CLOSE);
+        back=createButton("×");back.setContentDescription("Simpan dan kembali ke jalur");back.setTextColor(AppTheme.icon());
         back.setBackgroundColor(Color.TRANSPARENT);GameAudio.onClick(back,this::exit);
         hint=new HintButton(this,this::showHint);hints=new HintSheet(this);
         primary=new MainButton(this,"",this::performPrimary);
@@ -92,14 +92,12 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         content=new GameLayout(this);
         scroll=tutorial==null?new ScrollView(this):new IntroScroll(this);
         scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
-        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);scroll.setBackgroundColor(Color.WHITE);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);scroll.setBackgroundColor(AppTheme.background());
         scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
-        safe=new FrameLayout(this);safe.setBackgroundColor(Color.WHITE);
+        safe=new FrameLayout(this);safe.setBackgroundColor(AppTheme.background());
         safe.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                |View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        AppTheme.applyWindow(this);
         safe.setOnApplyWindowInsetsListener((v,insets)->{
             if(Build.VERSION.SDK_INT>=30){
                 android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
@@ -113,7 +111,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
 
     private Button createButton(String text){
         Button button=new Button(this);button.setText(text);button.setAllCaps(false);button.setTypeface(ui.bold);
-        button.setTextColor(DakonArtwork.INK);button.setGravity(Gravity.CENTER);button.setMinHeight(0);button.setMinimumHeight(0);
+        button.setTextColor(AppTheme.text());button.setGravity(Gravity.CENTER);button.setMinHeight(0);button.setMinimumHeight(0);
         button.setMinWidth(0);button.setMinimumWidth(0);button.setPadding(0,0,0,0);
         button.setStateListAnimator(null);return button;
     }
@@ -180,10 +178,13 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
             button.setEnabled(enabled);button.setAlpha(enabled?1f:.38f);
             boolean selected=(seed||tool==DakonSession.REMOVE)&&session.getTool()==tool;
             int color=tool==DakonSession.CORAL?DakonArtwork.CORAL:tool==DakonLearningSession.PURPLE?DakonArtwork.PURPLE:DakonArtwork.BLUE;
-            int border=selected?color:session.highlightTool()==button.tool?DakonArtwork.GREEN:GameStyle.LINE;
+            int border=selected?color:session.highlightTool()==button.tool?DakonArtwork.GREEN:AppTheme.line();
             button.setSelected(selected);
             button.setContentDescription(button.getText()+(selected?", dipilih":"")+(session.highlightTool()==button.tool?", gunakan sekarang":""));
-            button.style(border,selected?(tool==DakonSession.CORAL?0xFFFFE8E8:tool==DakonLearningSession.PURPLE?0xFFF0E4FD:0xFFDDF4FF):Color.WHITE);
+            int selection = tool == DakonSession.CORAL ? AppTheme.pick(0xFFFFE8E8, 0xFF54323B)
+                    : tool == DakonLearningSession.PURPLE ? AppTheme.pick(0xFFF0E4FD, 0xFF423559)
+                    : AppTheme.pick(0xFFDDF4FF, 0xFF18415B);
+            button.style(border, selected ? selection : AppTheme.surface());
         }
         hint.setVisibility(session.canShowHint()?View.VISIBLE:View.GONE);
         boolean input=session.isAnswerVisible()&&!session.isComplete();
@@ -260,7 +261,6 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         catch(RuntimeException error){return false;}
     }
     @Override public void onBackPressed(){exit();}
-    @Override protected void onSaveInstanceState(Bundle b){if(voice!=null)b.putBoolean("guide",voice.enabled());super.onSaveInstanceState(b);}
     @Override protected void onResume(){
         super.onResume();
         if(game!=null&&!session.isComplete())game.setRunning(true);
@@ -348,11 +348,11 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         private final int tool;
         private final DakonArtwork art;
         private final DakonToolIcons icons=new DakonToolIcons();
-        private int face=GameStyle.LINE,paper=Color.WHITE;
+        private int face=AppTheme.line(),paper=AppTheme.surface();
         ToolButton(Context context,int tool){
             super(context);this.tool=tool;art=new DakonArtwork(context);setBackgroundColor(Color.TRANSPARENT);
             setLayerType(View.LAYER_TYPE_SOFTWARE,null);
-            setAllCaps(false);setTypeface(ui.bold);setTextColor(GameStyle.INK);setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+            setAllCaps(false);setTypeface(ui.bold);setTextColor(AppTheme.text());setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
             setMinWidth(0);setMinimumWidth(0);setMinHeight(0);setMinimumHeight(0);setStateListAnimator(null);setMaxLines(2);
         }
         // garis dan isi tombol
@@ -362,7 +362,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
             float scale=game.designScale();if(scale<=0){super.onDraw(canvas);return;}
             float down=isPressed()?GameStyle.LIP-1:0;
             canvas.save();canvas.scale(scale,scale);
-            GameStyle.raised(canvas,art.paint,0,0,getWidth()/scale,getHeight()/scale,down,2,face,face==GameStyle.LINE?face:GameStyle.darker(face),paper);
+            GameStyle.raised(canvas,art.paint,0,0,getWidth()/scale,getHeight()/scale,down,2,face,face==AppTheme.line()?face:GameStyle.darker(face),paper);
             canvas.translate(0,down);
             boolean seed=tool==DakonSession.BLUE||tool==DakonSession.CORAL||tool==DakonLearningSession.PURPLE;
             float x=getWidth()/scale/2,y=game.threeOperandTools()&&!seed?15:19;

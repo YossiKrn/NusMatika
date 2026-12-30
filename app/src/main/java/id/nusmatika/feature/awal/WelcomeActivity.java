@@ -1,7 +1,7 @@
 package id.nusmatika.feature.awal;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
-
 import id.nusmatika.core.karakter.WelcomeCharacterArtwork;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.ThemeColor;
@@ -34,9 +34,7 @@ public final class WelcomeActivity extends Activity {
         try{font=Typeface.createFromAsset(getAssets(),"fonts/Nunito.ttf");}
         catch(RuntimeException error){font=Typeface.create("sans-serif-rounded",Typeface.NORMAL);}
         content=new WelcomeLayout(this,font);
-        FrameLayout safe=new FrameLayout(this);safe.setBackgroundColor(Color.WHITE);safe.addView(content,new FrameLayout.LayoutParams(-1,-1));
-        if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        FrameLayout safe=new FrameLayout(this);safe.addView(content,new FrameLayout.LayoutParams(-1,-1));
         safe.setOnApplyWindowInsetsListener((v,insets)->{
             if(Build.VERSION.SDK_INT>=30){android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);}
             else v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
@@ -46,7 +44,7 @@ public final class WelcomeActivity extends Activity {
     }
     private void start(){if(launching)return;launching=true;startActivity(new Intent(this,LoginActivity.class));}
     private boolean reducedMotion(){try{return Settings.Global.getFloat(getContentResolver(),Settings.Global.ANIMATOR_DURATION_SCALE,1f)==0f;}catch(RuntimeException error){return false;}}
-    @Override protected void onResume(){super.onResume();launching=false;motionReduced=reducedMotion();if(content!=null)content.surface.setRunning(true);}
+    @Override protected void onResume(){super.onResume();AppTheme.applyWindow(this);launching=false;motionReduced=reducedMotion();if(content!=null)content.surface.setRunning(true);}
     @Override protected void onPause(){if(content!=null)content.surface.setRunning(false);super.onPause();}
     @Override protected void onDestroy(){if(content!=null)content.surface.setRunning(false);super.onDestroy();}
 
@@ -55,7 +53,7 @@ public final class WelcomeActivity extends Activity {
         final Button begin;
         float scale=1,left;
         WelcomeLayout(Context context,Typeface font){
-            super(context);setBackgroundColor(Color.WHITE);surface=new WelcomeSurface(context,font);addView(surface);
+            super(context);surface=new WelcomeSurface(context,font);addView(surface);
             begin=new Button(context){@Override public void refreshDrawableState(){super.refreshDrawableState();if(surface!=null)surface.invalidate();}};
             begin.setText("Mulai");begin.setContentDescription("Mulai");begin.setTextColor(Color.TRANSPARENT);begin.setBackgroundColor(Color.TRANSPARENT);
             begin.setStateListAnimator(null);begin.setElevation(0);begin.setAllCaps(false);begin.setPadding(0,0,0,0);begin.setMinWidth(0);begin.setMinHeight(0);begin.setMinimumWidth(0);begin.setMinimumHeight(0);
@@ -99,7 +97,7 @@ public final class WelcomeActivity extends Activity {
             if(!drawn){drawn=true;tick=SystemClock.uptimeMillis();}
             long ms=elapsed();boolean reduced=motionReduced;float seconds=WelcomeMotion.loopSeconds(ms,reduced);
             c.save();c.translate(content.left,0);c.scale(content.scale,content.scale);
-            art.text(c,"NusMatika",180,82,33,900,DakonArtwork.INK,true);
+            art.text(c,"NusMatika",180,82,33,900,AppTheme.text(),true);
             WelcomeBookArtwork.draw(c,180,WelcomeMotion.bookGround(ms,reduced),WelcomeMotion.openProgress(ms,reduced),seconds,reduced);
 
             int node;

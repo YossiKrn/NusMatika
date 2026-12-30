@@ -1,5 +1,6 @@
 package id.nusmatika.feature.balapkarung;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.ThemeColor;
@@ -257,10 +258,10 @@ final class RaceTrack {
         for (int racer = 0; racer < TebakJuaraSession.RACERS; racer++) {
             float x = 16 + racer * 83.5f, down = pressed == RACER + racer ? GameStyle.LIP - 1 : 0;
             boolean chosen = racer == race.getPick();
-            if (chosen) GameStyle.raised(c, art.paint, x, NAMES_TOP, 77.5f, 52, down, 2, theme.face, GameStyle.darker(theme.face), theme.paper);
+            if (chosen) GameStyle.raised(c, art.paint, x, NAMES_TOP, 77.5f, 52, down, 2, theme.face, GameStyle.darker(theme.face), theme.panel());
             else GameStyle.raised(c, art.paint, x, NAMES_TOP, 77.5f, 52, down);
             art.text(c, BalapKarungSession.racerName(racer), x + 38.75f, NAMES_TOP + 29 + down, 15, GameStyle.BOLD,
-                    chosen ? theme.ink : GameStyle.INK, true);
+                    chosen ? theme.link() : AppTheme.text(), true);
         }
     }
 }

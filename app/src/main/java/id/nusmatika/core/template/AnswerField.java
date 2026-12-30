@@ -1,5 +1,6 @@
 package id.nusmatika.core.template;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameStyle;
 
 import android.text.Editable;
@@ -35,7 +36,7 @@ public final class AnswerField extends LinearLayout {
         addView(title, new LayoutParams(-1, -2));
 
         boolean withUnit = !unit.isEmpty();
-        input.setBackground(ui.shape(GameStyle.PAPER, GameStyle.LINE, GameStyle.FIELD_RADIUS));
+        input.setBackground(ui.shape(AppTheme.field(), AppTheme.line(), GameStyle.FIELD_RADIUS));
         int vertical = ui.dp(numeric ? 8 : 13);
         input.setPadding(ui.dp(16), vertical, ui.dp(withUnit ? 24 + 16 * unit.length() : 16), vertical);
         input.setMinHeight(ui.dp(numeric ? 54 : 76));

@@ -1,7 +1,7 @@
 package id.nusmatika.feature.awal;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
-
 import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.ThemeColor;
@@ -19,13 +19,10 @@ import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.FrameLayout;
-import android.widget.RadioButton;
 
 /** Kanvas 360 × 740, tombol, dan area aman untuk halaman akun. */
 abstract class AuthPageLayout extends FrameLayout {
-    static final int MUTED = 0xFF777777, LINE = 0xFFE5E5E5;
     private static final float WIDTH = 360f, HEIGHT = 740f;
     private static final float BUTTON_LEFT = 16f, BUTTON_WIDTH = 328f, BUTTON_HEIGHT = 60f;
 
@@ -41,7 +38,6 @@ abstract class AuthPageLayout extends FrameLayout {
         Typeface font;
         try { font = Typeface.createFromAsset(activity.getAssets(), "fonts/Nunito.ttf"); }
         catch (RuntimeException error) { font = Typeface.create("sans-serif-rounded", Typeface.NORMAL); }
-        setBackgroundColor(Color.WHITE);
         art = new DakonArtwork(activity, font);
         bara = new BaraTutor(activity);
         surface = new PageSurface(activity);
@@ -67,37 +63,6 @@ abstract class AuthPageLayout extends FrameLayout {
         addView(link);
     }
 
-    interface SwitchListener { void changed(boolean on); }
-
-    final void addSwitch(String label, float top, boolean on, SwitchListener listener) {
-        SwitchRow row = new SwitchRow(getContext(), label, top);
-        row.setChecked(on);
-        row.setOnCheckedChangeListener((view, value) -> listener.changed(value));
-        addView(row);
-    }
-
-    /** Tiga kartu warna sebaris; hanya satu yang terpilih. */
-    final void addColorChoices(float top) {
-        for (ThemeColor color : ThemeColor.values()) {
-            ColorChoice choice = new ColorChoice(getContext(), color, top);
-            choice.setChecked(color == ThemeColor.current());
-            GameAudio.onClick(choice, () -> {
-                ThemeColor.choose(getContext(), color);
-                redraw();
-            });
-            addView(choice);
-        }
-    }
-
-    private void redraw() {
-        for (int i = 0; i < getChildCount(); i++) {
-            View child = getChildAt(i);
-            if (child instanceof ColorChoice)
-                ((ColorChoice) child).setChecked(((ColorChoice) child).color == ThemeColor.current());
-            child.invalidate();
-        }
-    }
-
     final void drawBara(Canvas canvas, float centerX, float centerY, float size, int mood) {
         float half = size * .5f;
         baraBounds.set(centerX - half, centerY - half, centerX + half, centerY + half);
@@ -116,17 +81,12 @@ abstract class AuthPageLayout extends FrameLayout {
             reduced = Settings.Global.getFloat(getContext().getContentResolver(),
                     Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
         } catch (RuntimeException error) { reduced = false; }
-        redraw();
+        for (int i = 0; i < getChildCount(); i++) getChildAt(i).invalidate();
     }
 
     final void install(Activity activity) {
         FrameLayout safe = new FrameLayout(activity);
-        safe.setBackgroundColor(Color.WHITE);
         safe.addView(this, new LayoutParams(-1, -1));
-        if (Build.VERSION.SDK_INT >= 30) activity.getWindow().setDecorFitsSystemWindows(false);
-        activity.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         safe.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets bars = insets.getInsets(
@@ -148,11 +108,8 @@ abstract class AuthPageLayout extends FrameLayout {
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             int w = width, h = height;
-            if (child instanceof PageButton || child instanceof SwitchRow) {
+            if (child instanceof PageButton) {
                 w = Math.round(BUTTON_WIDTH * scale);
-                h = Math.round(BUTTON_HEIGHT * scale);
-            } else if (child instanceof ColorChoice) {
-                w = Math.round(ColorChoice.WIDTH * scale);
                 h = Math.round(BUTTON_HEIGHT * scale);
             } else if (child instanceof LinkButton) {
                 w = Math.round(BUTTON_WIDTH * scale);
@@ -172,13 +129,6 @@ abstract class AuthPageLayout extends FrameLayout {
             if (child instanceof PageButton) {
                 x = Math.round(left + BUTTON_LEFT * scale);
                 y = Math.round(((PageButton) child).top * scale);
-            } else if (child instanceof SwitchRow) {
-                x = Math.round(left + BUTTON_LEFT * scale);
-                y = Math.round(((SwitchRow) child).top * scale);
-            } else if (child instanceof ColorChoice) {
-                ColorChoice choice = (ColorChoice) child;
-                x = Math.round(left + (BUTTON_LEFT + choice.color.ordinal() * 112) * scale);
-                y = Math.round(choice.top * scale);
             } else if (child instanceof LinkButton) {
                 x = Math.round(left + BUTTON_LEFT * scale);
                 y = Math.round(((LinkButton) child).top * scale);
@@ -235,13 +185,13 @@ abstract class AuthPageLayout extends FrameLayout {
                 art.round(canvas, 0, 6, 328, 54, 15, ThemeColor.current().edge);
                 art.round(canvas, 0, pressed, 328, 54, 15, ThemeColor.current().face);
             } else {
-                art.round(canvas, 0, 6, 328, 54, 15, LINE);
-                art.round(canvas, 0, pressed, 328, 54, 15, LINE);
-                art.round(canvas, 2, 2 + pressed, 324, 50, 13, Color.WHITE);
+                art.round(canvas, 0, 6, 328, 54, 15, AppTheme.line());
+                art.round(canvas, 0, pressed, 328, 54, 15, AppTheme.line());
+                art.round(canvas, 2, 2 + pressed, 324, 50, 13, AppTheme.surface());
             }
             float center = icon == null ? 164 : 179;
             String label = getText().toString();
-            art.text(canvas, label, center, 34 + pressed, 17, 850, DakonArtwork.INK, true);
+            art.text(canvas, label, center, 34 + pressed, 17, 850, primary ? DakonArtwork.INK : AppTheme.text(), true);
             if (icon != null) {
                 // art.paint masih memakai ukuran teks label di atas.
                 int x = Math.round(center - art.paint.measureText(label) * .5f - 34);
@@ -281,98 +231,16 @@ abstract class AuthPageLayout extends FrameLayout {
             canvas.save();
             canvas.scale(scale, scale);
             // Teks di luar layar hanya untuk mengukur lebar dengan font yang sama.
-            art.text(canvas, question, -1000, middle, 16, 650, MUTED, false);
+            art.text(canvas, question, -1000, middle, 16, 650, AppTheme.muted(), false);
             float first = art.paint.measureText(question);
-            art.text(canvas, action, -1000, middle, 16, 850, MUTED, false);
+            art.text(canvas, action, -1000, middle, 16, 850, AppTheme.muted(), false);
             float start = 164 - (first + 6 + art.paint.measureText(action)) * .5f;
-            art.text(canvas, question, start, middle + 6, 16, 650, MUTED, false);
+            art.text(canvas, question, start, middle + 6, 16, 650, AppTheme.muted(), false);
             art.text(canvas, action, start + first + 6, middle + 6, 16, 850,
-                    isPressed() ? DakonArtwork.INK : ThemeColor.current().ink, false);
+                    isPressed() ? AppTheme.text() : ThemeColor.current().link(), false);
             if (isFocused()) {
                 art.stroke(DakonArtwork.BLUE, 2.5f);
                 canvas.drawRoundRect(2, 2, 326, middle * 2 - 2, 15, 15, art.paint);
-            }
-            canvas.restore();
-        }
-    }
-
-    /** Baris sakelar; CheckBox memberi status aktif kepada pembaca layar. */
-    private final class SwitchRow extends CheckBox {
-        final float top;
-
-        SwitchRow(Context context, String label, float top) {
-            super(context);
-            this.top = top;
-            setText(label);
-            setButtonDrawable(null);
-            setBackgroundColor(Color.TRANSPARENT);
-            setStateListAnimator(null);
-            setMinWidth(0);
-            setMinHeight(0);
-        }
-        @Override protected void drawableStateChanged() {
-            super.drawableStateChanged();
-            invalidate();
-        }
-        @Override protected void onDraw(Canvas canvas) {
-            canvas.save();
-            canvas.scale(scale, scale);
-            art.round(canvas, 0, 6, 328, 54, 15, LINE);
-            art.round(canvas, 0, 0, 328, 54, 15, LINE);
-            art.round(canvas, 2, 2, 324, 50, 13, Color.WHITE);
-            art.text(canvas, getText().toString(), 18, 33, 16, 750, DakonArtwork.INK, false);
-            boolean on = isChecked();
-            art.round(canvas, 262, 14, 50, 28, 14, on ? ThemeColor.current().edge : 0xFFCFCFCF);
-            art.round(canvas, 262, 12, 50, 28, 14, on ? ThemeColor.current().face : LINE);
-            art.circle(canvas, on ? 298 : 276, 26, 10, Color.WHITE);
-            if (isFocused()) {
-                art.stroke(DakonArtwork.BLUE, 2.5f);
-                canvas.drawRoundRect(2, 2, 326, 58, 15, 15, art.paint);
-            }
-            canvas.restore();
-        }
-    }
-
-    private final class ColorChoice extends RadioButton {
-        static final float WIDTH = 104;
-        final ThemeColor color;
-        final float top;
-
-        ColorChoice(Context context, ThemeColor color, float top) {
-            super(context);
-            this.color = color;
-            this.top = top;
-            setText(color.label);
-            setContentDescription("Warna " + color.label);
-            setButtonDrawable(null);
-            setBackgroundColor(Color.TRANSPARENT);
-            setStateListAnimator(null);
-            setMinWidth(0);
-            setMinHeight(0);
-        }
-        @Override protected void drawableStateChanged() {
-            super.drawableStateChanged();
-            invalidate();
-        }
-        @Override protected void onDraw(Canvas canvas) {
-            boolean on = isChecked();
-            float pressed = isPressed() ? 4 : 0, line = on ? 3 : 2;
-            canvas.save();
-            canvas.scale(scale, scale);
-            art.round(canvas, 0, 6, WIDTH, 54, 15, on ? color.edge : LINE);
-            art.round(canvas, 0, pressed, WIDTH, 54, 15, on ? color.face : LINE);
-            art.round(canvas, line, line + pressed, WIDTH - 2 * line, 54 - 2 * line, 15 - line, Color.WHITE);
-            art.circle(canvas, 24, 28.5f + pressed, 11, color.edge);
-            art.circle(canvas, 24, 26 + pressed, 11, color.face);
-            if (on) {
-                art.stroke(Color.WHITE, 3);
-                canvas.drawLine(19, 26 + pressed, 23, 30 + pressed, art.paint);
-                canvas.drawLine(23, 30 + pressed, 30, 22 + pressed, art.paint);
-            }
-            art.text(canvas, color.label, 43, 32 + pressed, 16, 750, DakonArtwork.INK, false);
-            if (isFocused()) {
-                art.stroke(DakonArtwork.BLUE, 2.5f);
-                canvas.drawRoundRect(2, 2, WIDTH - 2, 58, 15, 15, art.paint);
             }
             canvas.restore();
         }
@@ -396,7 +264,7 @@ abstract class AuthPageLayout extends FrameLayout {
             canvas.save();
             canvas.translate(getWidth() * .5f, getHeight() * .5f);
             canvas.scale(scale, scale);
-            art.stroke(isPressed() || isFocused() ? DakonArtwork.INK : 0xFF9A9A9A, 3);
+            art.stroke(isPressed() || isFocused() ? AppTheme.text() : AppTheme.icon(), 3);
             canvas.drawLine(-9, 0, 9, 0, art.paint);
             canvas.drawLine(-9, 0, -1, -8, art.paint);
             canvas.drawLine(-9, 0, -1, 8, art.paint);

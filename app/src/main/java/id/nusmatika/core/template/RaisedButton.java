@@ -32,7 +32,7 @@ final class RaisedButton extends Button {
         float width = getWidth() / unit, height = getHeight() / unit;
         canvas.save();
         canvas.scale(unit, unit);
-        if (isSelected()) GameStyle.raised(canvas, paint, 0, 0, width, height, down, 3, theme.face, theme.edge, theme.paper);
+        if (isSelected()) GameStyle.raised(canvas, paint, 0, 0, width, height, down, 3, theme.face, theme.edge, theme.panel());
         else GameStyle.raised(canvas, paint, 0, 0, width, height, down);
         if (isFocused()) {
             paint.setStyle(Paint.Style.STROKE);

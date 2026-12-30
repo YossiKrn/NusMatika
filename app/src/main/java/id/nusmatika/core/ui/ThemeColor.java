@@ -1,7 +1,6 @@
 package id.nusmatika.core.ui;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 
 /** Warna utama pilihan pengguna. Tanda jawaban benar tetap memakai DakonArtwork.GREEN. */
 public enum ThemeColor {
@@ -35,14 +34,23 @@ public enum ThemeColor {
     }
     public static ThemeColor current() { return current; }
     public static void load(Context context) {
-        String saved = preferences(context).getString(KEY, HIJAU.name());
+        String saved = AppTheme.preferences(context).getString(KEY, HIJAU.name());
         for (ThemeColor color : values()) if (color.name().equals(saved)) current = color;
     }
     public static void choose(Context context, ThemeColor color) {
         current = color;
-        preferences(context).edit().putString(KEY, color.name()).apply();
+        AppTheme.preferences(context).edit().putString(KEY, color.name()).apply();
     }
-    private static SharedPreferences preferences(Context context) {
-        return context.getSharedPreferences("nusmatika-pengaturan", Context.MODE_PRIVATE);
+    public int panel() {
+        if (!AppTheme.dark()) return paper;
+        switch (this) {
+            case BIRU: return 0xFF173C55;
+            case PINK: return 0xFF472D48;
+            default: return 0xFF223E32;
+        }
     }
+
+    public int heading() { return AppTheme.pick(title, caption); }
+    public int detail() { return AppTheme.pick(note, AppTheme.muted()); }
+    public int link() { return AppTheme.pick(ink, light); }
 }

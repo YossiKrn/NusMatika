@@ -1,12 +1,12 @@
 package id.nusmatika.feature.petakumpet;
 
 import id.nusmatika.core.ui.DakonArtwork;
+import id.nusmatika.core.ui.GameAudio;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.Typeface;
-import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import java.util.function.IntConsumer;
@@ -38,8 +38,7 @@ final class PetakUmpetSceneView extends FrameLayout {
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             return;
         }
-        setSoundEffectsEnabled(false);
-        setOnClickListener(v -> answer.accept(-1));
+        GameAudio.onClick(this, () -> answer.accept(-1));
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         for (int i = 0; i < targets.length; i++) {
             final int item = i;
@@ -50,8 +49,7 @@ final class PetakUmpetSceneView extends FrameLayout {
             button.setPadding(0, 0, 0, 0);
             button.setContentDescription(PetakUmpetCatalog.piece(stage, i).label()
                     + " " + PetakUmpetCatalog.location(stage, i));
-            button.setSoundEffectsEnabled(false);
-            button.setOnClickListener(v -> answer.accept(item));
+            GameAudio.onClick(button, () -> answer.accept(item));
             addView(button);
         }
         refreshTargets();

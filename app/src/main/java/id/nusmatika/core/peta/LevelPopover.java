@@ -1,5 +1,6 @@
 package id.nusmatika.core.peta;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.ThemeColor;
 
 import android.content.Context;
@@ -196,10 +197,10 @@ final class LevelPopover extends FrameLayout {
             canvas.translate(0, shadowOffset);
             canvas.drawPath(outline, paint);
             canvas.restoreToCount(shadow);
-            paint.setColor(unlocked ? ThemeColor.current().paper : 0xFFF5F6F4);
+            paint.setColor(unlocked ? ThemeColor.current().panel() : AppTheme.pick(0xFFF5F6F4, AppTheme.surface()));
             canvas.drawPath(outline, paint);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(unlocked ? ThemeColor.current().border : 0xFFDDE2DA);
+            paint.setColor(unlocked ? ThemeColor.current().border : AppTheme.pick(0xFFDDE2DA, AppTheme.line()));
             canvas.drawPath(outline, paint);
         }
     }

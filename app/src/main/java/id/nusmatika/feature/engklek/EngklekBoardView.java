@@ -1,5 +1,7 @@
 package id.nusmatika.feature.engklek;
 
+import id.nusmatika.core.ui.AppTheme;
+
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -77,22 +79,22 @@ public final class EngklekBoardView extends View {
             float x = left;
             int first = EngklekNet.index(0, row);
             float height = unit * EngklekNet.height(cuboid, first);
-            text(canvas, String.valueOf((char) ('A' + row)), left / 2f, y + height / 2f, 12, EngklekUi.MUTED);
+            text(canvas, String.valueOf((char) ('A' + row)), left / 2f, y + height / 2f, 12, AppTheme.pick(EngklekUi.MUTED, AppTheme.muted()));
             for (int column = 0; column < EngklekNet.COLUMNS; column++) {
                 int cell = EngklekNet.index(column, row);
                 float width = unit * EngklekNet.width(cuboid, cell);
                 bounds[cell].set(x, y, x + width, y + height);
-                if (row == 0) text(canvas, String.valueOf(column + 1), x + width / 2, top / 2, 12, EngklekUi.MUTED);
+                if (row == 0) text(canvas, String.valueOf(column + 1), x + width / 2, top / 2, 12, AppTheme.pick(EngklekUi.MUTED, AppTheme.muted()));
                 boolean chosen = EngklekNet.contains(selected, cell);
                 boolean locked = EngklekNet.contains(fixed, cell) && editable;
                 boolean highlight = editable && !chosen && suggestion == cell;
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(highlight ? 0xFFE2F8E8 : locked ? 0xFFCCE6FF : chosen
-                        ? EngklekUi.FACE_COLORS[colorIndex++ % 6] : 0xFFF5F7FA);
+                        ? EngklekUi.FACE_COLORS[colorIndex++ % 6] : AppTheme.pick(0xFFF5F7FA, AppTheme.surface()));
                 canvas.drawRect(bounds[cell], paint);
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(EngklekUi.dp(getContext(), locked ? 2 : 1));
-                paint.setColor(locked ? EngklekUi.BLUE : 0xFFB7C6D7);
+                paint.setColor(locked ? EngklekUi.BLUE : AppTheme.pick(0xFFB7C6D7, 0xFF567189));
                 canvas.drawRect(bounds[cell], paint);
                 if (highlight) {
                     float d = EngklekUi.dp(getContext(), 2);
@@ -106,7 +108,7 @@ public final class EngklekBoardView extends View {
                 float labelX = x + width / 2;
                 if (cuboid && currentCell == cell) labelX -= unit * .4f;
                 text(canvas, label, labelX, y + height / 2, highlight && !cuboid ? 22 : 12,
-                        highlight ? 0xFF006E64 : EngklekUi.INK);
+                        highlight ? 0xFF006E64 : chosen || locked ? EngklekUi.INK : AppTheme.pick(EngklekUi.INK, AppTheme.text()));
                 x += width;
             }
             y += height;

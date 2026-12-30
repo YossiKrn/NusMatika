@@ -1,8 +1,8 @@
 package id.nusmatika.feature.engklek;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
 import id.nusmatika.core.ui.LevelCelebration;
-
 import id.nusmatika.core.peta.LearningCourse;
 import id.nusmatika.core.template.LessonVoice;
 import id.nusmatika.core.template.GameUi;
@@ -34,7 +34,7 @@ public final class EngklekNambahiActivity extends Activity
         int level = getIntent().getIntExtra("level", 2);
         if (level < 2 || !store.isUnlocked(level)) { finish(); return; }
         session = store.load(level);
-        voice = new LessonVoice(this, state != null && state.getBoolean("guide"), null);
+        voice = new LessonVoice(this, null);
         render();
     }
 
@@ -71,7 +71,7 @@ public final class EngklekNambahiActivity extends Activity
             EngklekUi.add(page, EngklekUi.button(this, "Lihat contoh", () -> {
                 EngklekBoardView sample = new EngklekBoardView(this);
                 sample.configure(false, task.reference, 0, false);
-                new AlertDialog.Builder(this).setTitle("Contoh pola kubus")
+                new AlertDialog.Builder(this, AppTheme.dialog()).setTitle("Contoh pola kubus")
                         .setView(sample).setPositiveButton("Kembali", null).show();
             }), 8);
         }
@@ -113,7 +113,7 @@ public final class EngklekNambahiActivity extends Activity
                     + (EngklekNet.contains(session.task().initial, cell) ? " · sudah tersedia"
                     : EngklekNet.contains(session.selected(), cell) ? " · terpilih" : "");
         }
-        new AlertDialog.Builder(this).setTitle("Pilih kotak")
+        new AlertDialog.Builder(this, AppTheme.dialog()).setTitle("Pilih kotak")
                 .setItems(labels, (dialog, cell) -> onCellSelected(cell))
                 .setNegativeButton("Tutup", null).show();
     }
@@ -192,7 +192,7 @@ public final class EngklekNambahiActivity extends Activity
         boolean canContinue = next < EngklekCatalog.STAGES.length && !store.isSessionComplete(next);
         LevelCelebration.showMission(EngklekUi.installFrame(this), "Misi selesai!",
                 () -> LearningCourse.ENGKLEK.openMap(this), "Lanjut ke ukuran sisi balok", canContinue ? () -> {
-                    startActivity(LearningCourse.ENGKLEK.lessonIntent(this, next).putExtra("guide", voice.enabled()));
+                    startActivity(LearningCourse.ENGKLEK.lessonIntent(this, next));
                     finish();
                 } : null);
     }
@@ -208,10 +208,6 @@ public final class EngklekNambahiActivity extends Activity
         if (board != null) board.stopHop();
         save();
         super.onPause();
-    }
-    @Override protected void onSaveInstanceState(Bundle out) {
-        if (voice != null) out.putBoolean("guide", voice.enabled());
-        super.onSaveInstanceState(out);
     }
     @Override protected void onDestroy() {
         if (voice != null) voice.release();

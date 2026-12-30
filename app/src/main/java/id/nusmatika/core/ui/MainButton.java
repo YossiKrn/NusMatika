@@ -82,12 +82,12 @@ public final class MainButton extends Button {
                             float ready, float down) {
         ThemeColor theme = ThemeColor.current();
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(mix(0xFFCFCFCF, theme.edge, ready));
+        paint.setColor(mix(AppTheme.pick(0xFFCFCFCF, 0xFF294155), theme.edge, ready));
         canvas.drawRoundRect(x, y + LIP, x + width, y + height, RADIUS, RADIUS, paint);
-        paint.setColor(mix(GameStyle.LINE, theme.face, ready));
+        paint.setColor(mix(AppTheme.line(), theme.face, ready));
         canvas.drawRoundRect(x, y + down, x + width, y + height - LIP + down, RADIUS, RADIUS, paint);
     }
-    public static int ink(float ready) { return mix(GameStyle.HINT, GameStyle.INK, ready); }
+    public static int ink(float ready) { return mix(AppTheme.hint(), GameStyle.INK, ready); }
 
     private static int mix(int from, int to, float amount) {
         float part = Math.max(0, Math.min(1, amount));

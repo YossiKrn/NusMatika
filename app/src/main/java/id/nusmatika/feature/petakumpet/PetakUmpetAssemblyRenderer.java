@@ -1,5 +1,6 @@
 package id.nusmatika.feature.petakumpet;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.DakonArtwork;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -16,7 +17,7 @@ final class PetakUmpetAssemblyRenderer {
     static final float WIDTH = 360, HEIGHT = 350, UNIT = 36, LEFT = 96, TOP = 14;
     static final int RESULT_HEIGHT = 196;
     private static final int COUNT = PetakUmpetGuide.COUNT;
-    private static final int TEAL = 0xFF097E79;
+    private final int TEAL = AppTheme.pick(0xFF097E79, 0xFF79E1C7);
     private static final DashPathEffect DASH = new DashPathEffect(new float[]{6, 4}, 0);
     private final PetakUmpetAssemblyModel model;
     private final PetakUmpetSession session;
@@ -80,8 +81,8 @@ final class PetakUmpetAssemblyRenderer {
         boolean preview = step != null && (demo || motion.playing());
         boolean landed = demo && t >= 1;
         drawReference(c, guided, model.placedCount() + (landed ? 1 : 0));
-        ink.round(c, 86, 0, 272, 276, 16, 0xFFEEF7F5);
-        ink.stroke(0xFFCCDFDB, 1);
+        ink.round(c, 86, 0, 272, 276, 16, AppTheme.pick(0xFFEEF7F5, 0xFF1A3540));
+        ink.stroke(AppTheme.pick(0xFFCCDFDB, 0xFF385963), 1);
         for (int i = 0; i <= 7; i++) {
             c.drawLine(LEFT + i * UNIT, TOP, LEFT + i * UNIT, TOP + 7 * UNIT, ink.paint);
             c.drawLine(LEFT, TOP + i * UNIT, LEFT + 7 * UNIT, TOP + i * UNIT, ink.paint);
@@ -96,8 +97,8 @@ final class PetakUmpetAssemblyRenderer {
             RectF slot = slots[i];
             boolean selected = model.selected == i && !landed;
             ink.round(c, slot.left, slot.top, slot.width(), slot.height(), 12,
-                    model.placed[i] || landed && i == step.item ? 0xFFEEF3F4
-                    : selected ? 0xFFE2F5ED : 0xFFFFF4DD);
+                    model.placed[i] || landed && i == step.item ? AppTheme.pick(0xFFEEF3F4, AppTheme.surface())
+                    : selected ? AppTheme.pick(0xFFE2F5ED, 0xFF21453F) : AppTheme.pick(0xFFFFF4DD, 0xFF493C30));
             if (selected) {
                 ink.stroke(TEAL, 2);
                 c.drawRoundRect(slot, 12, 12, ink.paint);
@@ -124,7 +125,7 @@ final class PetakUmpetAssemblyRenderer {
     private void drawTarget(Canvas c, PetakUmpetGuide.Step step) {
         RectF goal = grid(step.x, step.y, step.width, step.height);
         goal.inset(2, 2);
-        ink.fill(0xFFB9E6D9);
+        ink.fill(AppTheme.pick(0xFFB9E6D9, 0xFF255C56));
         c.drawRoundRect(goal, 5, 5, ink.paint);
         ink.stroke(TEAL, 2);
         ink.paint.setPathEffect(DASH);
@@ -154,8 +155,8 @@ final class PetakUmpetAssemblyRenderer {
     }
 
     private void drawReference(Canvas c, boolean gate, int placed) {
-        ink.round(c, 1, 0, 78, 118, 14, 0xFFF0F5FB);
-        ink.text(c, gate ? "Gerbang" : "Contoh", 40, 23, 13, 850, 0xFF3D6179, true);
+        ink.round(c, 1, 0, 78, 118, 14, AppTheme.pick(0xFFF0F5FB, AppTheme.surface()));
+        ink.text(c, gate ? "Gerbang" : "Contoh", 40, 23, 13, 850, AppTheme.pick(0xFF3D6179, AppTheme.text()), true);
         if (gate) {
             for (int i = 0; i < COUNT; i++) {
                 PetakUmpetGuide.Step s = PetakUmpetGuide.step(i);
@@ -177,7 +178,7 @@ final class PetakUmpetAssemblyRenderer {
             drawArrangement(c, true, 40, 73, 62, 72, 22);
         }
         ink.text(c, placed + "/" + COUNT, 40, 162, 21, 850, TEAL, true);
-        ink.text(c, "dipasang", 40, 180, 12, 750, 0xFF536C74, true);
+        ink.text(c, "dipasang", 40, 180, 12, 750, AppTheme.pick(0xFF536C74, AppTheme.muted()), true);
         int selected = model.selected;
         if (!gate && selected >= 0) {
             RectF sample = centered(37, 225, model.w[selected] * 23, model.h[selected] * 23);
@@ -188,7 +189,7 @@ final class PetakUmpetAssemblyRenderer {
 
     /** Ringkasan memakai hasil susunan siswa, termasuk urutan dan balok yang diputar. */
     void drawResult(Canvas c, float width) {
-        ink.round(c, 1, 1, width - 2, RESULT_HEIGHT - 2, 18, 0xFFF0F8F7);
+        ink.round(c, 1, 1, width - 2, RESULT_HEIGHT - 2, 18, AppTheme.pick(0xFFF0F8F7, AppTheme.surface()));
         drawArrangement(c, false, width / 2, RESULT_HEIGHT / 2f, WIDTH - 32, RESULT_HEIGHT - 30, 45);
     }
 

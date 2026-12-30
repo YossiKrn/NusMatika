@@ -20,7 +20,7 @@ public final class HintIcon {
     public static void draw(Canvas canvas, DakonArtwork art, float x, float y, boolean ready) {
         canvas.save();
         canvas.translate(x, y);
-        art.stroke(ready ? GameStyle.CLOSE : GameStyle.LINE, 2.5f);
+        art.stroke(ready ? AppTheme.icon() : AppTheme.line(), 2.5f);
         canvas.drawPath(BULB, art.paint);
         canvas.drawLine(-3, 9.5f, 3, 9.5f, art.paint);
         canvas.restore();

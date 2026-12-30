@@ -1,9 +1,9 @@
 package id.nusmatika.feature.balapkarung;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameAudio;
-import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.HintIcon;
 import id.nusmatika.core.ui.LessonProgressFill;
 import id.nusmatika.core.ui.MainButton;
@@ -11,7 +11,6 @@ import id.nusmatika.core.ui.SoundIcon;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Bundle;
@@ -40,7 +39,7 @@ abstract class BalapCanvas extends View {
 
     BalapCanvas(Context context,BaraTutor bara,Host host){
         super(context);this.bara=bara;this.host=host;art=new DakonArtwork(context);
-        setBackgroundColor(Color.WHITE);setFocusable(true);setFocusableInTouchMode(true);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+        setSoundEffectsEnabled(false);setBackgroundColor(AppTheme.background());setFocusable(true);setFocusableInTouchMode(true);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         // Sorotan bawaan membuat seluruh halaman tampak abu-abu; garis fokus digambar sendiri.
         setDefaultFocusHighlightEnabled(false);
     }
@@ -66,7 +65,7 @@ abstract class BalapCanvas extends View {
 
     /** Kemajuan dari 0 sampai 1. */
     void drawHeader(Canvas c,float progress,long time,boolean reduced){
-        art.stroke(GameStyle.CLOSE,2.5f);c.drawLine(21,20,35,34,art.paint);c.drawLine(35,20,21,34,art.paint);
+        art.stroke(AppTheme.icon(),2.5f);c.drawLine(21,20,35,34,art.paint);c.drawLine(35,20,21,34,art.paint);
         float track=hasHint()?LessonProgressFill.SHORT:LessonProgressFill.FULL;
         progressFill.draw(c,art,track,track*progress,time,reduced);
         if(hasHint())HintIcon.draw(c,art,285,27+(pressed==HINT?1:0),hintQuantity()!=null);
@@ -99,7 +98,7 @@ abstract class BalapCanvas extends View {
     boolean allows(int id){return true;}
     private boolean activate(int id){
         if(!allows(id))return false;
-        if(id!=SOUND)GameAudio.tap();
+        GameAudio.tap();
         if(id==EXIT){host.onExit();return true;}
         if(id==SOUND){host.onSoundToggle();return true;}
         if(id==HINT){host.onHint();return true;}
@@ -117,7 +116,7 @@ abstract class BalapCanvas extends View {
     }
     private String label(int id){
         if(id==ACTION)return actionLabel();if(id==EXIT)return "Simpan dan kembali";if(id==HINT)return "Buka petunjuk untuk soal ini";
-        if(id==SOUND)return host.isSoundEnabled()?"Matikan suara dan petunjuk":"Nyalakan suara dan petunjuk";
+        if(id==SOUND)return host.isSoundEnabled()?"Matikan panduan suara":"Nyalakan panduan suara";
         return contentLabel(id);
     }
     /** Kotak isian (205 dan 206) sudah dibaca sebagai EditText sendiri. */

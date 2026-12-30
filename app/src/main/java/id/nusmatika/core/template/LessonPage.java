@@ -1,5 +1,6 @@
 package id.nusmatika.core.template;
 
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.LessonProgressFill;
@@ -43,7 +44,7 @@ public final class LessonPage {
         this.activity = activity;
         ui = new GameUi(activity);
         safe = new FrameLayout(activity);
-        safe.setBackgroundColor(Color.WHITE);
+        safe.setBackgroundColor(AppTheme.background());
         LinearLayout column = vertical();
         safe.addView(column, new FrameLayout.LayoutParams(-1, -1));
         fitSystemBars();
@@ -54,7 +55,7 @@ public final class LessonPage {
         Button close = ui.plainButton("×", onClose);
         close.setContentDescription(closeDescription);
         close.setTextSize(32);
-        close.setTextColor(GameStyle.CLOSE);
+        close.setTextColor(AppTheme.icon());
         close.setBackgroundColor(Color.TRANSPARENT);
         bar.addView(close, new LinearLayout.LayoutParams(ui.dp(52), -1));
         track = new Track(activity);
@@ -114,7 +115,7 @@ public final class LessonPage {
     // judul
     public void title(String small, String title) {
         TextView above = ui.text(small, GameStyle.SMALL, true);
-        above.setTextColor(GameUi.MUTED);
+        above.setTextColor(AppTheme.muted());
         add(above, 0);
         add(ui.text(title, GameStyle.TITLE, true), 4);
     }
@@ -209,12 +210,7 @@ public final class LessonPage {
         return column;
     }
     private void fitSystemBars() {
-        activity.getWindow().setStatusBarColor(Color.WHITE);
-        activity.getWindow().setNavigationBarColor(Color.WHITE);
-        if (Build.VERSION.SDK_INT >= 30) activity.getWindow().setDecorFitsSystemWindows(false);
-        activity.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        AppTheme.applyWindow(activity);
         safe.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()

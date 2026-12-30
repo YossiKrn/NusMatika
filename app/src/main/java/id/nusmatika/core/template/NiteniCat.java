@@ -13,12 +13,12 @@ import java.io.IOException;
 import id.nusmatika.core.karakter.BaraClip;
 
 /** Bara menyapa sekali, lalu bernapas dan berkedip selama anak membaca. */
-final class NiteniCat extends View {
+public final class NiteniCat extends View {
     // Semua pesan digambar di utas UI. Simpan hanya klip, tanpa referensi ke Activity.
     private static BaraClip greeting, resting;
     private long started;
 
-    NiteniCat(Context context) {
+    public NiteniCat(Context context) {
         super(context);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         if (resting == null) {

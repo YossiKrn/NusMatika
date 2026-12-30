@@ -19,6 +19,22 @@ import id.nusmatika.R;
 /** Satu pemutar untuk seluruh aplikasi agar lagu tetap menyambung saat berganti halaman. */
 public final class GameAudio implements Application.ActivityLifecycleCallbacks,
         SharedPreferences.OnSharedPreferenceChangeListener {
+    public enum Channel {
+        MUSIC("music"), BUTTONS("buttons"), EFFECTS("effects"), GUIDE("guide");
+
+        private final String key;
+
+        Channel(String key) { this.key = key; }
+
+        public boolean enabled(Context context) {
+            return AppTheme.preferences(context).getBoolean(key, true);
+        }
+
+        public void setEnabled(Context context, boolean enabled) {
+            AppTheme.preferences(context).edit().putBoolean(key, enabled).apply();
+        }
+    }
+
     private static final AudioAttributes MUSIC = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     private static GameAudio instance;
@@ -39,20 +55,26 @@ public final class GameAudio implements Application.ActivityLifecycleCallbacks,
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(MUSIC).setWillPauseWhenDucked(true)
                 .setOnAudioFocusChangeListener(this::focusChanged, main).build();
-        preferences(app).registerOnSharedPreferenceChangeListener(this);
+        SharedPreferences prefs = AppTheme.preferences(app);
+        if (!prefs.contains(Channel.MUSIC.key)) {
+            boolean legacy = app.getSharedPreferences("nusmatika-balap-karung", Context.MODE_PRIVATE)
+                    .getBoolean("sound", true);
+            boolean sound = app.getSharedPreferences("nusmatika-balap-learning", Context.MODE_PRIVATE)
+                    .getBoolean("sound", legacy);
+            SharedPreferences.Editor editor = prefs.edit();
+            for (Channel channel : Channel.values()) editor.putBoolean(channel.key, sound);
+            editor.apply();
+        }
+        prefs.registerOnSharedPreferenceChangeListener(this);
         app.registerActivityLifecycleCallbacks(this);
     }
 
     public static void install(Application app) { instance = new GameAudio(app); }
 
-    private static SharedPreferences preferences(Context context) {
-        return context.getSharedPreferences("nusmatika-balap-learning", Context.MODE_PRIVATE);
-    }
-
-    public static boolean enabled(Context context) {
-        boolean legacy = context.getSharedPreferences("nusmatika-balap-karung", Context.MODE_PRIVATE)
-                .getBoolean("sound", true);
-        return preferences(context).getBoolean("sound", legacy);
+    public static void reset(Context context) {
+        SharedPreferences.Editor editor = AppTheme.preferences(context).edit();
+        for (Channel channel : Channel.values()) editor.putBoolean(channel.key, true);
+        editor.apply();
     }
 
     public static void onClick(View button, Runnable action) {
@@ -65,7 +87,7 @@ public final class GameAudio implements Application.ActivityLifecycleCallbacks,
 
     public static void tap() {
         GameAudio audio = instance;
-        if (audio == null || !audio.focused) return;
+        if (audio == null || !audio.focused || !Channel.BUTTONS.enabled(audio.app)) return;
         // Pemeriksaan jawaban bisa mengganti bunyi ketukan pada aksi yang sama.
         audio.main.removeCallbacks(audio.tap);
         audio.main.post(audio.tap);
@@ -73,7 +95,7 @@ public final class GameAudio implements Application.ActivityLifecycleCallbacks,
 
     public static void answer(boolean correct) {
         GameAudio audio = instance;
-        if (audio == null) return;
+        if (audio == null || !Channel.EFFECTS.enabled(audio.app)) return;
         audio.main.removeCallbacks(audio.tap);
         audio.play(correct ? audio.correctId : audio.retryId, correct ? .33f : .19f);
     }
@@ -97,20 +119,30 @@ public final class GameAudio implements Application.ActivityLifecycleCallbacks,
     }
 
     private void start() {
-        if (resumed == 0 || !enabled(app) || manager == null) return;
+        if (resumed == 0 || manager == null) return;
+        boolean playMusic = Channel.MUSIC.enabled(app);
+        boolean playEffects = Channel.BUTTONS.enabled(app) || Channel.EFFECTS.enabled(app);
+        if (!playMusic && !playEffects) {
+            close();
+            return;
+        }
         try {
             if (!requested) {
                 requested = manager.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
                 focused = requested;
             }
             if (!focused) return;
-            if (pool == null) {
+            if (playEffects && pool == null) {
                 pool = new SoundPool.Builder().setMaxStreams(3)
                         .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
                                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
                 tapId = pool.load(app, R.raw.nus_tap, 1);
                 correctId = pool.load(app, R.raw.nus_correct, 1);
                 retryId = pool.load(app, R.raw.nus_retry, 1);
+            }
+            if (!playMusic) {
+                if (music != null && music.isPlaying()) music.pause();
+                return;
             }
             if (music == null) {
                 music = MediaPlayer.create(app, R.raw.nus_theme, MUSIC, AudioManager.AUDIO_SESSION_ID_GENERATE);
@@ -151,8 +183,9 @@ public final class GameAudio implements Application.ActivityLifecycleCallbacks,
     }
 
     @Override public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
-        if (!"sound".equals(key)) return;
-        if (enabled(app)) start(); else close();
+        if (Channel.BUTTONS.key.equals(key) && !Channel.BUTTONS.enabled(app)) main.removeCallbacks(tap);
+        if (Channel.MUSIC.key.equals(key) || Channel.BUTTONS.key.equals(key)
+                || Channel.EFFECTS.key.equals(key)) start();
     }
 
     @Override public void onActivityResumed(Activity activity) {
