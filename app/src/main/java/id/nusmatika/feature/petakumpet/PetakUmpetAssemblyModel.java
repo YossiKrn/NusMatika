@@ -50,17 +50,47 @@ public final class PetakUmpetAssemblyModel {
                     && py < y[j] + h[j] && py + ph > y[j]) return false;
         return true;
     }
-    boolean adjacent(int item, int px, int py) {
-        for (int j = 0; j < COUNT; j++) {
-            if (j == item || !placed[j]) continue;
-            boolean vertical = (px + w[item] == x[j] || x[j] + w[j] == px)
-                    && Math.min(py + h[item], y[j] + h[j]) > Math.max(py, y[j]);
-            boolean horizontal = (py + h[item] == y[j] || y[j] + h[j] == py)
-                    && Math.min(px + w[item], x[j] + w[j]) > Math.max(px, x[j]);
-            if (vertical || horizontal) return true;
+    /** Arah menuju sisi tetangga dalam indeks kisi. Sudut saja tidak dihitung. */
+    private int sideStep(int item, int px, int py, int other, int gap) {
+        if (other == item || !placed[other]) return 0;
+        if (py < y[other] + h[other] && y[other] < py + h[item]) {
+            if (px + w[item] + gap == x[other]) return 1;
+            if (x[other] + w[other] + gap == px) return -1;
         }
+        if (px < x[other] + w[other] && x[other] < px + w[item]) {
+            if (py + h[item] + gap == y[other]) return COLS;
+            if (y[other] + h[other] + gap == py) return -COLS;
+        }
+        return 0;
+    }
+
+    boolean adjacent(int item, int px, int py) {
+        for (int j = 0; j < COUNT; j++) if (sideStep(item, px, py, j, 0) != 0) return true;
         return false;
     }
+
+    /** Rapikan celah satu petak saja. Jangan menggeser susunan yang sudah menempel. */
+    private int closeGap(int item, int gx, int gy, float px, float py) {
+        int origin = gy * COLS + gx;
+        int best = origin;
+        float nearest = Float.POSITIVE_INFINITY;
+        for (int j = 0; j < COUNT; j++) {
+            if (sideStep(item, gx, gy, j, 0) != 0) return origin;
+            int step = sideStep(item, gx, gy, j, 1);
+            if (step == 0) continue;
+            int cell = origin + step;
+            int tx = cell % COLS, ty = cell / COLS;
+            if (!fits(item, tx, ty, w[item], h[item])) continue;
+            float dx = tx - px, dy = ty - py;
+            float distance = dx * dx + dy * dy;
+            if (distance < nearest || distance == nearest && cell < best) {
+                best = cell;
+                nearest = distance;
+            }
+        }
+        return best;
+    }
+
     boolean magnet(int item, float px, float py) {
         int gx = Math.round(px), gy = Math.round(py);
         return Math.abs(px - gx) <= SNAP && Math.abs(py - gy) <= SNAP
@@ -70,11 +100,10 @@ public final class PetakUmpetAssemblyModel {
     int dropCell(int item, float px, float py) {
         int gx = Math.round(px), gy = Math.round(py);
         if (gx < 0 || gy < 0 || gx + w[item] > COLS || gy + h[item] > ROWS) return -1;
-        int cell = fits(item, gx, gy, w[item], h[item]) ? gy * COLS + gx : -1;
-        if (cell >= 0 && adjacent(item, gx, gy)) return cell;
+        if (fits(item, gx, gy, w[item], h[item])) return closeGap(item, gx, gy, px, py);
 
-        // Tarik celah atau tumpang tindih kecil ke sisi terdekat. Posisi bebas
-        // tetap bisa dipilih dengan menggeser sampai mendekati pusat petaknya.
+        // Toleransi lebih kecil untuk tumpang tindih. Jangan melompati keping yang sudah ada.
+        int cell = -1;
         float best = .70f * .70f;
         for (int y = gy - 1; y <= gy + 1; y++) {
             for (int x = gx - 1; x <= gx + 1; x++) {
@@ -86,6 +115,14 @@ public final class PetakUmpetAssemblyModel {
             }
         }
         return cell;
+    }
+
+    /** Saat diketuk, gunakan ujung kedua balok bila ujung pertama terhalang. */
+    boolean tap(int item, int px, int py) {
+        int cell = dropCell(item, px, py);
+        if (cell < 0 && isBalok(item))
+            cell = dropCell(item, px + 1 - w[item], py + 1 - h[item]);
+        return cell >= 0 && place(item, cell % COLS, cell / COLS);
     }
 
     boolean place(int item, int px, int py) {

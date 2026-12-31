@@ -26,7 +26,8 @@ public final class AssemblyModelTest {
         check(m.dropCell(0, 1.44f, 3.04f) == 23, "small overlap snaps to the right edge of the L");
         check(m.dropCell(0, 2.07f, 2.96f) == 23, "same preview from the other direction");
         check(m.dropCell(0, 2.56f, 3.04f) == 23, "close a small gap before rounding to a detached cell");
-        check(m.dropCell(0, 2.86f, 3.04f) == 24, "keep intentional spacing");
+        check(m.dropCell(0, 2.86f, 3.04f) == 23, "close one empty cell on a shared side");
+        check(m.dropCell(0, 4f, 3f) == 25, "two blank cells still allow free placement");
         check(m.dropCell(0, 2f, 4f) == 30, "corner alone does not pull a block sideways");
         check(m.dropCell(0, 1f, 2f) == -1, "do not jump out of a fully occupied cell");
         check(m.dropCell(0, 6f, 1f) == -1, "no drop outside board");
@@ -36,10 +37,70 @@ public final class AssemblyModelTest {
         check(m.dropCell(1, 2.06f, 2.56f) == 16, "cube attaches above horizontal arm");
         check(m.dropCell(1, 2f, 3.44f) == 30, "cube attaches below horizontal arm");
         check(m.dropCell(1, 1.43f, 3.03f) == -1, "no snapping into another occupied block");
-        check(m.dropCell(3, .1f, 2f) == 14, "dragging a placed block ignores its old space");
+        check(m.dropCell(3, .1f, 2f) == 15, "one blank column pulls the upright block back to the shared side");
+        check(m.dropCell(3, .1f, .1f) == 0, "moving away from the row ignores the old position");
     }
+    private static void checkStaggeredBlocks() {
+        PetakUmpetAssemblyModel m = new PetakUmpetAssemblyModel();
+        check(m.rotate(3) && m.place(3, 1, 2) && m.place(0, 2, 3) && m.place(2, 3, 2),
+                "staggered horizontal blocks touching half the upright one");
+        String saved = m.encode();
+        check(m.dropCell(1, 3, 0) == 10, "blue cube above top block closes the one-cell gap");
+        check(m.dropCell(1, 4, 0) == 11, "blue cube can join either half of the upper block");
+        check(m.dropCell(1, 6, 2) == 19, "attach cube on the right");
+        check(m.dropCell(1, 3, 5) == 31, "attach cube below the lower block");
+        check(m.dropCell(1, 6, 6) == 48, "keep distant drops free");
+        check(m.dropCell(1, 3, 2) == -1, "occupied cell stays unavailable");
+        check(m.encode().equals(saved), "preview never moves existing blocks");
+        check(m.place(1, 3, 0), "older snapshots may contain a detached cube");
+        PetakUmpetAssemblyModel restored = PetakUmpetAssemblyModel.restore(m.encode());
+        check(restored != null && restored.y[1] == 0 && restored.dropCell(1, 3, 0) == 10,
+                "restore first, snap only when the user moves the cube");
+        check(restored.tap(1, 3, 0) && restored.x[1] == 3 && restored.y[1] == 1,
+                "tapping and dragging use the same snap position");
+        check(restored.adjacent(1, 3, 1) && restored.placedCount() == 4, "blue cube now touches the upper block");
+        PetakUmpetAssemblyModel single = new PetakUmpetAssemblyModel();
+        check(single.place(4, 3, 3) && single.dropCell(1, 1, 3) == 23, "attach cube on the left");
+        check(single.dropCell(1, 2, 2) == 16, "a diagonal corner has no facing side");
+        check(single.dropCell(1, 3, 0) == 3, "two empty rows leave the cube where dropped");
+        check(single.dropCell(1, 3, 3) == -1, "direct overlap must not jump across a piece");
+        check(single.tap(0, 6, 6) && single.x[0] == 5 && single.y[0] == 6, "alternate end at the edge");
+        check(single.place(2, 1, 5) && single.dropCell(1, 3, 5) == 38,
+                "one direct connection takes priority over closing a gap elsewhere");
+        PetakUmpetAssemblyModel tie = new PetakUmpetAssemblyModel();
+        check(tie.place(1, 1, 3) && tie.place(4, 5, 3), "two facing cubes");
+        check(tie.dropCell(3, 2, 3) == 23, "cannot shift a connected block into a neighbor");
+        check(tie.dropCell(0, 0, 3) == -1, "never jump across the first cube");
+        check(tie.rotate(0) && tie.dropCell(0, 2.8f, 3f) == 23 && tie.dropCell(0, 3.2f, 3f) == 25,
+                "closer edge wins between two facing cubes");
+        check(tie.dropCell(0, 3f, 3f) == 23, "stable tie break when both sides are equally close");
+    }
+
+    private static void checkPlayableDrops() {
+        for (int n = 0; n < PetakUmpetGuide.COUNT; n++) {
+            PetakUmpetAssemblyModel m = PetakUmpetGuide.build(n);
+            PetakUmpetGuide.Step step = PetakUmpetGuide.step(n);
+            if (step.needsTurn(m)) check(m.rotate(step.item), "turn gate post");
+            check(m.dropCell(step.item, step.x, step.y) == step.y * 7 + step.x,
+                    "guided target remains reachable, including separate gate feet");
+        }
+        for (int level = 2; level < PetakUmpetCatalog.LEVEL_COUNT; level++) {
+            PetakUmpetAssemblyModel m = new PetakUmpetAssemblyModel(level);
+            for (int n = 0; n < PetakUmpetGuide.COUNT; n++) {
+                PetakUmpetHint hint = PetakUmpetHint.arrange(m);
+                if (hint.turn) check(m.rotate(hint.item), "turn as suggested");
+                check(m.tap(hint.item, hint.x, hint.y), "can follow each placement hint");
+                check(m.x[hint.item] == hint.x && m.y[hint.item] == hint.y,
+                        "do not snap away from the suggested destination");
+            }
+            check(m.isSolved(), "level remains solvable using tap controls");
+        }
+    }
+
     public static void main(String[] args) {
         checkDrop();
+        checkStaggeredBlocks();
+        checkPlayableDrops();
         PetakUmpetAssemblyModel m = new PetakUmpetAssemblyModel();
         check(m.placedCount() == 0 && !m.isSolved(), "empty board cannot pass");
         check(!m.rotate(1) && m.w[1] == 1 && m.h[1] == 1, "cube cannot change type");

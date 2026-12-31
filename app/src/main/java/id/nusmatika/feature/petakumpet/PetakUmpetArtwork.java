@@ -99,43 +99,40 @@ public final class PetakUmpetArtwork {
             cylinder(c,x,y,width,height,depth,rise,stroke,ghost);
             return;
         }
-        int front=ghost?0xFFE6EBEE:kind==PetakUmpetCatalog.Kind.BALOK?WOOD:CUBE;
-        int top=ghost?0xFFF2F5F7:kind==PetakUmpetCatalog.Kind.BALOK?WOOD_TOP:CUBE_TOP;
-        int side=ghost?0xFFD1DBDF:kind==PetakUmpetCatalog.Kind.BALOK?WOOD_SIDE:CUBE_SIDE;
-        int edge=ghost?0xFF99ADB5:kind==PetakUmpetCatalog.Kind.BALOK?0xFFAB7836:0xFF258BB4;
-        path(c,side,x+width,y,x+width+depth,y-rise,x+width+depth,y+height-rise,x+width,y+height);
-        path(c,top,x,y,x+depth,y-rise,x+width+depth,y-rise,x+width,y);
-        art.round(c,x,y,width,height,0,front);
-        art.stroke(edge,stroke);
-        Path outline=new Path();outline.moveTo(x,y);outline.lineTo(x+depth,y-rise);outline.lineTo(x+width+depth,y-rise);
-        outline.lineTo(x+width+depth,y+height-rise);outline.lineTo(x+width,y+height);outline.lineTo(x,y+height);outline.close();
-        c.drawPath(outline,art.paint);c.drawLine(x,y,x+width,y,art.paint);
-        c.drawLine(x+width,y,x+width+depth,y-rise,art.paint);c.drawLine(x+width,y,x+width,y+height,art.paint);
+        RectF face = new RectF(x, y, x + width, y + height);
+        boxSide(c, face.left, face.top, face.right, face.top, depth, kind, ghost);
+        boxSide(c, face.right, face.top, face.right, face.bottom, depth, kind, ghost);
+        boxFront(c, face, kind, ghost);
     }
 
-    /** Lindungi hanya muka yang benar-benar terisi, termasuk lengkung alas dan lereng atap. */
-    static void clipFront(Canvas canvas, RectF face, float depth, PetakUmpetCatalog.Kind kind) {
-        if (kind == PetakUmpetCatalog.Kind.KUBUS || kind == PetakUmpetCatalog.Kind.BALOK) {
-            canvas.clipOutRect(face);
-            return;
-        }
-        Path front = new Path();
+    /** Sisi atas atau kanan yang terbuka, dari satu ujung rusuk ke ujung lainnya. */
+    void boxSide(Canvas c, float x, float y, float endX, float endY, float depth,
+                 PetakUmpetCatalog.Kind kind, boolean ghost) {
+        boolean wood = kind == PetakUmpetCatalog.Kind.BALOK;
+        boolean top = y == endY;
+        int light = ghost ? 0xFFF2F5F7 : wood ? WOOD_TOP : CUBE_TOP;
+        int shade = ghost ? 0xFFD1DBDF : wood ? WOOD_SIDE : CUBE_SIDE;
         float rise = depth * .75f;
-        if (kind == PetakUmpetCatalog.Kind.TABUNG) {
-            float ry = cylinderRadius(face.height(), rise);
-            front.moveTo(face.left, face.top);
-            front.lineTo(face.left, face.bottom - ry);
-            front.arcTo(face.left, face.bottom - 2 * ry, face.right, face.bottom, 180, -180, false);
-            front.lineTo(face.right, face.top);
-        } else {
-            boolean prism = kind == PetakUmpetCatalog.Kind.PRISMA;
-            front.moveTo(face.left, face.bottom);
-            front.lineTo(face.centerX() + (prism ? 0 : depth * .5f),
-                    face.top - (prism ? 0 : rise * .5f));
-            front.lineTo(face.right, face.bottom);
-        }
-        front.close();
-        canvas.clipOutPath(front);
+        Path side = new Path();
+        side.moveTo(x, y);
+        side.lineTo(x + depth, y - rise);
+        side.lineTo(endX + depth, endY - rise);
+        side.lineTo(endX, endY);
+        side.close();
+        art.fill(top ? light : shade);
+        c.drawPath(side, art.paint);
+        art.stroke(ghost ? 0xFF99ADB5 : wood ? 0xFFAB7836 : 0xFF258BB4, Math.min(1.3f, depth * .3f));
+        c.drawPath(side, art.paint);
+    }
+
+    /** Muka persis sebesar bidang sentuh, tanpa bagian yang menjorok ke petak lain. */
+    void boxFront(Canvas c, RectF face, PetakUmpetCatalog.Kind kind, boolean ghost) {
+        boolean wood = kind == PetakUmpetCatalog.Kind.BALOK;
+        float stroke = Math.min(1.3f, Math.max(.7f, Math.min(face.width(), face.height()) * .07f));
+        art.fill(ghost ? 0xFFE6EBEE : wood ? WOOD : CUBE);
+        c.drawRect(face, art.paint);
+        art.stroke(ghost ? 0xFF99ADB5 : wood ? 0xFFAB7836 : 0xFF258BB4, stroke);
+        c.drawRect(face, art.paint);
     }
 
     private static float cylinderRadius(float h, float rise) {

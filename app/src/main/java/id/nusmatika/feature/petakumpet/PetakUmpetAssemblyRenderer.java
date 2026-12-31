@@ -26,6 +26,7 @@ final class PetakUmpetAssemblyRenderer {
     private final PetakUmpetMotion motion;
     private final RectF[] slots = new RectF[COUNT];
     private final RectF[] faces = new RectF[COUNT];
+    private final int[] order = new int[COUNT];
     /** Bangun yang dibahas lampu petunjuk, atau -1. */
     int hinted = -1;
 
@@ -62,29 +63,66 @@ final class PetakUmpetAssemblyRenderer {
     private int row(int i, boolean target) { return target ? model.targetY(i) : model.y[i]; }
     private int column(int i, boolean target) { return target ? model.targetX(i) : model.x[i]; }
 
-    /**
-     * Muka keping harus selalu mengisi petaknya sendiri. Sisi miring boleh keluar
-     * ke ruang kosong, termasuk pada separuh balok yang tidak bersambungan.
-     * Klip terhadap semua muka juga berlaku saat contoh dan hasil diperkecil.
-     */
-    private void drawJoined(Canvas c, float depth, int selected) {
+    private boolean box(int item) {
+        return model.isBalok(item) || model.kind(item) == PetakUmpetCatalog.Kind.KUBUS;
+    }
+
+    /** Urutan ditentukan oleh letak di papan, bukan oleh nomor keping di baki. */
+    private int orderFaces() {
+        int count = 0;
         for (int i = 0; i < COUNT; i++) {
             RectF face = faces[i];
             if (face == null) continue;
-            int saved = c.save();
-            for (int j = 0; j < COUNT; j++) {
-                RectF other = faces[j];
-                if (j != i && other != null && other.left < face.right + depth
-                        && other.right > face.left && other.bottom > face.top - depth
-                        && other.top < face.bottom) {
-                    PetakUmpetArtwork.clipFront(c, other, depth, model.kind(j));
-                }
+            int pos = count++;
+            while (pos > 0) {
+                RectF prev = faces[order[pos - 1]];
+                if (prev.left < face.left || prev.left == face.left && prev.bottom >= face.bottom) break;
+                order[pos] = order[pos - 1];
+                pos--;
             }
-            drawPiece(c, face, i, depth);
-            c.restoreToCount(saved);
+            order[pos] = i;
         }
-        // Garis pilihan tetap utuh di kedua ujung sambungan.
+        return count;
+    }
+
+    private void drawJoined(Canvas c, float depth, int selected) {
+        int count = orderFaces();
+        // Gambar seluruh ketebalan lebih dulu. Muka balok tidak bisa tertutup sisi tetangga.
+        for (int n = 0; n < count; n++) {
+            int i = order[n];
+            if (box(i)) drawExposedSides(c, i, depth);
+        }
+        // Kemiringan atap dan lengkung tabung tetap terlihat di atas alasnya.
+        for (int n = 0; n < count; n++) {
+            int i = order[n];
+            if (!box(i)) drawPiece(c, faces[i], i, depth);
+        }
+        for (int n = 0; n < count; n++) {
+            int i = order[n];
+            if (box(i)) art.boxFront(c, faces[i], model.kind(i), false);
+        }
         if (selected >= 0 && faces[selected] != null) drawSelection(c, faces[selected], selected);
+    }
+
+    /** Balok paling panjang dua petak. Tetangga bisa menutup satu ujung atau seluruh sisi. */
+    private void drawExposedSides(Canvas c, int item, float depth) {
+        RectF f = faces[item];
+        float startX = f.left, endX = f.right;
+        float startY = f.top, endY = f.bottom;
+        for (int j = 0; j < COUNT; j++) {
+            RectF other = faces[j];
+            if (other == null || j == item || !box(j)) continue;
+            if (other.bottom == f.top && other.right > f.left && other.left < f.right) {
+                if (other.left <= f.left) startX = other.right;
+                else endX = other.left;
+            }
+            if (other.left == f.right && other.bottom > f.top && other.top < f.bottom) {
+                if (other.top <= f.top) startY = other.bottom;
+                else endY = other.top;
+            }
+        }
+        if (startX < endX) art.boxSide(c, startX, f.top, endX, f.top, depth, model.kind(item), false);
+        if (startY < endY) art.boxSide(c, f.right, startY, f.right, endY, depth, model.kind(item), false);
     }
 
     void draw(Canvas c, int active, boolean moved, boolean validDrop, float px, float py) {
@@ -268,7 +306,7 @@ final class PetakUmpetAssemblyRenderer {
         RectF outline = new RectF(face);
         outline.inset(1.5f, 1.5f);
         ink.stroke(TEAL, 2.5f);
-        if (model.isBalok(item) || model.kind(item) == PetakUmpetCatalog.Kind.KUBUS) {
+        if (box(item)) {
             c.drawRect(outline, ink.paint);
         } else {
             ink.paint.setPathEffect(DASH);

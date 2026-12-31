@@ -162,13 +162,11 @@ final class PetakUmpetAssemblyView extends View {
                 && py < TOP + UNIT * PetakUmpetAssemblyModel.ROWS;
     }
 
-    /** Sel yang diketuk menjadi ujung pertama balok, atau ujung kedua bila ruangnya terhalang. */
     private void tapCell(float px, float py) {
         int item = model.selected;
         if (item < 0 || !inGrid(px, py)) return;
         int x = (int) ((px - LEFT) / UNIT), y = (int) ((py - TOP) / UNIT);
-        if (model.place(item, x, y) || model.isBalok(item)
-                && model.place(item, x + 1 - model.w[item], y + 1 - model.h[item])) {
+        if (model.tap(item, x, y)) {
             host.changed();
         } else {
             host.issue("Bangun bertumpuk atau di luar papan.");
