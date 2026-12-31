@@ -28,7 +28,6 @@ import android.widget.TextView;
 
 import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.template.HintSheet;
-import id.nusmatika.core.template.NiteniCat;
 import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
 import id.nusmatika.core.ui.MainButton;
@@ -45,35 +44,53 @@ public final class SettingsActivity extends Activity {
     private LinearLayout body;
     private TextView title;
     private ImageButton back;
+    private MenuBara bara;
+    private SettingsPage page;
     private ScrollView scroll;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         ui = new GameUi(this);
         sheet = new HintSheet(this, true);
-        LinearLayout root = column();
+        FrameLayout root = new FrameLayout(this);
+        page = new SettingsPage(this);
+        root.addView(page, MATCH_PARENT, MATCH_PARENT);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets bars = insets.getInsets(
                         WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                applyInsets(bars.left, bars.top, bars.right, bars.bottom);
             } else {
-                view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                applyInsets(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                         insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             }
             return insets;
         });
-        root.addView(header(), MATCH_PARENT, ui.dp(66));
+        page.addView(header(), MATCH_PARENT, ui.dp(66));
         scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         body = column();
         int side = Math.max(ui.dp(16), (getResources().getDisplayMetrics().widthPixels - ui.dp(500)) / 2);
         body.setPadding(side, 0, side, ui.dp(24));
         scroll.addView(body, new ScrollView.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
-        root.addView(scroll, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1));
+        page.addView(scroll, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1));
+
+        // Bara tetap hidup di depan lapisan warna yang sedang berganti.
+        FrameLayout.LayoutParams mascot = new FrameLayout.LayoutParams(ui.dp(54), ui.dp(50),
+                Gravity.END | Gravity.TOP);
+        mascot.topMargin = ui.dp(8);
+        mascot.setMarginEnd(ui.dp(10));
+        bara = new MenuBara(this);
+        root.addView(bara, mascot);
         setContentView(root);
         render();
         root.requestApplyInsets();
+    }
+
+    private void applyInsets(int left, int top, int right, int bottom) {
+        page.setPadding(left, top, right, bottom);
+        bara.setTranslationY(top);
+        bara.setTranslationX(page.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? left : -right);
     }
 
     private FrameLayout header() {
@@ -90,17 +107,18 @@ public final class SettingsActivity extends Activity {
         GameAudio.onClick(back, this::finish);
         header.addView(back, new FrameLayout.LayoutParams(ui.dp(60), ui.dp(54),
                 Gravity.START | Gravity.CENTER_VERTICAL));
-        FrameLayout.LayoutParams mascot = new FrameLayout.LayoutParams(ui.dp(54), ui.dp(50),
-                Gravity.END | Gravity.CENTER_VERTICAL);
-        mascot.setMarginEnd(ui.dp(10));
-        header.addView(new NiteniCat(this), mascot);
         return header;
     }
 
     private void render() {
         int position = scroll.getScrollY();
         AppTheme.applyWindow(this);
+        // Biarkan warna halaman ikut menyapu area di belakang ikon sistem.
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        page.setBackgroundColor(AppTheme.background());
         title.setTextColor(AppTheme.text());
+        bara.syncTheme();
         back.invalidate();
         body.removeAllViews();
 
@@ -113,14 +131,14 @@ public final class SettingsActivity extends Activity {
 
         section("Tema");
         body.addView(ui.row(
-                choice("Terang", Kind.SUN, ThemeColor.current(), !AppTheme.dark(), () -> setDark(false)),
-                choice("Gelap", Kind.MOON, ThemeColor.current(), AppTheme.dark(), () -> setDark(true))));
+                choice("Terang", Kind.SUN, ThemeColor.current(), !AppTheme.dark(), v -> setDark(false, v)),
+                choice("Gelap", Kind.MOON, ThemeColor.current(), AppTheme.dark(), v -> setDark(true, v))));
 
         section("Warna aksen");
         ThemeColor[] colors = ThemeColor.values();
         RadioButton[] buttons = new RadioButton[colors.length];
         for (ThemeColor color : colors) {
-            buttons[color.ordinal()] = choice(color.label, Kind.COLOR, color, color == ThemeColor.current(), () -> {
+            buttons[color.ordinal()] = choice(color.label, Kind.COLOR, color, color == ThemeColor.current(), v -> {
                 ThemeColor.choose(this, color);
                 render();
             });
@@ -135,9 +153,15 @@ public final class SettingsActivity extends Activity {
         scroll.post(() -> scroll.scrollTo(0, position));
     }
 
-    private void setDark(boolean dark) {
-        AppTheme.setDark(this, dark);
-        render();
+    private void setDark(boolean dark, View source) {
+        if (dark == AppTheme.dark()) {
+            render();
+            return;
+        }
+        page.changeTheme(source, bara, () -> {
+            AppTheme.setDark(this, dark);
+            render();
+        });
     }
 
     private LinearLayout column() {
@@ -235,7 +259,7 @@ public final class SettingsActivity extends Activity {
         addRow(group, toggle, icon, label, description);
     }
 
-    private RadioButton choice(String label, Kind icon, ThemeColor color, boolean selected, Runnable action) {
+    private RadioButton choice(String label, Kind icon, ThemeColor color, boolean selected, View.OnClickListener action) {
         boolean swatch = icon == Kind.COLOR;
         RadioButton button = new RadioButton(this);
         button.setButtonDrawable(null);
@@ -259,7 +283,7 @@ public final class SettingsActivity extends Activity {
         background.setLayerInset(1, 0, 0, 0, ui.dp(3));
         button.setBackground(background);
         GameAudio.onClick(button, () -> {
-            if (!selected) action.run();
+            if (!selected) action.onClick(button);
         });
         return button;
     }
@@ -306,7 +330,7 @@ public final class SettingsActivity extends Activity {
         content.addView(ui.row(ui.button("Batal", sheet::slideOut), new MainButton(this, "Atur ulang", () -> {
             GameAudio.reset(this);
             ThemeColor.choose(this, ThemeColor.HIJAU);
-            setDark(false);
+            setDark(false, null);
             sheet.slideOut();
         })));
         sheet.show("Atur ulang pengaturan?", content, () -> {});

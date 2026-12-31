@@ -7,21 +7,19 @@ import android.graphics.Path;
 import static id.nusmatika.core.karakter.WelcomeCharacterArtwork.path;
 import static id.nusmatika.core.karakter.WelcomeCharacterArtwork.shape;
 
-/** The standing Raka model in the welcome illustration's authored side leap. */
+/** Raka's side leap in the opening illustration. */
 final class WelcomeRaka {
     private WelcomeRaka() {}
 
-    private static final int SKIN = 0xFFC68455, HAIR = 0xFF49291F, INK = 0xFF432A26;
+    private static final int SKIN = 0xFFC68455, HAIR = 0xFF533225, INK = 0xFF432A26;
     private static final int TEE = 0xFFFFAA00, RIB = 0xFFE99005, DENIM = 0xFF238CCB;
     private static final int CUFF = 0xFF4FAADB, SHOE = 0xFFFA5968, SOLE = 0xFFDB4659;
+    private static final float TORSO_ANGLE = -40f;
 
     // Model-sheet contours projected into head or shoe space at authoring time.
     private static final Path FACE = path(
-            "M -21.17 -16.22 C -20.74 -23.37 -15.98 -27.02 -9.22 -27.75 Q 0 -29.06 9.22 -27.75 "
-            + "C 15.98 -27.02 20.74 -23.37 21.17 -16.22 C 22.18 -10.08 21.89 -0.45 21.31 5.83 "
-            + "C 21 11.96 20.02 16.49 17.4 20.01 C 14.16 24.12 7.5 26.59 0 26.59 "
-            + "C -7.5 26.59 -14.16 24.12 -17.4 20.01 C -20.02 16.49 -21 11.96 -21.31 5.83 "
-            + "C -21.89 -0.45 -22.18 -10.08 -21.17 -16.22 Z");
+            "M -23 -3 C -23 -21 -15 -28 0 -28 C 16 -28 23 -20 23 -3 "
+            + "C 23 15 15 26 0 26 C -15 26 -23 15 -23 -3 Z");
     private static final Path EAR = path(
             "M 20.88 2.09 C 22.28 -0.23 25.6 -0.42 27.55 1.68 C 29.62 3.86 29.48 7.79 27.94 10.15 "
             + "C 26.52 12.37 23.73 13.64 21.56 12.47 C 19.27 11.26 19.18 5.16 20.88 2.09 Z");
@@ -39,6 +37,9 @@ final class WelcomeRaka {
             + "Q 4.84 -17.17 4.25 -18.52 C 0.48 -14.54 -7.32 -14.61 -11.23 -20.29 "
             + "C -11.35 -16.54 -14.28 -13.57 -17.81 -12.71 Q -18.78 -9.56 -21.99 -7.57 L -21.18 2.73 "
             + "Q -22.64 0.63 -26.01 0.49 Q -28.41 -2.74 -28.37 -7.6 Z");
+    private static final Path CURL_SWEEP = path(
+            "M -29 -17 C -26 -29 -15 -23 -6 -33 Q -8 -27 -13 -25 "
+            + "C -7 -24 2 -27 8 -34 C 3 -20 -17 -25 -23 -18 Q -24 -20 -23 -21 Q -27 -20 -29 -17 Z");
     private static final Path BROW = path(
             "M 6.29 -10.23 C 8.96 -11.72 13.25 -11.51 16.26 -9.19 Q 17.48 -8.24 16.78 -7.46 "
             + "Q 16.16 -6.81 15.13 -7.51 C 12.54 -9.3 9.56 -9.6 7.07 -8.95 "
@@ -71,19 +72,107 @@ final class WelcomeRaka {
             + "C 164.55 80.78 164.66 83.07 166.09 85.6 C 167.43 87.85 168.28 89.28 168.21 91.2 "
             + "C 168.1 93.73 166.31 95.27 166.14 97.43 Q 165.86 99.66 167.92 101.5 Z");
 
-    private static final Path HEM = path("M 76 103 Q 84 99 89 91 Q 88 96 82 102 Q 78 106 72 107 Z");
-    static void shirtTrim(Canvas c,Paint p) { shape(c,p,HEM,RIB); }
+    // Hip-local coordinates. Both edges taper evenly toward the ankle.
+    private static final Path STRAIGHT_LEG = path(
+            "M -10 0 Q -10 -11 3 -10.5 L 57 -7.5 L 57 7.5 L 3 10.5 Q -10 11 -10 0 Z");
+    private static final Path FAR_CUFF = path(
+            "M 50 -8 Q 54 -9 59 -8 Q 60 0 59 8 Q 54 9 50 8 Q 49 0 50 -8 Z");
+    private static final Path HEEL = path(
+            "M 82 120 Q 74 112 70 119 C 67 123 67 130 62 135 "
+            + "C 56 142 60 148 66 148 Q 72 148 76 139 L 85 127 Z");
+    private static final Path HEEL_SOLE = path(
+            "M 60 143 Q 64 147 69 141 L 81 121 L 85 127 L 76 141 Q 73 149 65 148 Q 60 147 60 143 Z");
+    private static final Path SHIN = path(
+            "M 81 115 C 96 116 106 121 118 121 L 120 139 C 106 142 91 140 75 134 Q 75 125 81 115 Z");
+    private static final Path NEAR_CUFF = path(
+            "M 74 133 Q 75 123 79 116 Q 80 114 82 115 L 90 117 "
+            + "Q 85 126 84 137 Q 84 138 82 138 L 75 136 Q 73 136 74 133 Z");
+    private static final Path BENT_LEG = path(
+            "M 74 101 Q 75 84 93 86 C 101 94 117 108 125 121 "
+            + "C 133 134 122 146 109 138 C 96 130 76 117 74 101 Z");
+    // Front of the shirt, centred on the collar between the two shoulders.
+    private static final Path SHIRT = path(
+            "M -21 7 C -21 -3 -13 -5 0 -5 C 13 -5 21 -3 21 7 Q 22 17 20 25 "
+            + "C 18 32 11 34 0 34 C -11 34 -18 32 -20 25 Q -22 17 -21 7 Z");
+    private static final Path COLLAR = path(
+            "M -11 -2 C -11 12 11 12 11 -2 Q 0 4 -11 -2 Z");
+    private static final Path HEM = path(
+            "M -20 25 C -17 32 17 32 20 25 C 18 32 11 34 0 34 C -11 34 -18 32 -20 25 Z");
+    private static final Path RAISED_ARM = path(
+            "M 72 59 Q 84 44 89 30 C 84 22 89 15 95 15 C 103 14 107 21 105 27 "
+            + "C 112 29 107 36 100 36 Q 96 53 85 65 Z");
+    private static final Path FAR_SLEEVE = path(
+            "M 66 68 Q 73 55 77 46 Q 79 43 82 45 Q 90 48 94 54 Q 96 57 93 62 "
+            + "Q 89 71 82 78 Z");
+    private static final Path FAR_SLEEVE_EDGE = path(
+            "M 94 54 Q 96 57 93 62 Q 89 71 82 78 L 79 72 Q 90 64 94 54 Z");
+    private static final Path REACHING_ARM = path(
+            "M 49 91 Q 34 100 24 103 C 20 96 13 98 14 103 C 4 105 7 118 16 119 "
+            + "Q 23 121 29 114 Q 43 111 56 104 Z");
+    private static final Path SLEEVE = path(
+            "M 56 83 Q 48 87 40 93 Q 37 95 39 99 Q 45 102 47 110 Q 48 113 52 112 "
+            + "Q 61 109 67 103 Z");
+    private static final Path SLEEVE_EDGE = path(
+            "M 47 110 Q 55 107 63 98 L 67 103 Q 61 109 52 112 Q 48 113 47 110 Z");
 
-    static void shoe(Canvas c,Paint p) {
-        shape(c,p,SHOE_BASE,SOLE);
-        shape(c,p,SHOE_UPPER,SHOE);
-        shape(c,p,SHOE_RIM,0xFFE94D60);
+    static void drawLeap(Canvas c, Paint p, float gesture, float follow, float expression) {
+        c.save();
+        c.translate(-92, -84);
+        c.save();
+        c.translate(94, 94);
+        c.rotate(3 - 2 * follow);
+        shape(c, p, STRAIGHT_LEG, DENIM);
+        shape(c, p, FAR_CUFF, CUFF);
+        c.translate(58, 0);
+        c.scale(.84f, .84f);
+        c.rotate(-6);
+        c.translate(-163, -91);
+        shape(c, p, SHOE_BASE, SOLE);
+        shape(c, p, SHOE_UPPER, SHOE);
+        shape(c, p, SHOE_RIM, 0xFFE94D60);
+        c.restore();
+
+        // The returning shin passes behind the knee, leaving the heel visible.
+        shape(c, p, HEEL, SHOE);
+        shape(c, p, HEEL_SOLE, SOLE);
+        shape(c, p, SHIN, DENIM);
+        shape(c, p, NEAR_CUFF, CUFF);
+        // Only the fold directly behind the thigh receives its shadow.
+        c.save();
+        c.clipPath(SHIN);
+        c.translate(-3, 3);
+        shape(c, p, BENT_LEG, 0xFF1977B6);
+        c.restore();
+        shape(c, p, BENT_LEG, DENIM);
+        c.save();
+        c.rotate(2 * gesture, 80, 66);
+        shape(c, p, RAISED_ARM, SKIN);
+        shape(c, p, FAR_SLEEVE, TEE);
+        shape(c, p, FAR_SLEEVE_EDGE, RIB);
+        c.restore();
+        c.save();
+        c.rotate(2.5f * gesture, 50, 92);
+        shape(c, p, REACHING_ARM, SKIN);
+        shape(c, p, SLEEVE, TEE);
+        shape(c, p, SLEEVE_EDGE, RIB);
+        c.restore();
+
+        c.translate(65, 79);
+        c.rotate(TORSO_ANGLE);
+        shape(c, p, SHIRT, TEE);
+        shape(c, p, HEM, RIB);
+        shape(c, p, COLLAR, RIB);
+        c.rotate(follow * 2);
+        c.translate(0, -21);
+        c.scale(1.08f, 1.02f);
+        head(c, p, expression);
+        c.restore();
     }
 
-    static void head(Canvas c,Paint p,float expression) {
+    private static void head(Canvas c,Paint p,float expression) {
         shape(c,p,EAR,SKIN);
         c.save(); c.scale(-1,1); shape(c,p,EAR,SKIN); c.restore();
-        shape(c,p,FACE,SKIN); shape(c,p,CURLS,HAIR);
+        shape(c,p,FACE,SKIN); shape(c,p,CURLS,HAIR); shape(c,p,CURL_SWEEP,0xFF664030);
         for(int sign=-1;sign<=1;sign+=2) {
             c.save(); c.scale(sign,1); shape(c,p,BROW,INK); c.restore();
             float x=sign*9.5f;

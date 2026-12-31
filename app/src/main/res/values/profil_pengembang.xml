@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="developer_profile">Profil pengembang</string>
+    <string name="profile_title">Dibuat oleh</string>
+    <string name="profile_university">Universitas Negeri Malang</string>
+    <string name="profile_close">Tutup</string>
+
+    <!-- Data contoh untuk uji tampilan. Ganti dengan data tim sebelum rilis. -->
+    <string name="developer_one_name">Nama Pengembang 1</string>
+    <string name="developer_one_details">NIM · Program studi</string>
+    <string name="developer_two_name">Nama Pengembang 2</string>
+    <string name="developer_two_details">NIM · Program studi</string>
+    <string name="advisor_name">Nama Dosen</string>
+    <string name="advisor_role">Dosen pembimbing</string>
+</resources>

@@ -40,20 +40,6 @@ public final class WelcomeCharacterArtwork {
     private static final Path RAKA_TEE=path("M -21 -16 Q -12 -23 8 -21 L 18 -17 Q 27 -11 26 1 L 23 28 Q 12 35 -7 35 Q -23 35 -25 24 L -27 -1 Q -27 -11 -21 -16 Z");
     private static final Path RAKA_HEM=path("M -24 28 Q -4 35 24 26 L 23 31 Q 1 39 -20 34 Z");
     private static final Path RAKA_COLLAR=path("M -10 -20 Q 0 -13 12 -20 L 10 -16 Q 0 -10 -9 -17 Z");
-    // Sideways leap in its on-screen orientation. The folded knee is the low
-    // point of the pose. Its heel returns behind the hip, left of the knee.
-    private static final Path RAKA_EXTENDED_LEG = path(
-        "M 78 89 Q 81 78 93 79 Q 105 80 112 90 L 158 81 "
-        + "Q 166 79 168 91 L 170 100 Q 172 112 161 115 "
-        + "Q 152 116 110 109 L 86 109 Q 72 106 78 89 Z");
-    private static final Path RAKA_TUCKED_LEG = path(
-        "M 71 100 Q 78 90 91 94 Q 104 102 119 119 "
-        + "C 129 130 133 140 123 143 Q 111 147 83 135 "
-        + "Q 73 131 74 121 Q 68 113 69 106 Q 69 102 71 100 Z");
-    private static final Path RAKA_JUMP_SHIRT = path(
-        "M 44 79 Q 50 64 65 64 Q 78 66 89 77 "
-        + "Q 96 84 88 95 Q 81 106 70 107 "
-        + "Q 58 102 49 95 Q 41 89 44 79 Z");
     private static final Path BOB=path("M -28 10 Q -33 11 -31 -2 Q -36 -13 -28 -26 Q -27 -42 -7 -43 Q 12 -50 24 -34 Q 34 -28 30 -10 Q 39 10 25 21 L -20 24 Q -31 25 -28 10 Z");
     private static final Path NARA_FACE=path("M -23 -22 Q -26 -12 -24 10 Q -23 22 -10 25 L 13 24 Q 25 22 25 8 L 23 -14 Q 22 -27 10 -28 L -10 -28 Z");
     private static final Path NARA_SIDE=path("M 15 -26 Q 25 -23 25 -10 L 25 10 Q 25 22 13 24 L 10 22 L 13 -14 Z");
@@ -108,7 +94,7 @@ public final class WelcomeCharacterArtwork {
             sack(c,p,id,breath,follow,gaze,blink,expression);c.restoreToCount(saved);return;
         }
         if (id == 1 && action == JUMP) {
-            drawRakaLeap(c, p, gesture, follow, gaze, blink, expression);
+            WelcomeRaka.drawLeap(c, p, gesture, follow, expression);
             c.restoreToCount(saved);
             return;
         }
@@ -227,50 +213,6 @@ public final class WelcomeCharacterArtwork {
         flatShoe(c,p,29,69,-20,SHOES[3],0xFFA88BEA,1f);
         c.restoreToCount(s);
     }
-    private static void drawRakaLeap(Canvas c, Paint p, float gesture, float follow,
-                                     float gaze, float blink, float expression) {
-        c.save();
-        c.translate(-92, -84);
-
-        // Plant the little heel behind the folded trouser leg.
-        c.save();
-        c.rotate(30, 73, 126);
-        rr(c, p, 68, 117, 11, 20, 5.5f, 0xFFE94F61);
-        c.restore();
-
-        // Rotate cloth, cuff and shoe together around the hip.
-        c.save();
-        c.rotate(-2 * follow, 94, 102);
-        shape(c, p, RAKA_EXTENDED_LEG, PANTS[1]);
-        c.rotate(-13, 161, 98);
-        oval(c, p, 150, 83, 170, 113, 0xFF4FAADB);
-        WelcomeRaka.shoe(c,p);
-        c.restore();
-        shape(c, p, RAKA_TUCKED_LEG, PANTS[1]);
-
-        // One arm rises behind the head; the other reaches past the chin.
-        c.save();
-        c.rotate(2 * gesture, 70, 70);
-        limb(c, p, 72, 70, 74, 46, 14, SHIRT[1]);
-        limb(c, p, 74, 46, 71, 28, 12, SKIN[1]);
-        circle(c, p, 71, 27, 9, SKIN[1]);
-        c.restore();
-        shape(c, p, RAKA_JUMP_SHIRT, SHIRT[1]);
-        WelcomeRaka.shirtTrim(c,p);
-        c.save();
-        c.rotate(2.5f * gesture, 68, 88);
-        limb(c, p, 69, 87, 43, 102, 18, SHIRT[1]);
-        limb(c, p, 43, 102, 19, 110, 12, SKIN[1]);
-        circle(c, p, 18, 110, 9.5f, SKIN[1]);
-        c.restore();
-        c.save();
-        c.translate(49, 68);
-        c.rotate(-12 + follow * 2);
-        c.scale(1.08f, 1.08f);
-        WelcomeRaka.head(c, p, expression);
-        c.restore();
-        c.restore();
-    }
     private static void flatShoe(Canvas c,Paint p,float x,float y,float ankleAngle,int face,int cuff,float scale){
         int s=c.save();c.translate(x,y);c.rotate(ankleAngle);c.scale(scale,scale);
         rr(c,p,-7,-2,14,5,1.5f,cuff);
@@ -278,16 +220,19 @@ public final class WelcomeCharacterArtwork {
         c.restoreToCount(s);
     }
     private static void sack(Canvas c,Paint p,int id,float breath,float follow,float gaze,float blink,float expression){
+        if (id == 2) {
+            WelcomeNara.drawSack(c, p, breath, follow, gaze, blink, expression);
+            return;
+        }
         int saved=c.save();c.translate(0,-2.5f*follow);
         // Back rim, shirt, face and foreground gripping hands are ordered by depth.
         shape(c,p,SACK_BACK,0xFFAE7136);
-        int skin=id==2?WelcomeNara.SKIN:SKIN[id];
-        rr(c,p,-21,-13,42,25,9,id==2?WelcomeNara.TEE:SHIRT[id]);
-        limb(c,p,-17,-9,-29,1,11,id==2?skin:SHADE[id]);limb(c,p,-29,1,-25,13,10,skin);
+        int skin=SKIN[id];
+        rr(c,p,-21,-13,42,25,9,SHIRT[id]);
+        limb(c,p,-17,-9,-29,1,11,SHADE[id]);limb(c,p,-29,1,-25,13,10,skin);
         limb(c,p,17,-10,28,3,12,skin);limb(c,p,28,3,26,14,11,skin);
-        if(id==2)WelcomeNara.sleeves(c,p);
         int h=c.save();c.translate(2,-39+breath);c.rotate(-6+follow*5,0,7);
-        if(id==2)WelcomeNara.head(c,p,gaze,blink,expression);else head(c,p,id,gaze,blink,expression);
+        head(c,p,id,gaze,blink,expression);
         c.restoreToCount(h);
         shape(c,p,SACK_FACE,0xFFE6B25B);shape(c,p,SACK_SIDE,0xFFC68A3D);shape(c,p,SACK_FACET,0xFFF5CB78);
         shape(c,p,SACK_RIM,0xFFF1C26A);
