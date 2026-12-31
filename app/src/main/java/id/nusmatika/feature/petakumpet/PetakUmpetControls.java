@@ -2,6 +2,7 @@ package id.nusmatika.feature.petakumpet;
 
 import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.R;
+import id.nusmatika.core.template.HintButton;
 import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.LessonVoice;
 import id.nusmatika.core.ui.GameStyle;
@@ -31,13 +32,15 @@ final class PetakUmpetControls {
         GameAudio.onClick(speaker, () -> { voice.toggle(); updateSound(); });
     }
 
-    void showHeader(boolean example, Runnable repeat) {
+    /** Lampu petunjuk hanya ada di Nambahi; null berarti tidak ditampilkan. */
+    void showHeader(boolean example, Runnable repeat, HintButton hint) {
         replayExample = example;
         replay = null;
         if (repeat != null) {
             replay = button(R.drawable.petak_replay, example ? "Ulangi contoh" : "Ulangi narasi", repeat);
             page.addHeaderAction(replay);
         }
+        if (hint != null) page.addHeaderAction(hint);
         page.addHeaderAction(speaker);
         updateSound();
     }

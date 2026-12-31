@@ -114,6 +114,7 @@ public final class PetakUmpetActivity extends Activity {
     @Override protected void onDestroy() {
         if (controls != null) controls.voice.release();
         if (practice != null) practice.stop();
+        if (challenge != null) challenge.release();
         super.onDestroy();
     }
 }

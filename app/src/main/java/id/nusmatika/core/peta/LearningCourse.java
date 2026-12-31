@@ -63,17 +63,4 @@ public enum LearningCourse {
                     : "Ketuk kotak yang kurang. Lalu coba lipat polamu.";
         }
     }
-    String challengeDescription(int node) {
-        switch (this) {
-            case DAKON: return node == 1 ? "Jawab empat soal dua bilangan. Bantuan tersedia."
-                    : "Coba empat soal tiga bilangan dengan caramu.";
-            case BALAP: return "Selesaikan tiga soal cerita dengan caramu.";
-            case PETAK: return node == 1
-                    ? "Cari 6 bangun untuk menyusun huruf L. Lalu cari lagi untuk membuat rumah."
-                    : "Susun menara, lalu istana. Cari 6 bangun untuk setiap susunan. Sekarang ada tabung juga!";
-            default: return node == 1
-                    ? "Buat pola kubus baru. Lalu pilih pola yang pas untuk kotak kado."
-                    : "Cocokkan ukuran sisi balok. Pilih pola yang pas, lalu lengkapi polamu sendiri.";
-        }
-    }
 }

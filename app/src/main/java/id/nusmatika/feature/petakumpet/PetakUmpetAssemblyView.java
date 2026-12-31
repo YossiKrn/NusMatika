@@ -95,6 +95,12 @@ final class PetakUmpetAssemblyView extends View {
         return out.intersect(0, 0, getWidth(), getHeight());
     }
 
+    /** Tandai satu bangun untuk petunjuk; -1 menghapus tandanya. */
+    void hint(int item) {
+        renderer.hinted = item;
+        invalidate();
+    }
+
     void demonstrate(Runnable done) {
         if (session.isBuilding()) motion.play(2250, done);
     }

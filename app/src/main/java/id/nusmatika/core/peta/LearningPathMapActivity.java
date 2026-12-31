@@ -53,7 +53,6 @@ public abstract class LearningPathMapActivity extends Activity {
     protected abstract String levelTitle(int level);
     protected abstract String levelSubtitle(int level);
     protected abstract Class<? extends Activity> lessonActivity();
-    protected String levelDescription(int level) { return ""; }
     protected boolean preparationCourse() { return false; }
     protected boolean engklekCourse() { return false; }
     private boolean geometryMissions() { return hiddenShapeCourse() || engklekCourse(); }
@@ -311,13 +310,6 @@ public abstract class LearningPathMapActivity extends Activity {
         LinearLayout.LayoutParams numberParams = new LinearLayout.LayoutParams(-1, -2);
         numberParams.topMargin = dp(5);
         card.addView(number, numberParams);
-        String description = levelDescription(index);
-        if (unlocked && description != null && !description.isEmpty()) {
-            TextView desc = label(description, 15, AppTheme.pick(0xFF61675E, AppTheme.muted()), false);
-            LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1, -2);
-            descParams.topMargin = dp(10);
-            card.addView(desc, descParams);
-        }
 
         String action = "Mulai";
         if (geometryMissions() && unlocked) {
@@ -637,9 +629,8 @@ public abstract class LearningPathMapActivity extends Activity {
             }
             if (raka != null) {
                 float midX = (nodeX(1) + nodeX(2)) * .5f;
-                float midY = learning.currentLevel() >= 3 ? nodeY(3) : (nodeY(1) + nodeY(2)) * .5f;
-                float labelGap = showNodeLabels() ? 24f : 0f;
-                int rightEdge = Math.round((midX - RakaMapView.RIGHT_GAP - labelGap) * scale);
+                float midY = (nodeY(1) + nodeY(2)) * .5f;
+                int rightEdge = Math.round((midX - RakaMapView.RIGHT_GAP) * scale);
                 int y = Math.round(midY * scale - raka.getMeasuredHeight() * .5f);
                 raka.layout(rightEdge - raka.getMeasuredWidth(), y, rightEdge, y + raka.getMeasuredHeight());
             }

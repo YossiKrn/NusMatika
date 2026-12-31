@@ -147,6 +147,47 @@ public final class EngklekTest {
             String value="EN1|2|0|"+mask+"|1|1|1|-1|-1|";
             verify(!EngklekSession.restore(2,value).complete(),"Random state cannot skip whole course");
         }
+        foldCheck();
         System.out.println("PASS "+checks+" checks; 35 hexominoes, 11 cube nets, measured cuboids and full 3N sessions");
+    }
+    /** Pola yang salah selalu menunjukkan bagian yang keliru. */
+    private static void foldCheck() {
+        EngklekFoldCheck closed = fold(EngklekCatalog.CUBE, false);
+        verify(closed.holes.isEmpty() && closed.doubled.isEmpty() && closed.extra.isEmpty(), "A closed cube has no hole");
+        EngklekFoldCheck open = fold(EngklekCatalog.RECTANGLE, false);
+        verify(area(open.holes) == 2 && area(open.doubled) == 1, "Three faces share one side, two sides stay open");
+        verify(Math.abs(open.radius - Math.sqrt(3) / 2) < 1e-9, "Cube stays centered while turning");
+        // Tutup 2 x 2 pada alas 3 x 2: tersisa celah 1 x 2.
+        EngklekFoldCheck narrow = fold(EngklekCatalog.task(3, 0).reference, true);
+        verify(narrow.doubled.isEmpty() && narrow.holes.size() == 1 && area(narrow.holes) == 2, "Narrow lid leaves a gap");
+        java.util.Random random = new java.util.Random(5);
+        int folded = 0;
+        for (int i = 0; i < 3000; i++) {
+            long mask = 0;
+            int x = 2, y = 2;
+            while (Long.bitCount(mask) < 6) {
+                mask |= 1L << EngklekNet.index(x, y);
+                if (random.nextBoolean()) x = Math.max(0, Math.min(4, x + random.nextInt(3) - 1));
+                else y = Math.max(0, Math.min(5, y + random.nextInt(3) - 1));
+            }
+            for (boolean box : new boolean[]{false, true}) {
+                EngklekNet.Result result = EngklekNet.inspect(mask, box);
+                EngklekFoldCheck check = new EngklekFoldCheck(result, box);
+                boolean marked = !check.holes.isEmpty() || !check.doubled.isEmpty() || !check.extra.isEmpty();
+                verify(marked != result.valid, "Only wrong folds are marked, and every one of them is");
+                if (!box) verify(area(check.holes) <= 5 && check.extra.isEmpty()
+                        && check.holes.isEmpty() == check.doubled.isEmpty(), "Cube holes");
+                folded++;
+            }
+        }
+        verify(folded == 6000, "Random folds");
+    }
+    private static EngklekFoldCheck fold(long mask, boolean box) {
+        return new EngklekFoldCheck(EngklekNet.inspect(mask, box), box);
+    }
+    private static int area(java.util.List<EngklekFoldCheck.Patch> patches) {
+        int total = 0;
+        for (EngklekFoldCheck.Patch patch : patches) total += patch.area();
+        return total;
     }
 }

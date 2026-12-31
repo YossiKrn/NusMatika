@@ -7,7 +7,7 @@ plugins {
 def pureModels = ['DakonSession', 'BoardGeometry', 'WorksheetState', 'WorksheetLayout',
         'BalapKarungSession', 'BalapLearningProgress', 'TebakJuaraSession', 'JkwTutorialMotion', 'CharacterMotion', 'SackRaceMotion', 'WelcomeMotion',
         'DakonLearningSession', 'RepeatTap', 'SeedMotion', 'PetakUmpetCatalog', 'PetakUmpetSession', 'PetakUmpetProgress',
-        'PetakUmpetAssemblyModel', 'PetakUmpetGuide', 'EngklekNet', 'EngklekCatalog', 'EngklekSession', 'LearningPathStore', 'LearningPathProgress', 'GeometryLevelStore', 'PetakUmpetHiding',
+        'PetakUmpetAssemblyModel', 'PetakUmpetHint', 'PetakUmpetGuide', 'EngklekNet', 'EngklekFoldCheck', 'EngklekCatalog', 'EngklekSession', 'LearningPathStore', 'LearningPathProgress', 'GeometryLevelStore', 'PetakUmpetHiding',
         'KelerengLesson', 'KelerengDrag', 'MarbleShot', 'NiteniStep']
 def logicClasses = layout.buildDirectory.dir('logic-tests')
 tasks.register('compileLogicTests', JavaCompile) {
@@ -22,7 +22,7 @@ tasks.register('compileLogicTests', JavaCompile) {
 def testPrograms = ['DakonSessionTest', 'BoardGeometryTest', 'WorksheetStateTest',
         'BalapKarungSessionTest', 'TebakJuaraTest', 'SackRaceMotionTest', 'JkwTutorialTest', 'JkwGuidedLessonTest',
         'JkwTutorialMotionTest', 'WelcomeMotionTest', 'DakonLearningSessionTest', 'SeedMotionTest', 'PetakUmpetSessionTest',
-        'AssemblyModelTest', 'EngklekTest', 'GeometryCourseTest', 'KelerengTest']
+        'AssemblyModelTest', 'PetakUmpetHintTest', 'EngklekTest', 'GeometryCourseTest', 'KelerengTest']
 def logicTasks = testPrograms.collect { program ->
     // The package follows the folder of the test file.
     def testFile = fileTree('tests') { include "**/${program}.java" }.singleFile

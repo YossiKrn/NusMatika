@@ -15,6 +15,8 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.widget.ImageView;
 
+import id.nusmatika.core.ui.AppTheme;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,8 +27,9 @@ public final class BimaMapView extends ImageView {
     public static final float WIDTH = 190f;
     public static final float ASPECT = 624f / 325f;
 
-    private static final String LOOP = "bima/balap-loop.gif";
-    private static final String REST = "bima/balap-rest.webp";
+    // GIF tidak punya tepi tembus pandang, jadi tiap latar memakai gambarnya sendiri.
+    private static String loop() { return AppTheme.dark() ? "bima/balap-loop-malam.gif" : "bima/balap-loop.gif"; }
+    private static String rest() { return AppTheme.dark() ? "bima/balap-rest-malam.webp" : "bima/balap-rest.webp"; }
     private final Paint filter = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private Movie movie;
     private long baseTime, pausedAt;
@@ -53,7 +56,7 @@ public final class BimaMapView extends ImageView {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     setImageDrawable(Modern.decode(getContext()));
                 } else {
-                    try (InputStream stream = getResources().getAssets().open(LOOP)) {
+                    try (InputStream stream = getResources().getAssets().open(loop())) {
                         ByteArrayOutputStream data = new ByteArrayOutputStream();
                         byte[] chunk = new byte[16384];
                         int count;
@@ -97,7 +100,7 @@ public final class BimaMapView extends ImageView {
     }
 
     private void showRestPose() {
-        try (InputStream stream = getResources().getAssets().open(REST)) {
+        try (InputStream stream = getResources().getAssets().open(rest())) {
             setImageBitmap(BitmapFactory.decodeStream(stream));
         } catch (IOException error) {
             Log.w("BimaMap", "Could not read resting pose", error);
@@ -124,7 +127,7 @@ public final class BimaMapView extends ImageView {
     @TargetApi(28)
     private static final class Modern {
         static Drawable decode(Context context) throws IOException {
-            Drawable image = ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.getAssets(), LOOP));
+            Drawable image = ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.getAssets(), loop()));
             if (!(image instanceof AnimatedImageDrawable)) throw new IOException("Expected animated GIF");
             ((AnimatedImageDrawable) image).setRepeatCount(AnimatedImageDrawable.REPEAT_INFINITE);
             return image;

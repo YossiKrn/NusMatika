@@ -103,7 +103,7 @@ public final class EngklekBoardView extends View {
                     canvas.drawRoundRect(x + d, y + d, x + width - d, y + height - d, d, d, paint);
                 }
                 String label = cuboid ? EngklekNet.width(true, cell) + "×" + EngklekNet.height(true, cell)
-                        : chosen ? "✓" : highlight ? "+" : "";
+                        : highlight ? "+" : "";
                 // Di petak balok, ukuran tetap terbaca di samping Rani setelah mendarat.
                 float labelX = x + width / 2;
                 if (cuboid && currentCell == cell) labelX -= unit * .4f;

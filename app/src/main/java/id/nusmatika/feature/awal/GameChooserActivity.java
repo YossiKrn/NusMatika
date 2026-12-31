@@ -145,7 +145,7 @@ public final class GameChooserActivity extends Activity {
             addView(baraButton);
             profileButton = new ImageButton(context);
             DeveloperProfileDialog.setLogo(profileButton);
-            profileButton.setBackgroundResource(android.R.drawable.list_selector_background);
+            profileButton.setBackground(null);
             profileButton.setContentDescription(getString(R.string.developer_profile));
             profileButton.setTooltipText(getString(R.string.developer_profile));
             GameAudio.onClick(profileButton, GameChooserActivity.this::openProfile);

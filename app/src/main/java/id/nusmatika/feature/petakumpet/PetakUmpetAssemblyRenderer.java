@@ -26,6 +26,8 @@ final class PetakUmpetAssemblyRenderer {
     private final PetakUmpetMotion motion;
     private final RectF[] slots = new RectF[COUNT];
     private final int[] order = new int[COUNT];
+    /** Bangun yang dibahas lampu petunjuk, atau -1. */
+    int hinted = -1;
 
     PetakUmpetAssemblyRenderer(Context context, PetakUmpetAssemblyModel model,
             PetakUmpetSession session, Typeface font, PetakUmpetMotion motion) {
@@ -93,6 +95,7 @@ final class PetakUmpetAssemblyRenderer {
                 drawPiece(c, face(i), i, 6, model.selected == i);
             }
         }
+        if (hinted >= 0 && model.placed[hinted]) drawHint(c, face(hinted), 5);
         for (int i = 0; i < COUNT; i++) {
             RectF slot = slots[i];
             boolean selected = model.selected == i && !landed;
@@ -111,6 +114,7 @@ final class PetakUmpetAssemblyRenderer {
             } else if (!(i == active && moved) && !(preview && i == step.item)) {
                 drawPiece(c, centered(slot.centerX() - 2, slot.centerY() + 2,
                         model.w[i] * 19, model.h[i] * 19), i, 4, false);
+                if (i == hinted) drawHint(c, slot, 12);
             }
         }
         if (step != null && !landed) drawTarget(c, step);
@@ -120,6 +124,13 @@ final class PetakUmpetAssemblyRenderer {
             float py = sticky ? Math.round(rawY) : rawY;
             drawPiece(c, grid(px, py, model.w[active], model.h[active]), active, 6, true);
         }
+    }
+
+    private void drawHint(Canvas c, RectF box, float radius) {
+        ink.stroke(AppTheme.pick(0xFFD9480F, 0xFFFFA94D), 3.5f);
+        ink.paint.setPathEffect(DASH);
+        c.drawRoundRect(box, radius, radius, ink.paint);
+        ink.paint.setPathEffect(null);
     }
 
     private void drawTarget(Canvas c, PetakUmpetGuide.Step step) {

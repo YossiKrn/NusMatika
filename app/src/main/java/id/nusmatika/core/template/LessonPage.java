@@ -102,6 +102,8 @@ public final class LessonPage {
     // kosongkan halaman
     public void clear(boolean toTop) {
         int position = toTop ? 0 : scroll.getScrollY();
+        // Naik dulu selagi isinya masih ada, agar halaman yang lebih pendek tidak memantul ke bawah.
+        if (toTop) scroll.scrollTo(0, 0);
         writing = null;
         keepMessageSpace = false;
         showMessage();
@@ -158,6 +160,8 @@ public final class LessonPage {
         main.setVisibility(View.VISIBLE);
         main.setText(text);
     }
+    /** Untuk halaman yang jawabannya langsung diketuk. Tombolnya kembali saat primary dipanggil. */
+    public void hidePrimary() { main.setVisibility(View.GONE); }
     View primaryButton() { return main; }
 
     // Pertahankan ruang umpan balik tanpa menyisakan potongan teks di belakang ekor balon.

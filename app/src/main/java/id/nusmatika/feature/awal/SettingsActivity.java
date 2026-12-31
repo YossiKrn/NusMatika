@@ -103,7 +103,7 @@ public final class SettingsActivity extends Activity {
         back = new ImageButton(this);
         back.setImageDrawable(new SettingsIcon(Kind.BACK, ui.dp(30)));
         back.setContentDescription("Kembali");
-        back.setBackgroundResource(android.R.drawable.list_selector_background);
+        back.setBackground(null);
         GameAudio.onClick(back, this::finish);
         header.addView(back, new FrameLayout.LayoutParams(ui.dp(60), ui.dp(54),
                 Gravity.START | Gravity.CENTER_VERTICAL));
@@ -218,7 +218,7 @@ public final class SettingsActivity extends Activity {
         row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         row.setMinHeight(ui.dp(56));
         row.setStateListAnimator(null);
-        row.setBackgroundResource(android.R.drawable.list_selector_background);
+        row.setBackground(null);
         row.setPadding(ui.dp(13), ui.dp(9), ui.dp(13), ui.dp(9));
         row.setCompoundDrawablePadding(ui.dp(12));
         row.setCompoundDrawablesRelative(new SettingsIcon(icon, ui.dp(32)), null,

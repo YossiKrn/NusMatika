@@ -3,6 +3,7 @@ package id.nusmatika.feature.petakumpet;
 import id.nusmatika.R;
 import id.nusmatika.core.template.AnswerField;
 import id.nusmatika.core.template.GameUi;
+import id.nusmatika.core.template.HintButton;
 import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.NiteniPopup;
 import id.nusmatika.core.template.NiteniStep;
@@ -71,7 +72,9 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
         if (search) search();
         else if (build) build();
         else review();
-        controls.showHeader(demo, this::repeat);
+        // Di Nambahi lampunya sudah mengulang petunjuk, jadi tombol ulangi tidak diperlukan.
+        if (challenge) controls.showHeader(false, null, new HintButton(activity, this::searchHint));
+        else controls.showHeader(demo, this::repeat, null);
         if (demo) {
             coach.show(script);
             NiteniStep step = PetakUmpetGuide.demoPrompt(session, false);
@@ -121,10 +124,11 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
             // Petunjuk lokasi hanya muncul bila diminta, dan berakhir setelah satu temuan.
             coach.show("Ketuk bangun yang kamu lihat. Urutannya bebas!");
             controls.voice.restoreGuide(0);
+            page.hidePrimary();
         } else {
             line(PetakUmpetGuide.searchLine(session.getLevel(), session.nextItem()));
+            page.primary("Petunjuk", this::searchHint);
         }
-        page.primary("Petunjuk", this::searchHint);
     }
 
     private void searchHint() {
@@ -215,10 +219,6 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
     }
 
     private void repeat() {
-        if (session.allowsFreeSearch()) {
-            searchHint();
-            return;
-        }
         if (demo) playExample();
         else if (!session.isSearch() && !session.isBuilding()) controls.voice.say(R.raw.petak_tegak);
         else controls.voice.say(script);
