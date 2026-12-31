@@ -13,7 +13,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
-/** Tombol panduan di bilah atas dan alat untuk menyusun bangun. */
+/** Tombol panduan di bilah atas halaman belajar. */
 final class PetakUmpetControls {
     private final LessonPage page;
     final LessonVoice voice;
@@ -49,7 +49,7 @@ final class PetakUmpetControls {
         if (replay != null) replay.setVisibility(replayExample || voice.enabled() ? Button.VISIBLE : Button.GONE);
     }
 
-    Button button(int icon, String label, Runnable click) {
+    private Button button(int icon, String label, Runnable click) {
         Button button = page.ui.button("", click);
         int size = page.ui.dp(48);
         button.setLayoutParams(new LinearLayout.LayoutParams(size, size));

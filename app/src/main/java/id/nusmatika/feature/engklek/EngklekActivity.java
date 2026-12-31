@@ -1,9 +1,6 @@
 package id.nusmatika.feature.engklek;
 
-import id.nusmatika.core.ui.AppTheme;
-
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -12,6 +9,7 @@ import android.widget.TextView;
 
 import id.nusmatika.core.peta.GeometryStageMenu;
 import id.nusmatika.core.peta.LearningCourse;
+import id.nusmatika.core.template.HintButton;
 import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.LessonVoice;
 import id.nusmatika.core.template.NiteniPopup;
@@ -29,6 +27,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
     private LessonVoice voice;
     private TextView instruction, counter;
     private LinearLayout tools;
+    private HintButton hint;
     private Button repeat;
     private boolean showingHint, revise;
     private String message = "";
@@ -45,7 +44,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         if (stage < 0 || stage > 1 || !store.isUnlocked(stage)) { finish(); return; }
         session = store.load(stage);
         voice = new LessonVoice(this, null);
-        page = new LessonPage(this, "Kembali ke peta misi", this::finish);
+        page = new LessonPage(this, "Kembali ke peta level", this::finish);
         if (stage == 0) tutorial = new NiteniPopup(this, page);
         render();
     }
@@ -61,18 +60,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
 
         int count = EngklekCatalog.count(session.level());
         EngklekCatalog.Task task = session.task();
-        page.addHeaderAction(voice.speaker(page.ui));
-        page.title("Engklek · " + EngklekCatalog.STAGES[session.level()]
-                + " · " + (session.taskIndex() + 1) + " dari " + count, task.title);
-        instruction = page.ui.text("", 16, false);
-        if (tutorial != null) instruction.setMinLines(2);
-        page.add(instruction, 5);
-        counter = page.ui.text("", 14, true);
-        counter.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        page.add(counter, 6);
-        arena = new EngklekArenaView(this, this);
-        page.add(arena, 10);
-        Button hint = page.ui.button("Petunjuk", () -> {
+        hint = new HintButton(this, () -> {
             if (tutorial != null) {
                 tutorial.open();
                 return;
@@ -83,33 +71,29 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
             refresh();
             page.scrollTo(instruction);
         });
-        tools = task.editable() ? page.ui.row(hint, page.ui.button("Daftar kotak", this::showCellList),
+        page.addHeaderAction(hint);
+        page.addHeaderAction(voice.speaker(page.ui));
+        page.title("Engklek · " + EngklekCatalog.STAGES[session.level()]
+                + " · " + (session.taskIndex() + 1) + " dari " + count, task.title);
+        instruction = page.instruction("");
+        if (tutorial != null) instruction.setMinLines(2);
+        arena = new EngklekArenaView(this, this);
+        page.lessonBoard(arena, task.editable());
+        counter = page.boardCounter();
+        tools = task.editable() ? page.boardTools(
+                page.ui.button("Daftar kotak", () -> EngklekUi.showCellList(this, session, this)),
                 page.ui.button("Pilih ulang", () -> {
                     session.resetTask();
                     save();
                     render();
-                })) : page.ui.row(hint);
-        page.add(tools, 8);
+                })) : null;
+        repeat = null;
         if (!task.editable()) {
             repeat = page.ui.button("Lipat lagi", this::foldAction);
             page.add(repeat, 8);
         }
         save();
         refresh();
-    }
-
-    private void showCellList() {
-        String[] labels = new String[EngklekNet.COLUMNS * EngklekNet.ROWS];
-        for (int cell = 0; cell < labels.length; cell++) {
-            labels[cell] = "" + (char) ('A' + EngklekNet.row(cell)) + (EngklekNet.column(cell) + 1)
-                    + (session.task().cuboid ? " · " + EngklekNet.width(true, cell) + " × "
-                    + EngklekNet.height(true, cell) + " satuan" : "")
-                    + (EngklekNet.contains(session.task().initial, cell) ? " · sudah tersedia"
-                    : EngklekNet.contains(session.selected(), cell) ? " · terpilih" : "");
-        }
-        new AlertDialog.Builder(this, AppTheme.dialog()).setTitle("Pilih kotak")
-                .setItems(labels, (dialog, cell) -> onCellSelected(cell))
-                .setNegativeButton("Tutup", null).show();
     }
 
     @Override public void onCellSelected(int cell) {
@@ -161,7 +145,9 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         if (session.complete()) return;
         arena.configure(session);
         if (arena.moving()) {
-            tools.setVisibility(View.GONE);
+            if (tools != null) tools.setVisibility(View.GONE);
+            hint.setVisibility(View.GONE);
+            counter.setVisibility(View.GONE);
             if (repeat != null) repeat.setVisibility(View.GONE);
             page.clearMessage();
             page.primaryEnabled(false);
@@ -207,7 +193,8 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         }
 
         boolean help = choosing || observation && session.passed() && !arena.closed();
-        tools.setVisibility(help ? View.VISIBLE : View.GONE);
+        hint.setVisibility(help ? View.VISIBLE : View.GONE);
+        if (tools != null) tools.setVisibility(choosing ? View.VISIBLE : View.GONE);
         if (repeat != null) repeat.setVisibility(session.passed() && !arena.closed() ? View.VISIBLE : View.GONE);
         counter.setVisibility(choosing ? View.VISIBLE : View.GONE);
         if (choosing) counter.setText(revise ? "Ketuk pilihanmu untuk melepasnya." : (6 - left) + " dari 6 kotak · "

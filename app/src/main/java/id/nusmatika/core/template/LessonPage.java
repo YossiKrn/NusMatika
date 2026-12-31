@@ -14,6 +14,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.inputmethod.InputMethodManager;
@@ -121,7 +122,48 @@ public final class LessonPage {
         add(above, 0);
         add(ui.text(title, GameStyle.TITLE, true), 4);
     }
-    public void instruction(String text) { add(ui.text(text, GameStyle.WRITING, false), 5); }
+    public TextView instruction(String text) {
+        TextView instruction = ui.text(text, GameStyle.WRITING, false);
+        add(instruction, 5);
+        return instruction;
+    }
+
+    /** Papan dengan rasio sendiri. Ukur sekali agar tidak bergeser saat siswa mendapat umpan balik. */
+    public void lessonBoard(View board, boolean withTools) {
+        add(board, 10);
+        board.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View v, int l, int t, int r, int b,
+                    int oldL, int oldT, int oldR, int oldB) {
+                if (b <= t || r <= l || scroll.getHeight() <= 0) return;
+                v.removeOnLayoutChangeListener(this);
+                int room = Math.max(0, scroll.getHeight() - t - ui.dp(withTools ? 92 : 12));
+                // Biarkan halaman bergulir sebelum bidang sentuh menjadi terlalu kecil.
+                int fit = Math.round((r - l) * (float) room / (b - t));
+                int width = Math.min(ui.dp(460), Math.max(ui.dp(300), fit));
+                if (width >= r - l) return;
+                v.post(() -> {
+                    if (v.getParent() != body) return;
+                    LinearLayout.LayoutParams place = (LinearLayout.LayoutParams) v.getLayoutParams();
+                    place.width = width;
+                    place.gravity = Gravity.CENTER_HORIZONTAL;
+                    v.setLayoutParams(place);
+                });
+            }
+        });
+    }
+
+    public TextView boardCounter() {
+        TextView counter = ui.text("", GameStyle.SMALL, true);
+        counter.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        add(counter, 4);
+        return counter;
+    }
+
+    public LinearLayout boardTools(View... buttons) {
+        LinearLayout tools = ui.row(buttons);
+        add(tools, 8);
+        return tools;
+    }
 
     // papan, tinggi dalam dp
     public void board(View board, int height) {

@@ -12,7 +12,6 @@ import java.io.IOException;
 public final class RakaMapView extends View {
     public static final float WIDTH = 126f;
     public static final float HEIGHT = 178f;
-    public static final float RIGHT_GAP = 60f;
     private RakaDetectiveArtwork artwork;
     private boolean running;
     private long startTime, pausedAt;

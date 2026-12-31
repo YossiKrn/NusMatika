@@ -19,7 +19,27 @@ public final class AssemblyModelTest {
         check(m.place(5, ox, oy + 1), "upright 2");
         return m;
     }
+    private static void checkDrop() {
+        PetakUmpetAssemblyModel m = new PetakUmpetAssemblyModel();
+        check(m.rotate(3) && m.place(3, 1, 2), "upright left block");
+        String before = m.encode();
+        check(m.dropCell(0, 1.44f, 3.04f) == 23, "small overlap snaps to the right edge of the L");
+        check(m.dropCell(0, 2.07f, 2.96f) == 23, "same preview from the other direction");
+        check(m.dropCell(0, 2.56f, 3.04f) == 23, "close a small gap before rounding to a detached cell");
+        check(m.dropCell(0, 2.86f, 3.04f) == 24, "keep intentional spacing");
+        check(m.dropCell(0, 2f, 4f) == 30, "corner alone does not pull a block sideways");
+        check(m.dropCell(0, 1f, 2f) == -1, "do not jump out of a fully occupied cell");
+        check(m.dropCell(0, 6f, 1f) == -1, "no drop outside board");
+        check(m.dropCell(0, 4f, 5f) == 39, "free placement away from other pieces");
+        check(m.encode().equals(before), "preview and failed drops leave saved position intact");
+        check(m.place(0, 2, 3) && m.adjacent(0, 2, 3), "both arms of L meet");
+        check(m.dropCell(1, 2.06f, 2.56f) == 16, "cube attaches above horizontal arm");
+        check(m.dropCell(1, 2f, 3.44f) == 30, "cube attaches below horizontal arm");
+        check(m.dropCell(1, 1.43f, 3.03f) == -1, "no snapping into another occupied block");
+        check(m.dropCell(3, .1f, 2f) == 14, "dragging a placed block ignores its old space");
+    }
     public static void main(String[] args) {
+        checkDrop();
         PetakUmpetAssemblyModel m = new PetakUmpetAssemblyModel();
         check(m.placedCount() == 0 && !m.isSolved(), "empty board cannot pass");
         check(!m.rotate(1) && m.w[1] == 1 && m.h[1] == 1, "cube cannot change type");

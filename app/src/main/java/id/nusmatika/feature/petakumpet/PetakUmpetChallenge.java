@@ -5,17 +5,11 @@ import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.template.HintButton;
 import id.nusmatika.core.template.HintSheet;
 import id.nusmatika.core.template.LessonPage;
+import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
 
-import android.graphics.Rect;
-import android.graphics.Typeface;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.StyleSpan;
-import android.view.Gravity;
-import android.view.View;
+import android.app.AlertDialog;
 import android.widget.Button;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /** Nambahi. Tidak ada penanda sasaran, jawaban otomatis, atau pemeriksaan saat menggeser. */
@@ -29,8 +23,8 @@ final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
     private final PetakUmpetControls controls;
     private final HintButton hint;
     private final HintSheet hints;
-    private Button pending;
-    private TextView tip;
+    private Button turn, takeBack, reset;
+    private TextView counter;
 
     PetakUmpetChallenge(PetakUmpetActivity activity, LessonPage page, PetakUmpetSession session,
             PetakUmpetAssemblyModel model, PetakUmpetControls controls) {
@@ -58,7 +52,7 @@ final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
         page.instruction(counting ? "Berapa jumlah tiap jenis bangun yang kamu pakai?"
                 : "Tiru contoh. Tarik bangun ke papan atau ketuk bangun lalu ketuk petaknya.");
         board = new PetakUmpetAssemblyView(activity, model, session, ui.regular, counting, this);
-        page.add(board, 10);
+        page.lessonBoard(board, !counting);
         if (counting) question();
         else arrange();
     }
@@ -69,7 +63,6 @@ final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
         String text;
         if (session.isCounting()) text = PetakUmpetHint.count(session);
         else {
-            clearTool();
             board.cancelGesture();
             PetakUmpetHint help = PetakUmpetHint.arrange(model);
             board.hint(help.item);
@@ -84,27 +77,29 @@ final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
 
     private void arrange() {
         controls.voice.say(guide());
-        LinearLayout tools = ui.row();
-        tools.setGravity(Gravity.CENTER);
-        tip = ui.text("", 15, false);
-        tip.setGravity(Gravity.CENTER);
-        tip.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        addTool(tools, R.drawable.petak_rotate, "Putar", "memutar balok", this::rotate);
-        addTool(tools, R.drawable.petak_take_back, "Ambil lagi", "mengambil satu bangun dari papan", () -> {
+        counter = page.boardCounter();
+        turn = ui.button("Putar", this::rotate);
+        takeBack = ui.button("Ambil lagi", () -> {
             board.cancelGesture();
-            model.placed[model.selected] = false;
+            int i = model.selected;
+            if (i < 0 || !model.placed[i]) return;
+            model.placed[i] = false;
             changed();
         });
-        addTool(tools, R.drawable.petak_reset, "Ulangi", "mengosongkan papan", () -> {
+        reset = ui.button("Susun ulang", () -> {
             board.cancelGesture();
-            model.reset();
-            changed();
+            new AlertDialog.Builder(activity, AppTheme.dialog())
+                    .setTitle("Kosongkan papan?")
+                    .setMessage("Semua bangun akan kembali ke bawah papan.")
+                    .setNegativeButton("Batal", null)
+                    .setPositiveButton("Susun ulang", (dialog, which) -> {
+                        model.reset();
+                        changed();
+                    }).show();
         });
-        page.add(tools, 6);
-        page.add(tip, 6);
+        page.boardTools(turn, takeBack, reset);
         page.primaryEnabled(true);
         page.primary("Periksa susunan", () -> {
-            clearTool();
             board.cancelGesture();
             if (session.beginCounting(model)) {
                 GameAudio.answer(true);
@@ -117,43 +112,9 @@ final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
         changed();
     }
 
-    private void addTool(LinearLayout row, int icon, String name, String help, Runnable action) {
-        Button button = controls.button(icon, name + " untuk " + help, () -> { });
-        button.setCompoundDrawableTintList(null);
-        LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) button.getLayoutParams();
-        if (row.getChildCount() > 0) p.leftMargin = ui.dp(14);
-        row.addView(button, p);
-        GameAudio.onClick(button, () -> {
-            boolean confirmed = pending == button;
-            clearTool();
-            page.clearMessage();
-            int i = model.selected;
-            String message;
-            if (icon == R.drawable.petak_rotate && (i < 0 || !model.isBalok(i))) {
-                message = "Pilih balok kuning dulu agar bisa diputar.";
-            } else if (icon == R.drawable.petak_take_back && (i < 0 || !model.placed[i])) {
-                message = "Ketuk dulu bangun di papan yang mau kamu ambil.";
-            } else if (confirmed) {
-                action.run();
-                return;
-            } else {
-                pending = button;
-                button.setSelected(true);
-                message = "Ketuk lagi untuk " + help + ".";
-            }
-            SpannableString hint = new SpannableString(name + " · " + message);
-            hint.setSpan(new StyleSpan(Typeface.BOLD), 0, name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            tip.setText(hint);
-            tip.post(() -> tip.requestRectangleOnScreen(new Rect(0, 0, tip.getWidth(), tip.getHeight())));
-            controls.voice.say(message);
-        });
-    }
-
-    private void clearTool() {
-        controls.voice.restoreGuide(guide());
-        if (pending != null) pending.setSelected(false);
-        pending = null;
-        tip.setText("Ketuk gambar untuk tahu fungsinya.");
+    private static void available(Button button, boolean enabled) {
+        button.setEnabled(enabled);
+        button.setAlpha(enabled ? 1f : .45f);
     }
 
     private int guide() {
@@ -198,11 +159,17 @@ final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
     @Override public void changed() {
         if (session.isCounting()) return;
         int i = model.selected;
-        clearTool();
+        int placed = model.placedCount();
+        available(turn, i >= 0 && model.isBalok(i));
+        available(takeBack, i >= 0 && model.placed[i]);
+        available(reset, placed > 0);
+        String count = placed + " dari " + PetakUmpetGuide.COUNT + " bangun terpasang.";
+        counter.setText(count);
+        controls.voice.restoreGuide(guide());
         board.hint(-1);
-        board.setContentDescription("Papan susun. " + model.placedCount() + " dari enam bangun terpasang."
-                + (i < 0 ? "" : " Terpilih bangun " + (i + 1) + "."));
-        page.progress((session.foundCount() + model.placedCount()) / 14f);
+        board.setContentDescription("Papan susun. " + count
+                + (i < 0 ? "" : " Terpilih " + model.kind(i).label() + " nomor " + (i + 1) + "."));
+        page.progress((session.foundCount() + placed) / 14f);
         page.clearMessage();
         activity.save();
     }
@@ -217,6 +184,5 @@ final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
     void release() { hints.release(); }
     void pause() {
         if (board != null) board.pause();
-        if (pending != null) clearTool();
     }
 }

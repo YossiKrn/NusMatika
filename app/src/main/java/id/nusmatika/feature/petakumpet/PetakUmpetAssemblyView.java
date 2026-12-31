@@ -43,6 +43,7 @@ final class PetakUmpetAssemblyView extends View {
     private int active = -1, pointer = -1;
     private float downX, downY, grabX, grabY, rawX, rawY, screenX, screenY;
     private boolean moved, sticky, tappedTarget;
+    private int dropCell = -1;
     private ScrollView scroll;
     private final Runnable autoScroll = new Runnable() {
         @Override public void run() {
@@ -134,15 +135,21 @@ final class PetakUmpetAssemblyView extends View {
         canvas.save();
         canvas.scale(scale(), scale());
         if (result) renderer.drawResult(canvas, getWidth() / scale());
-        else renderer.draw(canvas, active, moved, sticky, rawX, rawY);
+        else renderer.draw(canvas, active, moved, dropCell >= 0,
+                dropCell < 0 ? rawX : dropCell % PetakUmpetAssemblyModel.COLS,
+                dropCell < 0 ? rawY : dropCell / PetakUmpetAssemblyModel.COLS);
         canvas.restore();
     }
 
     private void updateDrag(float px, float py) {
         rawX = (px - LEFT) / UNIT - grabX;
         rawY = (py - TOP) / UNIT - grabY;
-        boolean magnet = model.magnet(active, rawX, rawY);
-        if (guided) magnet &= current().matches(model, active, Math.round(rawX), Math.round(rawY));
+        int cols = PetakUmpetAssemblyModel.COLS;
+        dropCell = model.dropCell(active, rawX, rawY);
+        if (guided && (dropCell < 0 || !current().matches(model, active, dropCell % cols, dropCell / cols)))
+            dropCell = -1;
+        boolean magnet = dropCell >= 0 && (guided || model.magnet(active, rawX, rawY)
+                || dropCell % cols != Math.round(rawX) || dropCell / cols != Math.round(rawY));
         if (moved && magnet && !sticky) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         sticky = magnet;
         invalidate();
@@ -234,18 +241,19 @@ final class PetakUmpetAssemblyView extends View {
         if (action == MotionEvent.ACTION_UP) {
             int item = active;
             boolean drag = moved;
+            int cell = dropCell;
             cancelGesture();
             if (!drag) {
                 super.performClick();
                 if (guided) host.issue("Geser bangun ke petak bergaris atau ketuk petaknya.");
                 return true;
             }
-            int x = Math.round(rawX), y = Math.round(rawY);
+            int x = cell % PetakUmpetAssemblyModel.COLS, y = cell / PetakUmpetAssemblyModel.COLS;
             if (guided) host.guidedPlacement(item, x, y);
             else if (renderer.isInTray(px, py)) {
                 model.placed[item] = false;
                 host.changed();
-            } else if (model.place(item, x, y)) host.changed();
+            } else if (cell >= 0 && model.place(item, x, y)) host.changed();
             else host.issue("Bangun bertumpuk atau di luar papan.");
         }
         return true;
@@ -262,7 +270,7 @@ final class PetakUmpetAssemblyView extends View {
 
     void cancelGesture() {
         removeCallbacks(autoScroll);
-        active = pointer = -1;
+        dropCell = active = pointer = -1;
         moved = sticky = tappedTarget = false;
         if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
         invalidate();

@@ -14,5 +14,4 @@ public final class KelerengMapActivity extends LearningPathMapActivity {
     @Override protected String levelSubtitle(int level) { return TOPICS[level]; }
     @Override protected Class<? extends Activity> lessonActivity() { return KelerengActivity.class; }
     @Override protected boolean marbleCourse() { return true; }
-    @Override protected float nodeStep() { return 150f; }
 }

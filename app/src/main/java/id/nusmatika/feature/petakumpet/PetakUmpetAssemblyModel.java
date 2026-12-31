@@ -66,6 +66,28 @@ public final class PetakUmpetAssemblyModel {
         return Math.abs(px - gx) <= SNAP && Math.abs(py - gy) <= SNAP
                 && fits(item, gx, gy, w[item], h[item]) && adjacent(item, gx, gy);
     }
+    /** Sel yang sama untuk pratinjau dan lepas. Jangan mutasi papan selama diseret. */
+    int dropCell(int item, float px, float py) {
+        int gx = Math.round(px), gy = Math.round(py);
+        if (gx < 0 || gy < 0 || gx + w[item] > COLS || gy + h[item] > ROWS) return -1;
+        int cell = fits(item, gx, gy, w[item], h[item]) ? gy * COLS + gx : -1;
+        if (cell >= 0 && adjacent(item, gx, gy)) return cell;
+
+        // Tarik celah atau tumpang tindih kecil ke sisi terdekat. Posisi bebas
+        // tetap bisa dipilih dengan menggeser sampai mendekati pusat petaknya.
+        float best = .70f * .70f;
+        for (int y = gy - 1; y <= gy + 1; y++) {
+            for (int x = gx - 1; x <= gx + 1; x++) {
+                float dx = x - px, dy = y - py, distance = dx * dx + dy * dy;
+                if (distance < best && fits(item, x, y, w[item], h[item]) && adjacent(item, x, y)) {
+                    best = distance;
+                    cell = y * COLS + x;
+                }
+            }
+        }
+        return cell;
+    }
+
     boolean place(int item, int px, int py) {
         if (!fits(item, px, py, w[item], h[item])) return false;
         x[item] = px; y[item] = py; placed[item] = true;

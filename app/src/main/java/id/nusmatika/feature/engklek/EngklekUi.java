@@ -3,6 +3,7 @@ package id.nusmatika.feature.engklek;
 import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -75,6 +76,20 @@ public final class EngklekUi {
         params.topMargin = dp(parent.getContext(), top);
         parent.addView(child, params);
     }
+    static void showCellList(Context context, EngklekSession session, EngklekBoardView.Host host) {
+        String[] labels = new String[EngklekNet.COLUMNS * EngklekNet.ROWS];
+        for (int cell = 0; cell < labels.length; cell++) {
+            labels[cell] = "" + (char) ('A' + EngklekNet.row(cell)) + (EngklekNet.column(cell) + 1)
+                    + (session.task().cuboid ? " · " + EngklekNet.width(true, cell) + " × "
+                    + EngklekNet.height(true, cell) + " satuan" : "")
+                    + (EngklekNet.contains(session.task().initial, cell) ? " · sudah tersedia"
+                    : EngklekNet.contains(session.selected(), cell) ? " · terpilih" : "");
+        }
+        new AlertDialog.Builder(context, AppTheme.dialog()).setTitle("Pilih kotak")
+                .setItems(labels, (dialog, cell) -> host.onCellSelected(cell))
+                .setNegativeButton("Tutup", null).show();
+    }
+
     public static void drawNetIcon(android.graphics.Canvas canvas, float cx, float cy) {
         android.graphics.Paint ink = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         int[][] cells = {{1,0},{0,1},{1,1},{2,1},{3,1},{1,2}};

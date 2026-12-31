@@ -24,10 +24,6 @@ public abstract class LearningCourseMapActivity extends LearningPathMapActivity 
         return course().hasMissions() ? GeometryLevelStore.MISSION_COUNT : LearningPathProgress.NODE_COUNT;
     }
     @Override protected boolean preparationCourse() { return !course().hasMissions(); }
-    @Override protected String progressCaption(int node) {
-        if (!course().hasMissions()) return super.progressCaption(node);
-        return "MISI " + (node + 1) + " DARI " + levelCount();
-    }
     @Override protected String levelTitle(int node) {
         if (hiddenShapeCourse()) return PetakUmpetCatalog.levelTitle(node);
         if (engklekCourse()) return EngklekCatalog.STAGES[node];
@@ -43,10 +39,7 @@ public abstract class LearningCourseMapActivity extends LearningPathMapActivity 
                 ? "Nambahi · " + (node == 1 ? "dua" : "tiga") + " bilangan" : "Nambahi";
     }
     @Override protected String lockedLevelMessage(int node) {
-        if (course().hasMissions() && node > 0) {
-            String previous = node == 3 ? "misi " + levelSubtitle(2) : levelTitle(node - 1);
-            return "Selesaikan " + previous + " dulu, ya.";
-        }
+        if (course().hasMissions()) return super.lockedLevelMessage(node);
         return node > course().challenges ? "Level ini sedang disiapkan."
                 : node == 1 ? "Selesaikan Niteni dan Nirokke pada Tahap Belajar terlebih dahulu."
                 : "Selesaikan Level 1 terlebih dahulu.";
@@ -60,5 +53,4 @@ public abstract class LearningCourseMapActivity extends LearningPathMapActivity 
     @Override protected boolean sackRaceCourse() { return course() == LearningCourse.BALAP; }
     @Override protected boolean hiddenShapeCourse() { return course() == LearningCourse.PETAK; }
     @Override protected boolean engklekCourse() { return course() == LearningCourse.ENGKLEK; }
-    @Override protected float nodeStep() { return course().hasMissions() ? 156f : 160f; }
 }

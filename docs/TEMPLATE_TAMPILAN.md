@@ -78,7 +78,10 @@ Contoh nyata: `feature/kelereng/KelerengActivity.java`.
 |---|---|
 | `clear(true)` | Kosongkan isi dan mulai dari atas. Pakai `false` agar posisi gulir tetap. |
 | `title("Nirokke · 1/3", "Judul")` | Baris kecil dan judul |
-| `instruction("...")` | Petunjuk |
+| `instruction("...")` | Pasang petunjuk. Simpan `TextView` yang dikembalikan jika petunjuk berubah selama latihan. |
+| `lessonBoard(papan, true)` | Pasang papan yang menyesuaikan lebar dan sisakan ruang untuk penghitung serta tombol. Gunakan `false` bila tanpa alat. |
+| `boardCounter()` | Tambahkan teks progres di bawah papan. Perbarui isinya dengan `setText()`. |
+| `boardTools(tombol1, tombol2)` | Pasang tombol dari `ui.button(...)` dalam satu baris dengan lebar yang sama. |
 | `board(papan, 220)`, `wideBoard(papan)`, `fullBoard(papan, 260)` | Pasang papan permainan. Lihat "Ukuran papan" di bawah. |
 | `add(view)` atau `add(view, 8)` | Pasang elemen. Angka = jarak ke atas dalam dp. |
 | `progress(0.4f)` | Bilah progres, dari 0 sampai 1 |
@@ -96,7 +99,8 @@ Contoh nyata: `feature/kelereng/KelerengActivity.java`.
 |---|---|---|---|
 | `add(papan)` | Ada jarak kiri dan kanan | Dihitung papan di `onMeasure` | Papan yang sudah ada |
 | `board(papan, 220)` | Ada jarak kiri dan kanan | Angka yang kamu tulis, dalam dp | Papan dengan tinggi tetap |
-| `wideBoard(papan)` | Selebar layar | Dihitung papan di `onMeasure` | Petak Umpet dan Engklek, karena tingginya ikut lebar |
+| `lessonBoard(papan, true)` | Di tengah, mengikuti ruang yang tersedia | Dihitung papan di `onMeasure` | Papan Petak Umpet dan Engklek. Pada layar pendek, halaman bisa digulir agar kotak tetap mudah diketuk. |
+| `wideBoard(papan)` | Selebar layar | Dihitung papan di `onMeasure` | Papan yang perlu mencapai tepi layar |
 | `fullBoard(papan, 260)` | Selebar layar | Semua ruang kosong, paling kecil 260 dp | Papan yang perlu seluas mungkin |
 
 `fullBoard` hanya berguna kalau papannya mengikuti tinggi yang diberikan. Papan yang menghitung

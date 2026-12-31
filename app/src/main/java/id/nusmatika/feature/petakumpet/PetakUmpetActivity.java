@@ -29,7 +29,7 @@ public final class PetakUmpetActivity extends Activity {
         int level = getIntent().getIntExtra("level", -1);
         if (!store.isUnlocked(level)) { finish(); return; }
         session = store.loadSession(level);
-        page = new LessonPage(this, "Kembali ke peta misi", this::exit);
+        page = new LessonPage(this, "Kembali ke peta level", this::exit);
         if (session.isComplete()) {
             completed();
             return;

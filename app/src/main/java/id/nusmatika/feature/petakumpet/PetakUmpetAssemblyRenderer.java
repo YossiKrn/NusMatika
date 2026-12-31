@@ -25,7 +25,7 @@ final class PetakUmpetAssemblyRenderer {
     private final DakonArtwork ink;
     private final PetakUmpetMotion motion;
     private final RectF[] slots = new RectF[COUNT];
-    private final int[] order = new int[COUNT];
+    private final RectF[] faces = new RectF[COUNT];
     /** Bangun yang dibahas lampu petunjuk, atau -1. */
     int hinted = -1;
 
@@ -62,40 +62,53 @@ final class PetakUmpetAssemblyRenderer {
     private int row(int i, boolean target) { return target ? model.targetY(i) : model.y[i]; }
     private int column(int i, boolean target) { return target ? model.targetX(i) : model.x[i]; }
 
-    private void sortByDepth(boolean target) {
+    /**
+     * Muka keping harus selalu mengisi petaknya sendiri. Sisi miring boleh keluar
+     * ke ruang kosong, termasuk pada separuh balok yang tidak bersambungan.
+     * Klip terhadap semua muka juga berlaku saat contoh dan hasil diperkecil.
+     */
+    private void drawJoined(Canvas c, float depth, int selected) {
         for (int i = 0; i < COUNT; i++) {
-            int j = i;
-            while (j > 0 && (row(order[j - 1], target) < row(i, target)
-                    || row(order[j - 1], target) == row(i, target)
-                    && column(order[j - 1], target) > column(i, target))) {
-                order[j] = order[j - 1];
-                j--;
+            RectF face = faces[i];
+            if (face == null) continue;
+            int saved = c.save();
+            for (int j = 0; j < COUNT; j++) {
+                RectF other = faces[j];
+                if (j != i && other != null && other.left < face.right + depth
+                        && other.right > face.left && other.bottom > face.top - depth
+                        && other.top < face.bottom) {
+                    PetakUmpetArtwork.clipFront(c, other, depth, model.kind(j));
+                }
             }
-            order[j] = i;
+            drawPiece(c, face, i, depth);
+            c.restoreToCount(saved);
         }
+        // Garis pilihan tetap utuh di kedua ujung sambungan.
+        if (selected >= 0 && faces[selected] != null) drawSelection(c, faces[selected], selected);
     }
 
-    void draw(Canvas c, int active, boolean moved, boolean sticky, float rawX, float rawY) {
+    void draw(Canvas c, int active, boolean moved, boolean validDrop, float px, float py) {
         boolean guided = session.getLevel() < 2;
         PetakUmpetGuide.Step step = session.isBuilding() ? PetakUmpetGuide.step(session.built()) : null;
         float t = motion.at();
         boolean demo = step != null && session.isDemo();
         boolean preview = step != null && (demo || motion.playing());
-        boolean landed = demo && t >= 1;
-        drawReference(c, guided, model.placedCount() + (landed ? 1 : 0));
+        boolean landed = preview && t >= .89f;
+        boolean dragging = active >= 0 && moved;
+        drawReference(c, guided, model.placedCount() + (demo && landed ? 1 : 0));
         ink.round(c, 86, 0, 272, 276, 16, AppTheme.pick(0xFFEEF7F5, 0xFF1A3540));
         ink.stroke(AppTheme.pick(0xFFCCDFDB, 0xFF385963), 1);
         for (int i = 0; i <= 7; i++) {
             c.drawLine(LEFT + i * UNIT, TOP, LEFT + i * UNIT, TOP + 7 * UNIT, ink.paint);
             c.drawLine(LEFT, TOP + i * UNIT, LEFT + 7 * UNIT, TOP + i * UNIT, ink.paint);
         }
-        sortByDepth(false);
-        for (int i : order) {
-            if (model.placed[i] && !(i == active && moved)) {
-                drawPiece(c, face(i), i, 6, model.selected == i);
-            }
+        for (int i = 0; i < COUNT; i++) {
+            faces[i] = model.placed[i] ? face(i) : null;
         }
-        if (hinted >= 0 && model.placed[hinted]) drawHint(c, face(hinted), 5);
+        if (dragging) faces[active] = validDrop ? grid(px, py, model.w[active], model.h[active]) : null;
+        if (landed) faces[step.item] = grid(step.x, step.y, step.width, step.height);
+        drawJoined(c, 6, landed ? -1 : model.selected);
+        if (hinted >= 0 && faces[hinted] != null) drawHint(c, faces[hinted], 5);
         for (int i = 0; i < COUNT; i++) {
             RectF slot = slots[i];
             boolean selected = model.selected == i && !landed;
@@ -113,16 +126,22 @@ final class PetakUmpetAssemblyRenderer {
                 c.drawLine(x - 2, y + 5, x + 8, y - 5, ink.paint);
             } else if (!(i == active && moved) && !(preview && i == step.item)) {
                 drawPiece(c, centered(slot.centerX() - 2, slot.centerY() + 2,
-                        model.w[i] * 19, model.h[i] * 19), i, 4, false);
+                        model.w[i] * 19, model.h[i] * 19), i, 4);
                 if (i == hinted) drawHint(c, slot, 12);
             }
         }
-        if (step != null && !landed) drawTarget(c, step);
-        if (preview) drawMove(c, step, t);
-        if (active >= 0 && moved) {
-            float px = sticky ? Math.round(rawX) : rawX;
-            float py = sticky ? Math.round(rawY) : rawY;
-            drawPiece(c, grid(px, py, model.w[active], model.h[active]), active, 6, true);
+        if (step != null && !landed && !(dragging && validDrop)) drawTarget(c, step);
+        if (preview && !landed) drawMove(c, step, t);
+        if (dragging && !validDrop) {
+            RectF moving = grid(px, py, model.w[active], model.h[active]);
+            if (moving.right > LEFT && moving.left < LEFT + 7 * UNIT
+                    && moving.bottom > TOP && moving.top < TOP + 7 * UNIT) {
+                // Garis putus-putus menandai posisi yang belum bisa ditempati.
+                ink.stroke(AppTheme.pick(0xFFC24932, 0xFFFF9980), 2.5f);
+                ink.paint.setPathEffect(DASH);
+                c.drawRect(moving, ink.paint);
+                ink.paint.setPathEffect(null);
+            } else drawPiece(c, moving, active, 6);
         }
     }
 
@@ -154,14 +173,9 @@ final class PetakUmpetAssemblyRenderer {
         int item = step.item;
         c.save();
         if (step.needsTurn(model)) c.rotate(-90 * between(t, .06f, .31f), cx, cy);
-        if (drag >= 1) {
-            c.restore();
-            drawPiece(c, to, item, 6, false);
-        } else {
-            drawPiece(c, centered(cx, cy, unit * model.w[item], unit * model.h[item]),
-                    item, mix(4, 6, drag), false);
-            c.restore();
-        }
+        drawPiece(c, centered(cx, cy, unit * model.w[item], unit * model.h[item]),
+                item, mix(4, 6, drag));
+        c.restore();
         if (motion.playing() && t < .95f) motion.point(c, cx, cy + 2, .82f);
     }
 
@@ -171,9 +185,10 @@ final class PetakUmpetAssemblyRenderer {
         if (gate) {
             for (int i = 0; i < COUNT; i++) {
                 PetakUmpetGuide.Step s = PetakUmpetGuide.step(i);
-                art.solid(c, 14 + (s.x - 1) * 12, 44 + (s.y - 2) * 12,
-                        s.width * 12, s.height * 12, 4, model.kind(s.item), false);
+                float x = 14 + (s.x - 1) * 12, y = 44 + (s.y - 2) * 12;
+                faces[s.item] = new RectF(x, y, x + s.width * 12, y + s.height * 12);
             }
+            drawJoined(c, 3, -1);
         } else if (session.getLevel() == 2) {
             // Pada huruf L, urutan balok dan kubus boleh berbeda dari contoh.
             Path silhouette = new Path();
@@ -188,13 +203,15 @@ final class PetakUmpetAssemblyRenderer {
             // Untuk atap, tiang, dan menara, bentuk setiap bangun merupakan bagian pola.
             drawArrangement(c, true, 40, 73, 62, 72, 22);
         }
-        ink.text(c, placed + "/" + COUNT, 40, 162, 21, 850, TEAL, true);
-        ink.text(c, "dipasang", 40, 180, 12, 750, AppTheme.pick(0xFF536C74, AppTheme.muted()), true);
-        int selected = model.selected;
-        if (!gate && selected >= 0) {
-            RectF sample = centered(37, 225, model.w[selected] * 23, model.h[selected] * 23);
-            drawPiece(c, sample, selected, 5, false);
-            ink.text(c, model.kind(selected).label(), 40, 268, 13, 850, TEAL, true);
+        if (gate) {
+            ink.text(c, placed + "/" + COUNT, 40, 162, 21, 850, TEAL, true);
+            ink.text(c, "dipasang", 40, 180, 12, 750, AppTheme.pick(0xFF536C74, AppTheme.muted()), true);
+        } else if (model.selected >= 0) {
+            int selected = model.selected;
+            ink.round(c, 1, 136, 78, 118, 14, AppTheme.pick(0xFFE2F5ED, 0xFF21453F));
+            RectF sample = centered(37, 184, model.w[selected] * 23, model.h[selected] * 23);
+            drawPiece(c, sample, selected, 5);
+            ink.text(c, model.kind(selected).label(), 40, 237, 13, 850, TEAL, true);
         }
     }
 
@@ -216,45 +233,54 @@ final class PetakUmpetAssemblyRenderer {
             maxY = Math.max(maxY, y + (target ? model.targetHeight(i) : model.h[i]));
         }
         if (maxX <= minX || maxY <= minY) return;
-        float size = Math.min(maxUnit, Math.min(width / (maxX - minX), height / (maxY - minY)));
+        float size = Math.min(maxUnit, Math.min(width / (maxX - minX + .22f),
+                height / (maxY - minY + .22f * .75f)));
         float depth = size * .22f;
         float left = cx - (size * (maxX - minX) + depth) * .5f;
         float top = cy - (size * (maxY - minY) - depth * .75f) * .5f;
-        sortByDepth(target);
-        for (int i : order) if (target || model.placed[i]) {
+        for (int i = 0; i < COUNT; i++) {
+            if (!target && !model.placed[i]) {
+                faces[i] = null;
+                continue;
+            }
             float x = left + size * (column(i, target) - minX);
             float y = top + size * (row(i, target) - minY);
             int w = target ? model.targetWidth(i) : model.w[i];
             int h = target ? model.targetHeight(i) : model.h[i];
-            art.solid(c, x, y, w * size, h * size, depth, model.kind(i), false);
+            faces[i] = new RectF(x, y, left + size * (column(i, target) + w - minX),
+                    top + size * (row(i, target) + h - minY));
         }
+        drawJoined(c, depth, -1);
     }
 
     private static RectF centered(float cx, float cy, float w, float h) {
         return new RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
     }
 
-    private void drawPiece(Canvas c, RectF face, int item, float depth, boolean selected) {
-        art.solid(c, face.left, face.top, face.width(), face.height(), depth,
+    private void drawPiece(Canvas c, RectF face, int item, float depth) {
+        // Kompensasi pergeseran perspektif tabung sehingga tepinya tepat di kisi.
+        float offset = model.kind(item) == PetakUmpetCatalog.Kind.TABUNG ? depth * .24f : 0;
+        art.solid(c, face.left - offset, face.top, face.width(), face.height(), depth,
                 model.kind(item), false);
-        if (selected) {
-            ink.stroke(TEAL, 2.5f);
-            if (model.isBalok(item) || model.kind(item) == PetakUmpetCatalog.Kind.KUBUS) {
-                c.drawRect(face, ink.paint);
-            } else {
-                ink.paint.setPathEffect(DASH);
-                c.drawRoundRect(face, 5, 5, ink.paint);
-                ink.paint.setPathEffect(null);
-            }
+    }
+
+    private void drawSelection(Canvas c, RectF face, int item) {
+        RectF outline = new RectF(face);
+        outline.inset(1.5f, 1.5f);
+        ink.stroke(TEAL, 2.5f);
+        if (model.isBalok(item) || model.kind(item) == PetakUmpetCatalog.Kind.KUBUS) {
+            c.drawRect(outline, ink.paint);
+        } else {
+            ink.paint.setPathEffect(DASH);
+            c.drawRoundRect(outline, 5, 5, ink.paint);
+            ink.paint.setPathEffect(null);
         }
     }
 
     int hit(float x, float y, boolean placing) {
-        sortByDepth(false);
         // Saat menaruh bangun, tepi petak kosong tetap milik petak itu sendiri.
         int passes = placing ? 1 : 2;
-        for (int pass = 0; pass < passes; pass++) for (int j = COUNT - 1; j >= 0; j--) {
-            int i = order[j];
+        for (int pass = 0; pass < passes; pass++) for (int i = COUNT - 1; i >= 0; i--) {
             if (!model.placed[i]) continue;
             RectF face = face(i);
             if (pass == 1) face.inset(-6, -6);

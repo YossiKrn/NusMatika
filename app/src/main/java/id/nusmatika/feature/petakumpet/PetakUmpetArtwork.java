@@ -5,6 +5,7 @@ import id.nusmatika.core.ui.DakonArtwork;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 
 /** Original 2D vector schoolyard and projected solids; no external game artwork. */
@@ -112,6 +113,35 @@ public final class PetakUmpetArtwork {
         c.drawLine(x+width,y,x+width+depth,y-rise,art.paint);c.drawLine(x+width,y,x+width,y+height,art.paint);
     }
 
+    /** Lindungi hanya muka yang benar-benar terisi, termasuk lengkung alas dan lereng atap. */
+    static void clipFront(Canvas canvas, RectF face, float depth, PetakUmpetCatalog.Kind kind) {
+        if (kind == PetakUmpetCatalog.Kind.KUBUS || kind == PetakUmpetCatalog.Kind.BALOK) {
+            canvas.clipOutRect(face);
+            return;
+        }
+        Path front = new Path();
+        float rise = depth * .75f;
+        if (kind == PetakUmpetCatalog.Kind.TABUNG) {
+            float ry = cylinderRadius(face.height(), rise);
+            front.moveTo(face.left, face.top);
+            front.lineTo(face.left, face.bottom - ry);
+            front.arcTo(face.left, face.bottom - 2 * ry, face.right, face.bottom, 180, -180, false);
+            front.lineTo(face.right, face.top);
+        } else {
+            boolean prism = kind == PetakUmpetCatalog.Kind.PRISMA;
+            front.moveTo(face.left, face.bottom);
+            front.lineTo(face.centerX() + (prism ? 0 : depth * .5f),
+                    face.top - (prism ? 0 : rise * .5f));
+            front.lineTo(face.right, face.bottom);
+        }
+        front.close();
+        canvas.clipOutPath(front);
+    }
+
+    private static float cylinderRadius(float h, float rise) {
+        return Math.min(h * .21f, Math.max(h * .145f, rise * .66f));
+    }
+
     /** Dua segitiga sejajar pada prisma. Limas hanya punya satu puncak di atas tengah alas. */
     private void roof(Canvas c,float x,float y,float w,float h,float d,float rise,
                       float stroke,boolean prism,boolean ghost){
@@ -143,7 +173,7 @@ public final class PetakUmpetArtwork {
         int side=ghost?0xFFD1DBDF:0xFF2FA383;
         int edge=ghost?0xFF99ADB5:0xFF188068;
         float left=x+d*.24f, right=left+w;
-        float ry=Math.min(h*.21f,Math.max(h*.145f,rise*.66f));
+        float ry=cylinderRadius(h,rise);
         float rim=y-rise+ry, base=y+h-ry;
         Path body=new Path();
         body.moveTo(left,rim);

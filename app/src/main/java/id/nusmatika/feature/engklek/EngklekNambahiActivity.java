@@ -7,14 +7,13 @@ import id.nusmatika.core.template.HintButton;
 import id.nusmatika.core.template.HintSheet;
 import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.LessonVoice;
-import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.GameAudio;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /** Kedua misi Nambahi memakai papan yang sama dengan soal dan progres terpisah. */
@@ -30,7 +29,8 @@ public final class EngklekNambahiActivity extends Activity
     private EngklekBoardView board;
     private EngklekFoldView preview;
     private TextView counter, previewTitle;
-    private Button fold, cellList;
+    private Button fold;
+    private LinearLayout tools;
     private Choices answers, reasons;
     private String message = "";
 
@@ -41,7 +41,7 @@ public final class EngklekNambahiActivity extends Activity
         if (level < 2 || !store.isUnlocked(level)) { finish(); return; }
         session = store.load(level);
         voice = new LessonVoice(this, null);
-        page = new LessonPage(this, "Kembali ke peta misi", this::finish);
+        page = new LessonPage(this, "Kembali ke peta level", this::finish);
         ui = page.ui;
         hint = new HintButton(this, this::showHint);
         hints = new HintSheet(this);
@@ -62,10 +62,9 @@ public final class EngklekNambahiActivity extends Activity
                 + " dari " + EngklekCatalog.count(session.level()), task.title);
         page.instruction(task.instruction);
         board = new EngklekBoardView(this, this);
-        page.add(board, 10);
-        counter = ui.text("", 14, true);
-        page.add(counter, 4);
-        if (task.editable()) addBoardTools();
+        page.lessonBoard(board, task.editable());
+        counter = page.boardCounter();
+        tools = task.editable() ? addBoardTools() : null;
         answers = reasons = null;
         if (task.kind == EngklekCatalog.JUDGE || task.kind == EngklekCatalog.GIFT) addAnswers();
         previewTitle = ui.label("Hasil lipatan");
@@ -79,8 +78,8 @@ public final class EngklekNambahiActivity extends Activity
         save();
     }
 
-    private void addBoardTools() {
-        cellList = ui.button("Daftar kotak", this::showCellList);
+    private LinearLayout addBoardTools() {
+        Button cellList = ui.button("Daftar kotak", () -> EngklekUi.showCellList(this, session, this));
         Button reset = ui.button("Pilih ulang", () -> {
             session.resetTask();
             preview.stop();
@@ -89,9 +88,9 @@ public final class EngklekNambahiActivity extends Activity
             save();
             refresh();
         });
-        page.add(session.task().kind == EngklekCatalog.OTHER_NET
-                ? ui.row(cellList, reset, ui.button("Lihat contoh", this::showSample))
-                : ui.row(cellList, reset), 8);
+        return session.task().kind == EngklekCatalog.OTHER_NET
+                ? page.boardTools(cellList, reset, ui.button("Lihat contoh", this::showSample))
+                : page.boardTools(cellList, reset);
     }
 
     private void addAnswers() {
@@ -132,20 +131,6 @@ public final class EngklekNambahiActivity extends Activity
         EngklekBoardView sample = new EngklekBoardView(this);
         sample.configure(false, session.task().reference, 0, false);
         hints.show("Contoh pola kubus", sample, () -> { });
-    }
-
-    private void showCellList() {
-        String[] labels = new String[EngklekNet.COLUMNS * EngklekNet.ROWS];
-        for (int cell = 0; cell < labels.length; cell++) {
-            labels[cell] = "" + (char) ('A' + EngklekNet.row(cell)) + (EngklekNet.column(cell) + 1)
-                    + (session.task().cuboid ? " · " + EngklekNet.width(true, cell) + " × "
-                    + EngklekNet.height(true, cell) + " satuan" : "")
-                    + (EngklekNet.contains(session.task().initial, cell) ? " · sudah tersedia"
-                    : EngklekNet.contains(session.selected(), cell) ? " · terpilih" : "");
-        }
-        new AlertDialog.Builder(this, AppTheme.dialog()).setTitle("Pilih kotak")
-                .setItems(labels, (dialog, cell) -> onCellSelected(cell))
-                .setNegativeButton("Tutup", null).show();
     }
 
     @Override public void onCellSelected(int cell) {
@@ -203,9 +188,10 @@ public final class EngklekNambahiActivity extends Activity
         board.setVisibility(task.kind == EngklekCatalog.GIFT ? View.GONE : View.VISIBLE);
         counter.setVisibility(task.editable() && !passed ? View.VISIBLE : View.GONE);
         counter.setText(Long.bitCount(mask) + " dari 6 kotak. Ketuk lagi untuk batal.");
-        if (task.editable()) {
-            cellList.setEnabled(!passed);
-            cellList.setAlpha(passed ? .38f : 1);
+        if (tools != null) {
+            tools.setVisibility(passed ? View.GONE : View.VISIBLE);
+            for (int i = 0; i < tools.getChildCount(); i++)
+                tools.getChildAt(i).setEnabled(!preview.moving());
         }
         if (answers != null) {
             answers.lock(passed);

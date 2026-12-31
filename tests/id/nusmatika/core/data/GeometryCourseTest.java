@@ -22,7 +22,28 @@ public final class GeometryCourseTest {
         @Override public String progressTitle(int stage){return "saved-stage-"+stage;}
         @Override public void restartSession(int stage){restarted|=1<<stage;sessions|=1<<stage;finished&=~(1<<stage);}
     }
+    private static void checkMapActions(int count) {
+        Stages levels = new Stages();
+        verify("Mulai".equals(levels.mapAction(0)), "A new player starts on the first node");
+        verify("Terkunci".equals(levels.mapAction(1)), "No action on a locked node");
+        for (int i = 0; i < count; i++) {
+            String label = i == 0 ? "Mulai" : "Lanjut";
+            verify(label.equals(levels.mapAction(i)), "Action as soon as level " + i + " unlocks");
+            levels.sessions |= 1 << i;
+            verify(label.equals(levels.mapAction(i)), "Opening a level alone must not change its action");
+            levels.completed |= 1 << i;
+            levels.finished |= 1 << i;
+            verify("Ulangi".equals(levels.mapAction(i)), "Replay completed level " + i);
+        }
+        int last = count - 1;
+        levels.sessions = 0;
+        verify("Ulangi".equals(levels.mapAction(last)), "Completion survives a missing snapshot");
+        levels.restartSession(last);
+        verify("Lanjut".equals(levels.mapAction(last)), "Resume an unfinished replay without losing work");
+    }
     public static void main(String[] arguments) {
+        checkMapActions(3);
+        checkMapActions(4);
         verify(GeometryLevelStore.MISSION_COUNT == 4, "Four geometry missions");
         for (boolean petak : new boolean[]{true,false}) {
             Stages phases = new Stages();
@@ -36,6 +57,7 @@ public final class GeometryCourseTest {
             for (int stage=0; stage<nodes.length; stage++) {
                 int node = nodes[stage];
                 verify(map.currentLevel() == node && map.isUnlocked(node), "Current mission opens in order");
+                verify((node == 0 ? "Mulai" : "Lanjut").equals(map.mapAction(node)), "Action follows mission, not snapshot");
                 verify(map.lessonStage(node) == stage, "Resume existing stored stage " + stage);
                 verify(!map.isUnlocked(node+1), "No skipping missions");
                 if (petak) {
@@ -54,6 +76,7 @@ public final class GeometryCourseTest {
             }
             int all = phases.completed;
             verify(map.currentLevel()==3 && map.isCompleted(3), "End of path remains playable");
+            verify("Ulangi".equals(map.mapAction(3)), "Finish both shapes before replaying final mission");
             map.restartSession(4);
             verify(phases.restarted == 0, "No replay of missing missions");
             map.restartSession(2);

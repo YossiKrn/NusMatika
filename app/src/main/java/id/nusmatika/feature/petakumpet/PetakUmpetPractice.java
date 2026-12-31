@@ -13,11 +13,9 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.graphics.Rect;
-import android.view.Gravity;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import android.widget.TextView;
 
 /** Pada Niteni anak memulai setiap contoh. Pada Nirokke anak mengerjakan sendiri. */
 final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
@@ -26,6 +24,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
     private final LessonPage page;
     private final GameUi ui;
     private final PetakUmpetCoach coach;
+    private TextView instruction;
     private final PetakUmpetControls controls;
     private final boolean demo;
     private final NiteniPopup tutorial;
@@ -48,7 +47,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
         ui = page.ui;
         demo = session.isDemo();
         tutorial = demo ? new NiteniPopup(activity, page) : null;
-        coach = new PetakUmpetCoach(activity, ui);
+        coach = demo ? new PetakUmpetCoach(activity, ui) : null;
         this.controls = controls;
     }
 
@@ -67,7 +66,11 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
         if (search && challenge) phase += "  ·  " + current + " dari 6 ditemukan";
         else if (search || build) phase += "  ·  " + (current + 1) + " dari 6";
         page.title(phase, task);
-        page.add(coach, 9);
+        if (demo) page.add(coach, 9);
+        else {
+            instruction = page.instruction("");
+            instruction.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        }
         page.primaryEnabled(true);
         if (search) search();
         else if (build) build();
@@ -84,37 +87,15 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
         }
     }
 
-    /** Sisakan ruang untuk baki temuan di layar pendek, termasuk saat peragaan otomatis. */
-    private void addArena(View arena) {
-        page.add(arena, 10);
-        arena.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            @Override public void onLayoutChange(View v, int l, int t, int r, int b,
-                    int oldL, int oldT, int oldR, int oldB) {
-                if (b <= t || r <= l || !(v.getParent() instanceof View)) return;
-                View body = (View) v.getParent();
-                if (!(body.getParent() instanceof ScrollView)) return;
-                ScrollView scroll = (ScrollView) body.getParent();
-                if (scroll.getHeight() <= 0) return;
-                v.removeOnLayoutChangeListener(this);
-                int room = Math.max(ui.dp(224), scroll.getHeight() - t - ui.dp(10));
-                if (b - t <= room) return;
-                LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) v.getLayoutParams();
-                p.width = Math.round((r - l) * (float) room / (b - t));
-                p.gravity = Gravity.CENTER_HORIZONTAL;
-                v.post(() -> { if (v.getParent() == body) v.setLayoutParams(p); });
-            }
-        });
-    }
-
     private void line(String text) {
         script = text;
-        coach.show(text);
+        instruction.setText(text);
         controls.voice.say(text);
     }
 
     private void search() {
         scene = new PetakUmpetSceneView(activity, session, ui.regular, this::find);
-        addArena(scene);
+        page.lessonBoard(scene, false);
         if (demo) {
             script = PetakUmpetGuide.searchLine(session.getLevel(), session.nextItem());
             scene.setContentDescription(script);
@@ -122,7 +103,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
         }
         if (session.allowsFreeSearch()) {
             // Petunjuk lokasi hanya muncul bila diminta, dan berakhir setelah satu temuan.
-            coach.show("Ketuk bangun yang kamu lihat. Urutannya bebas!");
+            instruction.setText("Ketuk bangun yang kamu lihat. Urutannya bebas!");
             controls.voice.restoreGuide(0);
             page.hidePrimary();
         } else {
@@ -161,7 +142,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
     private void build() {
         model = PetakUmpetGuide.build(session.built());
         board = new PetakUmpetAssemblyView(activity, model, session, ui.regular, false, this);
-        addArena(board);
+        page.lessonBoard(board, false);
         PetakUmpetGuide.Step step = PetakUmpetGuide.step(session.built());
         if (demo) {
             script = step.example;
@@ -178,7 +159,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
         else if (!ValueAnimator.areAnimatorsEnabled()) {
             page.primary("Petunjuk", () -> {
                 String tip = "Ketuk petak bergaris hijau untuk menaruh bangun yang ditandai.";
-                coach.show(tip);
+                instruction.setText(tip);
                 controls.voice.say(tip);
             });
         } else page.primary("Lihat gerakan", () -> {
@@ -192,7 +173,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
     private void playExample() {
         if (stopped || demonstrating) return;
         waitingForNext = false;
-        coach.removeCallbacks(showNext);
+        if (demo) coach.removeCallbacks(showNext);
         tutorial.clear();
         demonstrating = true;
         controls.voice.say(script);
@@ -261,7 +242,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
         model = PetakUmpetGuide.build(PetakUmpetGuide.COUNT);
         board = new PetakUmpetAssemblyView(activity, model, session, ui.regular, true, this);
         board.setContentDescription("Gerbang dari kubus dan balok. Tiang berada di atas kaki gerbang.");
-        page.add(board, 10);
+        page.lessonBoard(board, false);
         if (demo) {
             script = "Ada satu balok tegak di kiri dan satu di kanan. Aku pilih dua balok.";
             sampleCount = ui.number("Jumlah balok tegak", "", "").lock(true);
@@ -271,7 +252,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
             page.add(sampleReason);
         } else {
             script = "Berapa balok yang berdiri tegak? Ketik jumlahnya dan ceritakan caramu menghitung.";
-            coach.show(script);
+            instruction.setText(script);
             controls.voice.say(R.raw.petak_tegak);
             new PetakUmpetAnswerForm(activity, page, session).show(() -> {
                 if (session.finishPractice(Integer.parseInt(session.getPracticeAnswer()))) {
@@ -332,16 +313,16 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
         if (waitingForNext) coach.postDelayed(showNext, 900);
         if (tutorial != null) tutorial.resume();
         if (typing != null) typing.resume();
-        coach.resume(!ValueAnimator.areAnimatorsEnabled());
+        if (demo) coach.resume(!ValueAnimator.areAnimatorsEnabled());
         if (scene != null) scene.resume();
         if (board != null) board.resume();
     }
     void pause() {
         if (stopped) return;
-        coach.removeCallbacks(showNext);
+        if (demo) coach.removeCallbacks(showNext);
         if (tutorial != null) tutorial.pause();
         if (typing != null) typing.pause();
-        coach.pause();
+        if (demo) coach.pause();
         if (scene != null) scene.pause();
         if (board != null) board.pause();
     }
@@ -354,7 +335,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
     void stop() {
         if (stopped) return;
         stopped = true;
-        coach.removeCallbacks(showNext);
+        if (demo) coach.removeCallbacks(showNext);
         if (tutorial != null) tutorial.clear();
         if (typing != null) {
             ValueAnimator previous = typing;
@@ -362,6 +343,6 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
             previous.cancel();
         }
         stopArena();
-        coach.release();
+        if (demo) coach.release();
     }
 }
