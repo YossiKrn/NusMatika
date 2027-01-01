@@ -44,7 +44,7 @@ public final class RaniArtwork {
     private static final Path TEETH = path("M-8 .4 Q.5 3 8 -.6 C6 3 0 4 -5 2.7 Q-7 2 -8 .4Z");
     private static final Path TONGUE = path("M-3 8 Q0 4 6 5.7 Q2 10 -3 8Z");
 
-    private void head(Canvas c, float down, float shut, float cheer, float bounce, float sway) {
+    void head(Canvas c, float down, float shut, float cheer, float bounce, float sway) {
         for (int side = -1; side <= 1; side += 2) {
             int save = c.save();
             c.scale(side, 1);
@@ -130,7 +130,7 @@ public final class RaniArtwork {
         c.restoreToCount(save);
     }
 
-    private void shirt(Canvas c) {
+    void shirt(Canvas c) {
         shape(c, paint, TEE_BODY, TEE);
         shape(c, paint, HEM, TRIM);
         shape(c, paint, COLLAR, 0xFF7DE3C9);
@@ -147,7 +147,7 @@ public final class RaniArtwork {
             + "L-11 7 Q-16 7 -16 2Z");
     private static final Path CUFF = path("M-7 -12 Q0 -10 7 -12 L7 -3 Q1 -2 -7 -3Z");
 
-    private void shoe(Canvas c, float x, float y, float angle) {
+    void shoe(Canvas c, float x, float y, float angle) {
         int save = c.save();
         c.translate(x, y);
         c.rotate(angle);

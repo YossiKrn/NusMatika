@@ -20,7 +20,7 @@ public enum LessonCharacter {
         public final LessonCharacter who;
         private final long start = SystemClock.uptimeMillis();
         private final RectF destination = new RectF();
-        private RaniArtwork rani;
+        private RaniOrigamiArtwork rani;
         private RakaDetectiveArtwork raka;
         private BaraTutor bara;
         private TariMapArtwork tari;
@@ -33,7 +33,7 @@ public enum LessonCharacter {
                     tari = TariMapArtwork.loadForLesson(context.getAssets());
                     break;
                 case RANI:
-                    rani = new RaniArtwork();
+                    rani = new RaniOrigamiArtwork();
                     break;
                 case RAKA:
                     try {
@@ -74,11 +74,7 @@ public enum LessonCharacter {
                     }
                     break;
                 case RANI:
-                    // Rani menghadap teks. Sisakan ruang untuk tangan dan sepatu.
-                    float size = Math.min(box.width() / 118f, box.height() / (RaniArtwork.HEIGHT + 20));
-                    c.translate(x, y + size * 80);
-                    c.scale(-size, size);
-                    rani.draw(c, time % 8800L / 1000f, 0);
+                    rani.draw(c, box, time, reduced);
                     break;
                 case RAKA:
                     if (raka != null) {

@@ -16,6 +16,15 @@ area aman layar, dan papan ketik sudah diurus template.
 
 Template peta level tetap di `core/peta/`.
 
+## Pendamping Engklek
+
+`LessonCharacter.RANI` menampilkan Rani melipat topi kertas di samping soal, di tutorial, dan di petunjuk.
+Saat animasi Android dimatikan, Rani memegang topi yang sudah jadi. Peta dan papan Engklek tetap memakai pose melompat.
+
+![Pratinjau Rani melipat topi kertas](screenshots/rani-origami.gif)
+
+Pratinjau ini hanya untuk dokumentasi. Aplikasi menggambar Rani dan kertas langsung di kanvas Android.
+
 ## Contoh lengkap
 
 ```java
@@ -23,6 +32,7 @@ package id.nusmatika.feature.namapermainan;
 
 import id.nusmatika.core.template.AnswerField;
 import id.nusmatika.core.template.Choices;
+import id.nusmatika.core.karakter.LessonCharacter;
 import id.nusmatika.core.template.LessonPage;
 
 import android.app.Activity;
@@ -36,7 +46,7 @@ public final class ContohActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        page = new LessonPage(this, "Kembali ke peta", this::finish);
+        page = new LessonPage(this, "Kembali ke peta", this::finish, LessonCharacter.RANI);
         tampilkan();
     }
     private void tampilkan() {
