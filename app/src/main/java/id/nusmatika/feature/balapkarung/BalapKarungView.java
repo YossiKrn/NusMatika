@@ -1,8 +1,6 @@
 package id.nusmatika.feature.balapkarung;
 
 import id.nusmatika.core.ui.AppTheme;
-import id.nusmatika.core.karakter.BaraTutor;
-import id.nusmatika.core.karakter.CharacterMotion;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameStyle;
 
@@ -16,7 +14,7 @@ import java.util.Collections;
 /** Niteni (segitiga JKW, lalu balapan untuk diamati) dan Nambahi. */
 final class BalapKarungView extends BalapCanvas {
     private final BalapKarungSession session;
-    private static final RectF INTRO_TRIANGLE=new RectF(16,142,344,558),EXAMPLE_TRIANGLE=new RectF(16,200,344,558);
+    private static final RectF INTRO_TRIANGLE=new RectF(16,208,344,650),EXAMPLE_TRIANGLE=new RectF(16,268,344,596);
     private final TebakJuaraSession race;
     private final RaceTrack track;
     private final JkwTriangleArtwork triangle;
@@ -31,8 +29,8 @@ final class BalapKarungView extends BalapCanvas {
     private TutorialPage page,leaving;
     private final RectF triangleBounds=new RectF();
 
-    BalapKarungView(Context context,BalapKarungSession session,TebakJuaraSession race,BaraTutor bara,Host host){
-        super(context,bara,host);this.session=session;this.race=race;
+    BalapKarungView(Context context,BalapKarungSession session,TebakJuaraSession race,Host host){
+        super(context,host);this.session=session;this.race=race;
         track=new RaceTrack(art);triangle=new JkwTriangleArtwork(context);
     }
     private boolean correct(){return session.getFeedback()==BalapKarungSession.Feedback.CORRECT;}
@@ -127,7 +125,6 @@ final class BalapKarungView extends BalapCanvas {
         String title=stage==0?"Kenali balap karung":stage==2?"Caramu sendiri":"Selesai!";
         GameStyle.title(c,art,title,16,112,328);
         if(stage==3){
-            bara.draw(c,new RectF(74,190,286,450),animationMillis,reduced,BaraTutor.CHEER);
             if(session.isLevelComplete()){
                 art.text(c,"Level "+(session.getLevel()+1)+" selesai",180,487,22,850,AppTheme.text(),true);
                 art.text(c,stageName+" tuntas!",180,521,17,800,AppTheme.pick(0xFF3C8A00, 0xFF9DE55C),true);
@@ -135,37 +132,32 @@ final class BalapKarungView extends BalapCanvas {
             }
         }else if(stage==0)drawWatching(c,reduced);
         else{
-            CharacterMotion.Cue cue=correct()?CharacterMotion.Cue.CORRECT
-                    :session.getFeedback()==BalapKarungSession.Feedback.INCORRECT?CharacterMotion.Cue.RETRY
-                    :CharacterMotion.Cue.IDLE;
-            int mood=correct()?BaraTutor.SURPRISE
-                    :cue==CharacterMotion.Cue.RETRY?BaraTutor.PUZZLED
-                    :BaraTutor.COUNT;
-            bara.draw(c,new RectF(19,126,161,198),animationMillis,reduced,mood);
+            drawBubble(c, 64);
+            String response = correct() ? "Benar!" : session.wrongPartMessage();
+            if (response.isEmpty()) {
+                guideLine(c, "Tulis cara menghitung", 157, 15, AppTheme.text());
+                guideLine(c, "dan pilih satuannya.", 177, 15, AppTheme.text());
+            } else {
+                GameStyle.message(c, art, Collections.singletonList(response), 144, 145, 192, 34, correct());
+            }
             drawStory(c,session.getQuestion().story,16,235,328);
             GameStyle.label(c,art,"Caramu menghitung",16,337);
             GameStyle.field(c,art,16,352,328,182,AppTheme.line());
             GameStyle.label(c,art,"Jawaban",16,583);drawAnswerBox(c);
-            message(c,147,155,34);
         }
         c.restoreToCount(layer);
     }
     private void drawWatching(Canvas c,boolean reduced){
         boolean result=race.getPhase()==TebakJuaraSession.Phase.RESULT;
-        bara.draw(c,new RectF(19,126,161,198),animationMillis,reduced,!result?BaraTutor.LISTEN:race.won()?BaraTutor.CHEER:BaraTutor.PUZZLED);
-        art.text(c,"Amati data tiap pemain",157,160,12.5f,GameStyle.BOLD,AppTheme.muted(),false);
-        if(result)GameStyle.message(c,art,Collections.singletonList(race.resultMessage()),147,170,197,22,race.won());
-        else art.text(c,track.status(race),157,185,18,GameStyle.BOLD,AppTheme.text(),false);
+        drawBubble(c, 66);
+        guideLine(c, "Amati data tiap pemain", 152, 13, AppTheme.muted());
+        if(result)GameStyle.message(c,art,Collections.singletonList(race.resultMessage()),144,162,192,26,race.won());
+        else guideLine(c, track.status(race), 179, 17, AppTheme.text());
         track.draw(c,race,animationMillis,reduced);
         GameStyle.label(c,art,result?"Waktu paling sedikit jadi juara":race.getPick()<0?"Ketuk salah satu pemain":"Siapa yang sampai duluan?",16,574);
         track.drawNames(c,race,pressed);
     }
     private void raceChanged(){host.onSessionChanged();sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);invalidate();}
-    /** Pesan benar atau salah di samping Bara. */
-    private void message(Canvas c,float x,float y,float height){
-        String text=correct()?"Benar!":session.wrongPartMessage();
-        if(!text.isEmpty())GameStyle.message(c,art,Collections.singletonList(text),x,y,344-x,height,correct());
-    }
     private void drawTutorial(Canvas c){
         JkwTutorialMotion.Frame frame=tutorialFrame();
         TutorialPage now=tutorialPage(),old=leaving==null?now:leaving;
@@ -218,14 +210,21 @@ final class BalapKarungView extends BalapCanvas {
             GameStyle.title(c,art,text.title,16,112,328);
             c.restoreToCount(layer);
         }
-        if(story>0&&!text.story.isEmpty()){
-            int layer=fade(c,132,204,story);wrapped(c,text.story,16,151,328,GameStyle.WRITING,22,GameStyle.REGULAR);c.restoreToCount(layer);
+        if (story > 0 && !text.story.isEmpty()) {
+            int layer = fade(c, 203, 275, story);
+            wrapped(c, text.story, 16, 222, 328, GameStyle.WRITING, 21, GameStyle.REGULAR);
+            c.restoreToCount(layer);
         }
-        if(visible==Integer.MAX_VALUE){
-            int layer=fade(c,560,610,heading);typed(c,text.instruction,visible,16,580,GameStyle.WRITING,22,GameStyle.REGULAR);c.restoreToCount(layer);
-        }else typed(c,text.instruction,visible,16,580,GameStyle.WRITING,22,GameStyle.REGULAR);
-        if(calculation>0&&!text.calculation.isEmpty()){
-            int layer=fade(c,608,662,calculation);typed(c,text.calculation,text.calculation.length(),16,628,15,22,850);c.restoreToCount(layer);
+        if (visible > 0) {
+            int layer = fade(c, 125, 200, visible == Integer.MAX_VALUE ? heading : 1);
+            drawBubble(c, 64);
+            typed(c, text.instruction, visible, 148, 157, 14, 20, GameStyle.REGULAR);
+            c.restoreToCount(layer);
+        }
+        if (calculation > 0 && !text.calculation.isEmpty()) {
+            int layer = fade(c, 598, 662, calculation);
+            typed(c, text.calculation, text.calculation.length(), 16, 620, 16, 22, GameStyle.BOLD);
+            c.restoreToCount(layer);
         }
     }
     /** Contoh terakhir memudar seluruhnya sebelum lintasan balap muncul. */

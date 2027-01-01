@@ -1,5 +1,6 @@
 package id.nusmatika.core.template;
 
+import id.nusmatika.core.karakter.LessonCharacter;
 import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameStyle;
@@ -28,6 +29,8 @@ import android.widget.TextView;
 // kerangka halaman soal
 public final class LessonPage {
     public final GameUi ui;
+    public final LessonCharacter.Artwork character;
+    private LessonGuide guide;
     private final Activity activity;
     private final FrameLayout safe;
     private final LinearLayout bar;
@@ -41,17 +44,29 @@ public final class LessonPage {
     // agar papan tidak menyusut saat pesan muncul
     private boolean keepMessageSpace;
 
-    public LessonPage(Activity activity, String closeDescription, Runnable onClose) {
+    /** Margin luar untuk layar lebar. Tiap papan menyisakan 16 dp lagi di dalam kolom. */
+    public static FrameLayout.LayoutParams columnParams(Context context) {
+        int width = context.getResources().getConfiguration().screenWidthDp;
+        float density = context.getResources().getDisplayMetrics().density;
+        int extra = Math.round((LessonLayout.sideMargin(width) - 16) * density);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, -1);
+        params.leftMargin = params.rightMargin = extra;
+        return params;
+    }
+
+    public LessonPage(Activity activity, String closeDescription, Runnable onClose, LessonCharacter who) {
+        character = who.load(activity);
         this.activity = activity;
         ui = new GameUi(activity);
         safe = new FrameLayout(activity);
         safe.setBackgroundColor(AppTheme.background());
         LinearLayout column = vertical();
-        safe.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        safe.addView(column, columnParams(activity));
         fitSystemBars();
 
+        int margin = ui.dp(16);
         bar = ui.row();
-        bar.setPadding(ui.dp(4), 0, ui.dp(16), 0);
+        bar.setPadding(margin - ui.dp(12), 0, margin, 0);
         column.addView(bar, new LinearLayout.LayoutParams(-1, ui.dp(54)));
         Button close = ui.plainButton("×", onClose);
         close.setContentDescription(closeDescription);
@@ -71,13 +86,13 @@ public final class LessonPage {
         });
         column.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         body = vertical();
-        body.setPadding(ui.dp(16), ui.dp(5), ui.dp(16), ui.dp(16));
+        body.setPadding(margin, ui.dp(5), margin, ui.dp(16));
         body.setFocusableInTouchMode(true);
         body.setClipToPadding(false);
         scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
 
         LinearLayout footer = vertical();
-        footer.setPadding(ui.dp(16), ui.dp(5), ui.dp(16), ui.dp(12));
+        footer.setPadding(margin, ui.dp(5), margin, ui.dp(12));
         column.addView(footer, new LinearLayout.LayoutParams(-1, -2));
         message = ui.text("", GameStyle.MESSAGE, true);
         message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -106,6 +121,7 @@ public final class LessonPage {
         // Naik dulu selagi isinya masih ada, agar halaman yang lebih pendek tidak memantul ke bawah.
         if (toTop) scroll.scrollTo(0, 0);
         writing = null;
+        guide = null;
         keepMessageSpace = false;
         showMessage();
         int firstAction = bar.indexOfChild(track) + 1;
@@ -123,23 +139,21 @@ public final class LessonPage {
         add(ui.text(title, GameStyle.TITLE, true), 4);
     }
     public TextView instruction(String text) {
-        TextView instruction = ui.text(text, GameStyle.WRITING, false);
-        add(instruction, 5);
-        return instruction;
+        guide = new LessonGuide(ui, character, text);
+        add(guide, 7);
+        return guide.words;
     }
 
     /** Papan dengan rasio sendiri. Ukur sekali agar tidak bergeser saat siswa mendapat umpan balik. */
     public void lessonBoard(View board, boolean withTools) {
-        add(board, 10);
+        add(board, 8);
         board.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override public void onLayoutChange(View v, int l, int t, int r, int b,
                     int oldL, int oldT, int oldR, int oldB) {
                 if (b <= t || r <= l || scroll.getHeight() <= 0) return;
                 v.removeOnLayoutChangeListener(this);
-                int room = Math.max(0, scroll.getHeight() - t - ui.dp(withTools ? 92 : 12));
-                // Biarkan halaman bergulir sebelum bidang sentuh menjadi terlalu kecil.
-                int fit = Math.round((r - l) * (float) room / (b - t));
-                int width = Math.min(ui.dp(460), Math.max(ui.dp(300), fit));
+                int room = scroll.getHeight() - t - ui.dp(withTools ? 92 : 12);
+                int width = LessonLayout.boardWidth(r - l, b - t, room, v.getResources().getDisplayMetrics().density);
                 if (width >= r - l) return;
                 v.post(() -> {
                     if (v.getParent() != body) return;
@@ -226,6 +240,8 @@ public final class LessonPage {
     public void wrong(String text) { say(text, GameStyle.WRONG_PAPER, GameStyle.WRONG_INK); }
     public void clearMessage() { say("", 0, 0); }
     private void say(String text, int paper, int ink) {
+        character.feedback(paper == GameStyle.RIGHT_PAPER, paper == GameStyle.WRONG_PAPER);
+        if (guide != null) guide.portrait.invalidate();
         message.setText(text);
         message.setTextColor(ink);
         message.setBackground(ui.shape(paper, 0, GameStyle.MESSAGE_RADIUS));
@@ -237,7 +253,10 @@ public final class LessonPage {
     }
 
     // gulir ke elemen
-    public void scrollTo(View view) { scroll.smoothScrollTo(0, view.getTop()); }
+    public void scrollTo(View view) {
+        View row = guide != null && view == guide.words ? guide : view;
+        scroll.smoothScrollTo(0, row.getTop());
+    }
     public void hideKeyboard() {
         View focused = activity.getCurrentFocus();
         if (focused != null) ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE))

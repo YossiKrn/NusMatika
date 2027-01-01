@@ -1,7 +1,7 @@
 package id.nusmatika.feature.kelereng;
 
+import id.nusmatika.core.karakter.LessonCharacter;
 import id.nusmatika.core.ui.AppTheme;
-import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.ui.GameAudio;
 import id.nusmatika.core.template.AnswerField;
 import id.nusmatika.core.template.Choices;
@@ -31,7 +31,6 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     private LessonVoice voice;
     private GameUi ui;
     private KelerengBoard board;
-    private KelerengGuide guide;
     private HintButton hint;
     private HintSheet hints;
     private boolean demonstrated;
@@ -46,12 +45,12 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         int level=getIntent().getIntExtra("level",0);
         if(!store.isUnlocked(level)){finish();return;}
         lesson=store.load(level);
-        page=new LessonPage(this,"Kembali ke jalur",this::finish);
+        page=new LessonPage(this,"Kembali ke jalur",this::finish, LessonCharacter.BARA);
         if(level==0 && !lesson.finished)tutorial=new NiteniPopup(this,page);
         ui=page.ui;
         voice=new LessonVoice(this, null);
         board=new KelerengBoard(this,ui.bold,lesson,this);
-        hint=new HintButton(this,this::showHint);hints=new HintSheet(this);
+        hint=new HintButton(this,this::showHint);hints=new HintSheet(this, page.character);
         if(lesson.finished)celebrate();else render(true);
     }
     private void render(boolean toTop){
@@ -86,9 +85,9 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         // Angka baru di level terakhir belum punya rekaman.
         voice.guide(lesson.level==3 && lesson.worksheet()?"":instruction);
         page.title(stage+" · "+counter,title);
-        if(lesson.level!=0)page.instruction(instruction);
-        page.add(board,12);board.sync();
         if(lesson.level==0)addNarration(instruction);
+        else page.instruction(instruction);
+        page.add(board,8);board.sync();
         if(lesson.level==0 && lesson.page==1 && s.hit){
             page.add(ui.button("Ulangi sentilan",()->{
                 if(board.playing())return;
@@ -146,9 +145,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
         page.addHeaderAction(voice.speaker(ui));
         voice.guide(spoken);
         page.title(KelerengLesson.STAGES[lesson.level]+" · "+(lesson.page+1)+"/"+lesson.steps.length,"Bidik dan ukur");
-        if(guide==null)guide=new KelerengGuide(this,ui);
-        guide.say(text,s.correct?BaraTutor.CHEER:note.isEmpty()?BaraTutor.LISTEN:BaraTutor.PUZZLED);
-        page.add(guide,6);
+        page.instruction(text);
         page.add(board,8);board.sync();
         if(step==KelerengLesson.Guide.READ){
             int[] values=lesson.degreeChoices();
@@ -178,10 +175,12 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
     }
 
     private void addNarration(String words){
-        TextView caption=ui.text(words,16,false);page.add(caption,12);
+        TextView caption=page.instruction(words);
         if(!ValueAnimator.areAnimatorsEnabled() || ((android.view.accessibility.AccessibilityManager)
                 getSystemService(ACCESSIBILITY_SERVICE)).isTouchExplorationEnabled())return;
+        caption.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_NONE);
         caption.setContentDescription(words);
+        int ink = caption.getCurrentTextColor();
         caption.setTextColor(Color.TRANSPARENT);
         caption.post(new Runnable(){
             final long start=SystemClock.uptimeMillis();
@@ -189,7 +188,7 @@ public final class KelerengActivity extends Activity implements KelerengBoard.Li
                 if(!caption.isAttachedToWindow())return;
                 int n=(int)Math.min(words.length(),(SystemClock.uptimeMillis()-start)/27+1);
                 android.text.SpannableString spans=new android.text.SpannableString(words);
-                spans.setSpan(new android.text.style.ForegroundColorSpan(AppTheme.text()),0,n,0);
+                spans.setSpan(new android.text.style.ForegroundColorSpan(ink),0,n,0);
                 caption.setText(spans);
                 if(n<words.length())caption.postDelayed(this,27);
             }

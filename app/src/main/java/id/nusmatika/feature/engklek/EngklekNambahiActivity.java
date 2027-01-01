@@ -1,5 +1,6 @@
 package id.nusmatika.feature.engklek;
 
+import id.nusmatika.core.karakter.LessonCharacter;
 import id.nusmatika.core.peta.LearningCourse;
 import id.nusmatika.core.template.Choices;
 import id.nusmatika.core.template.GameUi;
@@ -41,10 +42,10 @@ public final class EngklekNambahiActivity extends Activity
         if (level < 2 || !store.isUnlocked(level)) { finish(); return; }
         session = store.load(level);
         voice = new LessonVoice(this, null);
-        page = new LessonPage(this, "Kembali ke peta level", this::finish);
+        page = new LessonPage(this, "Kembali ke peta level", this::finish, LessonCharacter.RANI);
         ui = page.ui;
         hint = new HintButton(this, this::showHint);
-        hints = new HintSheet(this);
+        hints = new HintSheet(this, page.character);
         render();
     }
 

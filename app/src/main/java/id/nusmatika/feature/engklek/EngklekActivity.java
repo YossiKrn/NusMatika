@@ -1,5 +1,6 @@
 package id.nusmatika.feature.engklek;
 
+import id.nusmatika.core.karakter.LessonCharacter;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
@@ -44,7 +45,7 @@ public final class EngklekActivity extends Activity implements EngklekArenaView.
         if (stage < 0 || stage > 1 || !store.isUnlocked(stage)) { finish(); return; }
         session = store.load(stage);
         voice = new LessonVoice(this, null);
-        page = new LessonPage(this, "Kembali ke peta level", this::finish);
+        page = new LessonPage(this, "Kembali ke peta level", this::finish, LessonCharacter.RANI);
         if (stage == 0) tutorial = new NiteniPopup(this, page);
         render();
     }

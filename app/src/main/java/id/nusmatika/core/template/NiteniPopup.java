@@ -1,5 +1,6 @@
 package id.nusmatika.core.template;
 
+import id.nusmatika.core.karakter.LessonCharacter;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.graphics.Path;
@@ -20,6 +21,7 @@ public final class NiteniPopup {
     private final Activity activity;
     private final LessonPage page;
     private final GameUi ui;
+    private final LessonCharacter.Artwork character;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable showMessage = this::open;
     private NiteniStep step;
@@ -29,9 +31,16 @@ public final class NiteniPopup {
     private Shape shape;
     private boolean resumed, closing;
 
-    public NiteniPopup(Activity activity) { this(activity, null); }
+    public NiteniPopup(Activity activity, LessonCharacter.Artwork character) {
+        this(activity, null, character);
+    }
 
     public NiteniPopup(Activity activity, LessonPage page) {
+        this(activity, page, page.character);
+    }
+
+    private NiteniPopup(Activity activity, LessonPage page, LessonCharacter.Artwork character) {
+        this.character = character;
         this.activity = activity;
         this.page = page;
         ui = page == null ? new GameUi(activity) : page.ui;
@@ -96,7 +105,9 @@ public final class NiteniPopup {
         handler.removeCallbacks(showMessage);
         if (!resumed || step == null || spotlight != null || activity.isFinishing() || activity.isDestroyed()) return;
         if (page != null) page.showTutorial(true);
-        spotlight = new NiteniSpotlight(ui, target, step, shape, this::accept);
+        View portrait = character.who == LessonCharacter.BARA
+                ? new NiteniCat(activity) : character.portrait(activity);
+        spotlight = new NiteniSpotlight(ui, target, step, shape, this::accept, portrait);
         ViewGroup root = activity.findViewById(android.R.id.content);
         root.addView(spotlight, new ViewGroup.LayoutParams(-1, -1));
         enable(true);

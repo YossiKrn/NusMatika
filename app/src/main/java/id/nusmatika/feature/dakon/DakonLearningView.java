@@ -1,8 +1,8 @@
 package id.nusmatika.feature.dakon;
 
 import id.nusmatika.core.ui.AppTheme;
-import id.nusmatika.core.karakter.BaraTutor;
-import id.nusmatika.core.karakter.CharacterMotion;
+import id.nusmatika.core.karakter.LessonCharacter;
+import id.nusmatika.core.template.GuideBubble;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameStyle;
 import id.nusmatika.core.ui.LessonProgressFill;
@@ -40,7 +40,9 @@ public final class DakonLearningView extends View {
     private final DakonArtwork art;
     private final LessonProgressFill progressFill = new LessonProgressFill();
     private final Paint wrappingPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final BaraTutor bara;
+    final LessonCharacter.Artwork character;
+    private final GuideBubble bubble = new GuideBubble();
+    private final RectF guideArea = new RectF(16, 119, 72, 193);
     private long animationTick=SystemClock.uptimeMillis(), animationMillis;
     private boolean running=true;
     /** Lubang yang baru salah diketuk; ditandai merah sebentar. */
@@ -55,7 +57,7 @@ public final class DakonLearningView extends View {
         super(context);
         this.session=session;this.host=host;
         art=new DakonArtwork(context);
-        bara=new BaraTutor(context);
+        character = LessonCharacter.TARI.load(context);
         setBackgroundColor(AppTheme.background());
         setSoundEffectsEnabled(false);
         // This scrolling surface can exceed the screen height when the keyboard
@@ -72,7 +74,7 @@ public final class DakonLearningView extends View {
         return animationMillis;
     }
     void setRunning(boolean value){animationTime();running=value;if(value)invalidate();}
-    void release(){running=false;}
+    void release(){running=false;character.release();}
     float designScale(){return getWidth()/360f;}
     boolean boardVisible(){return !session.isWorksheet()&&!session.isComplete();}
     boolean threeOperandTools(){return boardVisible()&&session.operandCount()==3;}
@@ -137,16 +139,17 @@ public final class DakonLearningView extends View {
         if(hint)eyebrow=eyebrow.replace(" / ","/");
         GameStyle.small(canvas,art,eyebrow,16,76,328);
         GameStyle.title(canvas,art,heading,16,112,328);
-        CharacterMotion.Cue cue=session.isComplete()?CharacterMotion.Cue.COMPLETE
-                :session.isFeedbackCorrect()?CharacterMotion.Cue.CORRECT
-                :session.feedback().isEmpty()?CharacterMotion.Cue.IDLE:CharacterMotion.Cue.RETRY;
-        int mood=cue==CharacterMotion.Cue.RETRY?BaraTutor.SAD:
-                session.getLevel()==1?BaraTutor.THINK:BaraTutor.LISTEN;
-        bara.draw(canvas,new RectF(19,116,161,198),elapsed,reduced,mood);
-        if(!session.isComplete()){
-            List<String> instruction=lines(session.instruction(),191,14);
-            float top=156-(Math.min(4,instruction.size())*18)/2f;
-            drawWrapped(canvas,session.instruction(),153,top,191,14,18,AppTheme.text(),GameStyle.REGULAR);
+        if (!session.isComplete()) {
+            character.draw(canvas, guideArea, reduced);
+            String text = session.instruction();
+            List<String> instruction = lines(text, 240, 15);
+            float height = Math.max(48, 14 + instruction.size() * 19);
+            bubble.draw(canvas, 80, 156 - height / 2, 344, 156 + height / 2, 1);
+            float baseline = 161 - (instruction.size() - 1) * 9.5f;
+            for (String line : instruction) {
+                art.text(canvas, line, 92, baseline, 15, GameStyle.REGULAR, AppTheme.text(), false);
+                baseline += 19;
+            }
         }
         if(session.isComplete()){
             art.text(canvas,session.title()+" sudah selesai.",16,238,20,GameStyle.REGULAR,AppTheme.text(),false);

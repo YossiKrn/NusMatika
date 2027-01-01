@@ -70,7 +70,7 @@ final class RaceTrack {
     private static float length(TebakJuaraSession race) { return race.longestSeconds() / speedUp(race); }
     private float time() { return raceMillis / 1000f - READY_SECONDS; }
 
-    /** Tulisan di samping Bara selama belum ada hasil. */
+    /** Tulisan di samping Bima selama belum ada hasil. */
     String status(TebakJuaraSession race) {
         if (race.getPhase() == TebakJuaraSession.Phase.RACE)
             return time() < 0 ? "Bersiap..." : (int) Math.min(race.longestSeconds(), time() * speedUp(race)) + " detik";

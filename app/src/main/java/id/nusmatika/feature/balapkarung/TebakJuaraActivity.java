@@ -1,6 +1,5 @@
 package id.nusmatika.feature.balapkarung;
 
-import id.nusmatika.core.karakter.BaraTutor;
 
 import android.app.ActivityOptions;
 import android.content.Intent;
@@ -16,7 +15,7 @@ public final class TebakJuaraActivity extends BalapLessonActivity {
         boolean typed=getIntent().getIntExtra("level",BalapKarungSession.NIROKKE)==BalapKarungSession.NAMBAHI;
         if(!store.isUnlocked(typed?BalapKarungSession.NAMBAHI:BalapKarungSession.NIROKKE)){leave();return;}
         session=typed?store.loadTypedRace():store.loadRace();
-        open(new TebakJuaraView(this,session,new BaraTutor(this),this),RaceTrack.NAMES_TOP);
+        open(new TebakJuaraView(this,session,this),RaceTrack.NAMES_TOP);
     }
     @Override void refreshLesson(){
         TebakJuaraSession.Phase phase=session.getPhase();

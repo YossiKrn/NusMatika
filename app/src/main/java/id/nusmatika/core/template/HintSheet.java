@@ -1,5 +1,6 @@
 package id.nusmatika.core.template;
 
+import id.nusmatika.core.karakter.LessonCharacter;
 import id.nusmatika.core.ui.AppTheme;
 import id.nusmatika.core.karakter.BaraClip;
 import id.nusmatika.core.ui.ThemeColor;
@@ -31,16 +32,22 @@ public final class HintSheet {
     private final Activity activity;
     private final GameUi ui;
     private final boolean dimBackground;
+    private final LessonCharacter.Artwork character;
     private BaraClip bara;
     private Dialog dialog;
     private View sheet;
     private boolean closing;
 
-    public HintSheet(Activity activity) {
-        this(activity, false);
+    public HintSheet(Activity activity, LessonCharacter.Artwork character) {
+        this(activity, false, character);
     }
 
     public HintSheet(Activity activity, boolean dimBackground) {
+        this(activity, dimBackground, null);
+    }
+
+    private HintSheet(Activity activity, boolean dimBackground, LessonCharacter.Artwork character) {
+        this.character = character;
         this.dimBackground = dimBackground;
         this.activity = activity;
         ui = new GameUi(activity);
@@ -61,7 +68,8 @@ public final class HintSheet {
 
     public void show(String heading, View hint, Runnable onClosed) {
         if (dialog != null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (bara == null) bara = BaraClip.load(activity, "bara_petunjuk.bin");
+        if ((character == null || character.who == LessonCharacter.BARA) && bara == null)
+            bara = BaraClip.load(activity, "bara_petunjuk.bin");
         Dialog opened = new Dialog(activity, AppTheme.pick(android.R.style.Theme_Material_Light_Dialog_NoActionBar,
                 android.R.style.Theme_Material_Dialog_NoActionBar)) {
             @Override public void cancel() { slideOut(); }
@@ -130,7 +138,10 @@ public final class HintSheet {
         close.setContentDescription("Tutup " + heading.toLowerCase(java.util.Locale.ROOT));
         LinearLayout head = new LinearLayout(activity);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(new Bara(activity), new LinearLayout.LayoutParams(ui.dp(72), ui.dp(72)));
+        View portrait = character == null || character.who == LessonCharacter.BARA
+                ? new Bara(activity) : character.portrait(activity);
+        head.addView(portrait, new LinearLayout.LayoutParams(
+                ui.dp(character == null ? 72 : 58), ui.dp(character == null ? 72 : 68)));
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(0, -2, 1);
         middle.leftMargin = ui.dp(10);
         head.addView(title, middle);
@@ -193,7 +204,8 @@ public final class HintSheet {
         @Override protected void onDraw(Canvas canvas) {
             boolean moving = ValueAnimator.areAnimatorsEnabled();
             // gambar aslinya 160 x 160, dengan sedikit ruang untuk sinar lampu
-            float scale = getHeight() / 154f;
+            float scale = Math.min(getWidth(), getHeight()) / 154f;
+            canvas.translate(0, (getHeight() - 154f * scale) / 2);
             canvas.scale(scale, scale);
             canvas.translate(-3, 9);
             bara.draw(canvas, moving ? (int) ((SystemClock.uptimeMillis() - start) % bara.duration) : 0, 1);

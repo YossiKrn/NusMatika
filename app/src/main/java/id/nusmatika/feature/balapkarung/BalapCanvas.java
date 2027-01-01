@@ -1,7 +1,8 @@
 package id.nusmatika.feature.balapkarung;
 
 import id.nusmatika.core.ui.AppTheme;
-import id.nusmatika.core.karakter.BaraTutor;
+import id.nusmatika.core.ui.GameStyle;
+import id.nusmatika.core.template.GuideBubble;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameAudio;
 import id.nusmatika.core.ui.HintIcon;
@@ -31,14 +32,15 @@ abstract class BalapCanvas extends View {
     }
     static final int ACTION=200,EXIT=201,SOUND=202,HINT=208;
     final Host host;
-    final BaraTutor bara;
+    private final GuideBubble bubble = new GuideBubble();
+    static final int GUIDE_LEFT = 16, GUIDE_WIDTH = 108, GUIDE_CENTER_Y = 162;
     final DakonArtwork art;
     private final LessonProgressFill progressFill=new LessonProgressFill();
     int pressed=-1,accessibilityFocus=-1,keyboardFocus=ACTION;
     private int hovered=-1;
 
-    BalapCanvas(Context context,BaraTutor bara,Host host){
-        super(context);this.bara=bara;this.host=host;art=new DakonArtwork(context);
+    BalapCanvas(Context context,Host host){
+        super(context);this.host=host;art=new DakonArtwork(context);
         setSoundEffectsEnabled(false);setBackgroundColor(AppTheme.background());setFocusable(true);setFocusableInTouchMode(true);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         // Sorotan bawaan membuat seluruh halaman tampak abu-abu; garis fokus digambar sendiri.
         setDefaultFocusHighlightEnabled(false);
@@ -71,6 +73,19 @@ abstract class BalapCanvas extends View {
         if(hasHint())HintIcon.draw(c,art,285,27+(pressed==HINT?1:0),hintQuantity()!=null);
         SoundIcon.draw(c,art,331,27,host.isSoundEnabled());
     }
+    /** Bima menempati kiri baris ini. Lintasan tetap mulai pada y = 213. */
+    final void drawBubble(Canvas canvas, float height) {
+        bubble.draw(canvas, GUIDE_LEFT + GUIDE_WIDTH + 12, GUIDE_CENTER_Y - height / 2,
+                344, GUIDE_CENTER_Y + height / 2, 1);
+    }
+
+    final void guideLine(Canvas canvas, String text, float y, float size, int color) {
+        art.text(canvas, "", 148, y, size, GameStyle.BOLD, color, false);
+        float width = art.paint.measureText(text);
+        if (width > 184) size *= 184f / width;
+        art.text(canvas, text, 148, y, size, GameStyle.BOLD, color, false);
+    }
+
     void drawAction(Canvas c,float ready){
         float y=actionY(),press=pressed==ACTION&&actionEnabled()?MainButton.LIP-1:0;
         MainButton.draw(c,art.paint,16,y,328,MainButton.HEIGHT,ready,press);

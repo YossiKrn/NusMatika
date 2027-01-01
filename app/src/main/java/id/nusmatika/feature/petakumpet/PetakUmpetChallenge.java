@@ -35,7 +35,7 @@ final class PetakUmpetChallenge implements PetakUmpetAssemblyView.Host {
         this.model = model;
         this.controls = controls;
         hint = new HintButton(activity, this::showHint);
-        hints = new HintSheet(activity);
+        hints = new HintSheet(activity, page.character);
         if (session.isCounting() && !model.isSolved()) session.editLayout();
     }
     PetakUmpetAssemblyModel boardModel() { return model; }

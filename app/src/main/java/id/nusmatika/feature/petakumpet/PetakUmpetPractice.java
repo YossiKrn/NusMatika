@@ -23,7 +23,6 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
     private final PetakUmpetSession session;
     private final LessonPage page;
     private final GameUi ui;
-    private final PetakUmpetCoach coach;
     private TextView instruction;
     private final PetakUmpetControls controls;
     private final boolean demo;
@@ -47,7 +46,6 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
         ui = page.ui;
         demo = session.isDemo();
         tutorial = demo ? new NiteniPopup(activity, page) : null;
-        coach = demo ? new PetakUmpetCoach(activity, ui) : null;
         this.controls = controls;
     }
 
@@ -66,11 +64,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
         if (search && challenge) phase += "  ·  " + current + " dari 6 ditemukan";
         else if (search || build) phase += "  ·  " + (current + 1) + " dari 6";
         page.title(phase, task);
-        if (demo) page.add(coach, 9);
-        else {
-            instruction = page.instruction("");
-            instruction.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        }
+        instruction = page.instruction("");
         page.primaryEnabled(true);
         if (search) search();
         else if (build) build();
@@ -79,7 +73,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
         if (challenge) controls.showHeader(false, null, new HintButton(activity, this::searchHint));
         else controls.showHeader(demo, this::repeat, null);
         if (demo) {
-            coach.show(script);
+            instruction.setText(script);
             NiteniStep step = PetakUmpetGuide.demoPrompt(session, false);
             if (search) tutorial.offerObject(scene, scene::tutorialBounds, step, this::playExample, 0);
             else if (build) tutorial.offerObject(board, board::tutorialBounds, step, this::playExample, 0);
@@ -173,7 +167,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
     private void playExample() {
         if (stopped || demonstrating) return;
         waitingForNext = false;
-        if (demo) coach.removeCallbacks(showNext);
+        if (demo) instruction.removeCallbacks(showNext);
         tutorial.clear();
         demonstrating = true;
         controls.voice.say(script);
@@ -189,7 +183,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
             if (session.isSearch() || session.isBuilding()) {
                 // Papan berikutnya harus tampil sebelum posisi keping barunya disorot.
                 waitingForNext = true;
-                coach.postDelayed(showNext, 900);
+                instruction.postDelayed(showNext, 900);
             } else {
                 tutorial.offerField(sampleReason, PetakUmpetGuide.REASON, this::showReason, 1000);
             }
@@ -310,19 +304,17 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
 
     void resume() {
         if (stopped) return;
-        if (waitingForNext) coach.postDelayed(showNext, 900);
+        if (waitingForNext) instruction.postDelayed(showNext, 900);
         if (tutorial != null) tutorial.resume();
         if (typing != null) typing.resume();
-        if (demo) coach.resume(!ValueAnimator.areAnimatorsEnabled());
         if (scene != null) scene.resume();
         if (board != null) board.resume();
     }
     void pause() {
         if (stopped) return;
-        if (demo) coach.removeCallbacks(showNext);
+        if (demo) instruction.removeCallbacks(showNext);
         if (tutorial != null) tutorial.pause();
         if (typing != null) typing.pause();
-        if (demo) coach.pause();
         if (scene != null) scene.pause();
         if (board != null) board.pause();
     }
@@ -335,7 +327,7 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
     void stop() {
         if (stopped) return;
         stopped = true;
-        if (demo) coach.removeCallbacks(showNext);
+        if (demo) instruction.removeCallbacks(showNext);
         if (tutorial != null) tutorial.clear();
         if (typing != null) {
             ValueAnimator previous = typing;
@@ -343,6 +335,5 @@ final class PetakUmpetPractice implements PetakUmpetAssemblyView.Host {
             previous.cancel();
         }
         stopArena();
-        if (demo) coach.release();
     }
 }

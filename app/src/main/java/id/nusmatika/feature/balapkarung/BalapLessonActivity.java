@@ -1,9 +1,12 @@
 package id.nusmatika.feature.balapkarung;
 
 import id.nusmatika.core.ui.AppTheme;
+import id.nusmatika.core.karakter.BimaMapView;
+import id.nusmatika.core.karakter.LessonCharacter;
 import id.nusmatika.R;
 import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.template.HintSheet;
+import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.LessonVoice;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameAudio;
@@ -34,6 +37,8 @@ import java.util.function.Consumer;
 abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host {
     BalapLearningStore store;
     BalapCanvas game;
+    LessonCharacter.Artwork character;
+    private BimaMapView bima;
     EditText answer;
     UnitButton unit;
     LessonVoice voice;
@@ -53,7 +58,11 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
     abstract void selectUnit(String unit);
     abstract void answerChanged(String text);
 
-    @Override public void onCreate(Bundle state){super.onCreate(state);store=new BalapLearningStore(this);}
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        store = new BalapLearningStore(this);
+        character = LessonCharacter.BIMA.load(this);
+    }
 
     final EditText createWorking(Consumer<String> changed){
         working=new GameUi(this).input(false);
@@ -67,7 +76,8 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
         game=canvas;this.answerTop=answerTop;
         game.setId(R.id.balap_canvas);
         voice=new LessonVoice(this, game::invalidate);
-        hints=new HintSheet(this);
+        hints=new HintSheet(this, character);
+        bima = new BimaMapView(this);
         DakonArtwork unitArt=new DakonArtwork(this);
         unit=new UnitButton(this,unitArt);
         GameAudio.onClick(unit,()->{
@@ -85,7 +95,8 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);scroll.setBackgroundColor(AppTheme.background());
         scroll.addView(new GameLayout(this),new ScrollView.LayoutParams(-1,-2));
-        safe=new FrameLayout(this);safe.setBackgroundColor(AppTheme.background());safe.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        safe=new FrameLayout(this);safe.setBackgroundColor(AppTheme.background());
+        safe.addView(scroll, LessonPage.columnParams(this));
         AppTheme.applyWindow(this);
         safe.setOnApplyWindowInsetsListener((v,insets)->{
             if(Build.VERSION.SDK_INT>=30){
@@ -105,10 +116,13 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
         });
     }
     private final class GameLayout extends FrameLayout{
-        GameLayout(Context context){super(context);addView(game);if(working!=null)addView(working);addView(answer);addView(unit);if(tutorialTarget!=null)addView(tutorialTarget);}
+        GameLayout(Context context){super(context);addView(game);addView(bima);if(working!=null)addView(working);addView(answer);addView(unit);if(tutorialTarget!=null)addView(tutorialTarget);}
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int w=MeasureSpec.getSize(widthSpec);float s=w/360f;int h=Math.max(Math.round(740*s),MeasureSpec.getSize(heightSpec));
             setMeasuredDimension(w,h);game.measure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(h,MeasureSpec.EXACTLY));
+            int width = Math.round(BalapCanvas.GUIDE_WIDTH * s);
+            bima.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(Math.round(width / BimaMapView.ASPECT), MeasureSpec.EXACTLY));
             unit.measure(MeasureSpec.makeMeasureSpec(Math.round(UnitButton.WIDTH*s),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.round(UnitButton.HEIGHT*s),MeasureSpec.EXACTLY));
             answer.measure(MeasureSpec.makeMeasureSpec(Math.round(236*s),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.round(54*s),MeasureSpec.EXACTLY));
             answer.setTextSize(TypedValue.COMPLEX_UNIT_PX,GameStyle.NUMBER*s);answer.setPadding(Math.round(16*s),0,Math.round(4*s),0);
@@ -118,6 +132,9 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
         }
         @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
             game.layout(0,0,r-l,b-t);float s=(r-l)/360f;
+            int x = Math.round(BalapCanvas.GUIDE_LEFT * s);
+            int y = Math.round(BalapCanvas.GUIDE_CENTER_Y * s - bima.getMeasuredHeight() / 2f);
+            bima.layout(x, y, x + bima.getMeasuredWidth(), y + bima.getMeasuredHeight());
             unit.layout(Math.round(246*s),Math.round((answerTop+4)*s),Math.round(339*s),Math.round((answerTop+50)*s));
             answer.layout(Math.round(16*s),Math.round(answerTop*s),Math.round(252*s),Math.round((answerTop+54)*s));
             if(working!=null)working.layout(Math.round(16*s),Math.round(352*s),Math.round(344*s),Math.round(534*s));
@@ -130,6 +147,7 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
     private void refresh(){
         if(levelComplete()&&safe!=null){
             game.setRunning(false);
+            bima.pause();
             voice.pause();
             LevelCelebration.show(safe,this::onExit);
             return;
@@ -167,7 +185,7 @@ abstract class BalapLessonActivity extends Activity implements BalapCanvas.Host 
     @Override public void onSoundToggle(){voice.toggle();game.invalidate();}
     @Override public void playTap(boolean correct){GameAudio.answer(correct);}
     @Override public boolean isReducedMotion(){try{return Settings.Global.getFloat(getContentResolver(),Settings.Global.ANIMATOR_DURATION_SCALE,1f)==0;}catch(RuntimeException ignored){return false;}}
-    @Override protected void onResume(){super.onResume();if(game!=null&&!levelComplete())game.setRunning(true);if(voice!=null&&!levelComplete())voice.resume();}
-    @Override protected void onPause(){if(voice!=null)voice.pause();if(game!=null){save();game.setRunning(false);}super.onPause();}
-    @Override protected void onDestroy(){if(voice!=null)voice.release();if(hints!=null)hints.release();super.onDestroy();}
+    @Override protected void onResume(){super.onResume();if(game!=null&&!levelComplete()){game.setRunning(true);bima.resume(isReducedMotion());}if(voice!=null&&!levelComplete())voice.resume();}
+    @Override protected void onPause(){if(voice!=null)voice.pause();if(game!=null){save();game.setRunning(false);bima.pause();}super.onPause();}
+    @Override protected void onDestroy(){if(voice!=null)voice.release();if(hints!=null)hints.release();if(bima!=null)bima.releaseArtwork();super.onDestroy();}
 }

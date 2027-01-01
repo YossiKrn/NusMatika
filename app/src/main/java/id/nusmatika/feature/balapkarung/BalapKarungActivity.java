@@ -1,6 +1,5 @@
 package id.nusmatika.feature.balapkarung;
 
-import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.template.NiteniPopup;
 import id.nusmatika.core.template.NiteniStep;
 
@@ -31,7 +30,7 @@ public final class BalapKarungActivity extends BalapLessonActivity {
         session=store.loadSession(level);
         working=createWorking(text->session.setWorking(text));
         if(level==BalapKarungSession.NITENI&&!session.isLevelComplete()){
-            tutorial=new NiteniPopup(this);
+            tutorial=new NiteniPopup(this, character);
             // Tombol sudah digambar di kanvas. Lapisan ini menangani sentuhan dan TalkBack.
             Button target=new Button(this);
             target.setBackgroundColor(Color.TRANSPARENT);
@@ -39,7 +38,7 @@ public final class BalapKarungActivity extends BalapLessonActivity {
             target.setVisibility(View.GONE);
             tutorialTarget=target;
         }
-        BalapKarungView view=new BalapKarungView(this,session,race,new BaraTutor(this),this);
+        BalapKarungView view=new BalapKarungView(this,session,race,this);
         view.onTutorialReady(()->showTutorial(view));
         open(view,605);
     }

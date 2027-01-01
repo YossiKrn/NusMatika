@@ -1,7 +1,6 @@
 package id.nusmatika.feature.balapkarung;
 
 import id.nusmatika.core.ui.AppTheme;
-import id.nusmatika.core.karakter.BaraTutor;
 import id.nusmatika.core.karakter.CharacterMotion;
 import id.nusmatika.core.ui.DakonArtwork;
 import id.nusmatika.core.ui.GameStyle;
@@ -31,8 +30,8 @@ final class TebakJuaraView extends BalapCanvas {
     private long tick = SystemClock.uptimeMillis(), clock, changedAt, flySince = -FLY_MILLIS, wrongSince = -SHAKE_MILLIS;
     private boolean running = true;
 
-    TebakJuaraView(Context context, TebakJuaraSession session, BaraTutor bara, Host host) {
-        super(context, bara, host);
+    TebakJuaraView(Context context, TebakJuaraSession session, Host host) {
+        super(context, host);
         this.session = session;
         track = new RaceTrack(art);
     }
@@ -118,26 +117,25 @@ final class TebakJuaraView extends BalapCanvas {
         art.stroke(DakonArtwork.CORAL, 2.5f);
         c.drawRoundRect(244.5f, top + 2.5f, 340.5f, top + 51.5f, 13, 13, art.paint);
     }
-    /** Bara dan satu langkah berikutnya. */
+    /** Bima dan satu langkah berikutnya. */
     private void drawGuide(Canvas c, boolean reduced) {
         TebakJuaraSession.Phase phase = session.getPhase();
         boolean wrong = session.getWrong() != TebakJuaraSession.Wrong.NONE;
         boolean result = session.isFinished(), ready = phase == TebakJuaraSession.Phase.READY;
         boolean right = ready || result && session.won();
-        bara.draw(c, new RectF(19, 126, 161, 198), clock, reduced, right ? BaraTutor.CHEER
-                : result || wrong ? BaraTutor.PUZZLED : BaraTutor.LISTEN);
-        drawKnown(c);
+        boolean known = session.getPick() >= 0;
+        drawBubble(c, known ? 80 : 56);
+        if (known) drawKnown(c);
         if (result || ready || wrong) GameStyle.message(c, art, Collections.singletonList(result ? session.resultMessage()
-                : ready ? "Benar, " + session.value(session.unknown()) + "!" : session.wrongMessage()), 147, 170, 197, 22, right);
-        else art.text(c, instruction(), 157, 185, 17, GameStyle.BOLD, AppTheme.text(), false);
+                : ready ? "Benar, " + session.value(session.unknown()) + "!" : session.wrongMessage()), 144, 173, 192, 24, right);
+        else guideLine(c, instruction(), known ? 190 : 168, 16, AppTheme.text());
     }
     /** Dua angka yang sudah diketahui. Rumusnya tidak ditulis, supaya petunjuk tetap berguna. */
     private void drawKnown(Canvas c) {
-        if (session.getPick() < 0) return;
-        art.text(c, "Diketahui:", 157, 132, 12, GameStyle.BOLD, AppTheme.muted(), false);
+        guideLine(c, "Diketahui", 137, 12, AppTheme.muted());
         for (int i = 0; i < 2; i++) {
             BalapKarungSession.Quantity part = session.part(i);
-            art.text(c, TebakJuaraSession.name(part) + " = " + session.value(part), 157, 148 + 16 * i, 14, GameStyle.BOLD, AppTheme.text(), false);
+            guideLine(c, TebakJuaraSession.name(part) + " = " + session.value(part), 153 + 16 * i, 14, AppTheme.text());
         }
     }
     private String instruction() {

@@ -29,6 +29,7 @@ public final class TariMapArtwork {
 
     private final AssetManager assets;
     private final Bitmap restingPose;
+    private final int sample, frameWidth, frameHeight;
     private final LruCache<Integer, Bitmap> sheets = new LruCache<>(3);
     private final Set<Integer> pending = ConcurrentHashMap.newKeySet();
     private final ExecutorService decoder = Executors.newSingleThreadExecutor();
@@ -38,23 +39,37 @@ public final class TariMapArtwork {
     private Bitmap lastSheet;
     private int lastFrame;
 
-    private TariMapArtwork(AssetManager assets, Bitmap first) {
+    private TariMapArtwork(AssetManager assets, Bitmap first, int sample) {
         this.assets = assets;
-        restingPose = Bitmap.createBitmap(first, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+        this.sample = sample;
+        frameWidth = FRAME_WIDTH / sample;
+        frameHeight = FRAME_HEIGHT / sample;
+        restingPose = Bitmap.createBitmap(first, 0, 0, frameWidth, frameHeight);
         sheets.put(0, first);
         lastSheet = first;
     }
 
     public static TariMapArtwork load(AssetManager assets) {
-        Bitmap first = decode(assets, 0);
-        return first == null ? null : new TariMapArtwork(assets, first);
+        return load(assets, 1);
     }
 
-    private static Bitmap decode(AssetManager assets, int sheet) {
+    /** Potret kecil memakai seperempat jumlah piksel lembar animasi peta. */
+    public static TariMapArtwork loadForLesson(AssetManager assets) {
+        return load(assets, 2);
+    }
+
+    private static TariMapArtwork load(AssetManager assets, int sample) {
+        Bitmap first = decode(assets, 0, sample);
+        return first == null ? null : new TariMapArtwork(assets, first, sample);
+    }
+
+    private static Bitmap decode(AssetManager assets, int sheet, int sample) {
         try (InputStream stream = assets.open("tari/dakon-map-" + sheet + ".webp")) {
-            Bitmap atlas = BitmapFactory.decodeStream(stream);
-            if (atlas != null && atlas.getWidth() == COLUMNS * FRAME_WIDTH
-                    && atlas.getHeight() == ROWS * FRAME_HEIGHT) {
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = sample;
+            Bitmap atlas = BitmapFactory.decodeStream(stream, null, options);
+            if (atlas != null && atlas.getWidth() == COLUMNS * FRAME_WIDTH / sample
+                    && atlas.getHeight() == ROWS * FRAME_HEIGHT / sample) {
                 return atlas;
             }
             Log.e("TariMapArtwork", "Invalid Dakon map sprite sheet");
@@ -68,7 +83,7 @@ public final class TariMapArtwork {
         if (closed || sheets.get(sheet) != null || !pending.add(sheet)) return;
         decoder.execute(() -> {
             try {
-                Bitmap atlas = decode(assets, sheet);
+                Bitmap atlas = decode(assets, sheet, sample);
                 if (!closed && atlas != null) sheets.put(sheet, atlas);
             } finally {
                 pending.remove(sheet);
@@ -91,9 +106,9 @@ public final class TariMapArtwork {
         } else {
             preload(index);
         }
-        int x = lastFrame % COLUMNS * FRAME_WIDTH;
-        int y = lastFrame / COLUMNS * FRAME_HEIGHT;
-        source.set(x, y, x + FRAME_WIDTH, y + FRAME_HEIGHT);
+        int x = lastFrame % COLUMNS * frameWidth;
+        int y = lastFrame / COLUMNS * frameHeight;
+        source.set(x, y, x + frameWidth, y + frameHeight);
         canvas.drawBitmap(lastSheet, source, bounds, paint);
     }
 

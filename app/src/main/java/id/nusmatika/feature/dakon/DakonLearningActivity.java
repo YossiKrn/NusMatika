@@ -5,6 +5,7 @@ import id.nusmatika.core.ui.GameAudio;
 import id.nusmatika.core.template.GameUi;
 import id.nusmatika.core.template.HintButton;
 import id.nusmatika.core.template.HintSheet;
+import id.nusmatika.core.template.LessonPage;
 import id.nusmatika.core.template.LessonVoice;
 import id.nusmatika.core.template.NiteniPopup;
 import id.nusmatika.core.template.NiteniStep;
@@ -71,7 +72,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         speaker=voice.speaker(ui);
         game=new DakonLearningView(this,session,this);
         if(level==0){
-            tutorial=new NiteniPopup(this);
+            tutorial=new NiteniPopup(this, game.character);
             // Lubang tetap digambar oleh papan. Tombol bening memberi sasaran ketuk dan fokus.
             holeTarget=createButton("");
             holeTarget.setBackgroundColor(Color.TRANSPARENT);
@@ -81,7 +82,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         answer=createInput(false);working=createInput(true);
         back=createButton("×");back.setContentDescription("Simpan dan kembali ke jalur");back.setTextColor(AppTheme.icon());
         back.setBackgroundColor(Color.TRANSPARENT);GameAudio.onClick(back,this::exit);
-        hint=new HintButton(this,this::showHint);hints=new HintSheet(this);
+        hint=new HintButton(this,this::showHint);hints=new HintSheet(this, game.character);
         primary=new MainButton(this,"",this::performPrimary);
         int[] toolKinds={DakonSession.BLUE,DakonSession.CORAL,DakonLearningSession.PURPLE,DakonSession.REMOVE,DakonLearningSession.UNDO};
         for(int index=0;index<tools.length;index++){
@@ -95,7 +96,7 @@ public final class DakonLearningActivity extends Activity implements DakonLearni
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);scroll.setBackgroundColor(AppTheme.background());
         scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
         safe=new FrameLayout(this);safe.setBackgroundColor(AppTheme.background());
-        safe.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        safe.addView(scroll, LessonPage.columnParams(this));
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         AppTheme.applyWindow(this);
         safe.setOnApplyWindowInsetsListener((v,insets)->{

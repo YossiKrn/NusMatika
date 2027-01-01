@@ -11,23 +11,24 @@ import android.graphics.Path;
 import android.graphics.Shader;
 import android.os.Build;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Pesan Bara menunjuk ke tombol asli di bawahnya. */
+/** Karakter misi menunjukkan tombol atau objek yang harus diketuk. */
 final class NiteniBubble extends FrameLayout {
     private final ThemeColor theme = ThemeColor.current();
     private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path outline = new Path(), star = new Path();
     private final float unit;
-    private final NiteniCat cat;
+    private final View portrait;
     private int pointerX = -1;
     private boolean underneath;
-    private float catShift;
+    private float portraitShift;
     private LinearGradient paper;
 
-    NiteniBubble(GameUi ui, NiteniStep step) {
+    NiteniBubble(GameUi ui, NiteniStep step, View portrait) {
         super(ui.context);
         unit = getResources().getDisplayMetrics().density;
         setWillNotDraw(false);
@@ -51,8 +52,8 @@ final class NiteniBubble extends FrameLayout {
         content.addView(why, explanation);
 
         addView(content, new LayoutParams(-1, -2));
-        cat = new NiteniCat(ui.context);
-        addView(cat, new LayoutParams(ui.dp(72), ui.dp(64),
+        this.portrait = portrait;
+        addView(portrait, new LayoutParams(ui.dp(72), ui.dp(64),
                 Gravity.TOP | Gravity.CENTER_HORIZONTAL));
 
         star.moveTo(0, -1);
@@ -81,8 +82,8 @@ final class NiteniBubble extends FrameLayout {
         float base = Math.max(67, Math.min(width - 67, tip));
         float edge = underneath ? 40 : bottom;
         float sign = underneath ? -1 : 1;
-        catShift = underneath && Math.abs(base - width / 2) < 75 ? (base < width / 2 ? 70 : -70) : 0;
-        cat.setTranslationX(catShift * unit);
+        portraitShift = underneath && Math.abs(base - width / 2) < 75 ? (base < width / 2 ? 70 : -70) : 0;
+        portrait.setTranslationX(portraitShift * unit);
         setPivotX(tip * unit);
         setPivotY(underneath ? 0 : getHeight());
         outline.rewind();
@@ -117,7 +118,7 @@ final class NiteniBubble extends FrameLayout {
         c.drawPath(outline, ink);
         ink.setShader(null);
 
-        c.translate(getWidth() / (2 * unit) + catShift, 39);
+        c.translate(getWidth() / (2 * unit) + portraitShift, 39);
         sparkle(c, -48, -6, 10);
         sparkle(c, 48, 3, 8);
         sparkle(c, 40, -14, 5);

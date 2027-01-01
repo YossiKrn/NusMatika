@@ -38,7 +38,7 @@ final class NiteniSpotlight extends FrameLayout {
     private final ArrayList<Runnable> restore = new ArrayList<>();
     private final ViewTreeObserver.OnScrollChangedListener reposition = this::requestLayout;
 
-    NiteniSpotlight(GameUi ui, View target, NiteniStep step, NiteniPopup.Shape shape, Runnable accept) {
+    NiteniSpotlight(GameUi ui, View target, NiteniStep step, NiteniPopup.Shape shape, Runnable accept, View portrait) {
         super(ui.context);
         this.target = target;
         this.shape = shape;
@@ -48,7 +48,7 @@ final class NiteniSpotlight extends FrameLayout {
         message = new ScrollView(getContext());
         message.setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
         message.setClipChildren(false);
-        bubble = new NiteniBubble(ui, step);
+        bubble = new NiteniBubble(ui, step, portrait);
         message.addView(bubble, new ScrollView.LayoutParams(-1, -2));
         addView(message, new LayoutParams(-1, -2));
         // Satu sasaran aksesibel di atas gambar, tanpa mengubah kendali papan latihan.

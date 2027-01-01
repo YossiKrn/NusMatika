@@ -1,5 +1,6 @@
 package id.nusmatika.feature.petakumpet;
 
+import id.nusmatika.core.karakter.LessonCharacter;
 import id.nusmatika.core.peta.GeometryStageMenu;
 import id.nusmatika.core.peta.LearningCourse;
 import id.nusmatika.core.template.LessonPage;
@@ -29,7 +30,7 @@ public final class PetakUmpetActivity extends Activity {
         int level = getIntent().getIntExtra("level", -1);
         if (!store.isUnlocked(level)) { finish(); return; }
         session = store.loadSession(level);
-        page = new LessonPage(this, "Kembali ke peta level", this::exit);
+        page = new LessonPage(this, "Kembali ke peta level", this::exit, LessonCharacter.RAKA);
         if (session.isComplete()) {
             completed();
             return;
