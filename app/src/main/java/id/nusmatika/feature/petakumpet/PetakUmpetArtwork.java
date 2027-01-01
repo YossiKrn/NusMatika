@@ -88,25 +88,41 @@ public final class PetakUmpetArtwork {
         path(c,0xFFE7A07A,x-12,y-13,x+12,y-13,x+9,y+9,x-9,y+9);
         art.round(c,x-14,y-15,28,6,2,0xFFF2BA97);
     }
-    public void solid(Canvas c,float x,float y,float width,float height,float depth,PetakUmpetCatalog.Kind kind,boolean ghost){
-        float rise=depth*.75f;
-        float stroke=Math.min(1.3f,Math.max(.7f,Math.min(width,height)*.07f));
-        if(kind==PetakUmpetCatalog.Kind.LIMAS || kind==PetakUmpetCatalog.Kind.PRISMA){
-            roof(c,x,y,width,height,depth,rise,stroke,kind==PetakUmpetCatalog.Kind.PRISMA,ghost);
-            return;
+    private enum Layer { BACK, FRONT, BOTH }
+
+    public void solid(Canvas c, float x, float y, float width, float height, float depth,
+                      PetakUmpetCatalog.Kind kind, boolean ghost) {
+        if (kind == PetakUmpetCatalog.Kind.TABUNG) x += depth * .24f;
+        render(c, new RectF(x, y, x + width, y + height), depth, kind, ghost, Layer.BOTH);
+    }
+
+    void assemblyBack(Canvas c, RectF face, float depth, PetakUmpetCatalog.Kind kind) {
+        render(c, face, depth, kind, false, Layer.BACK);
+    }
+
+    void assemblyFront(Canvas c, RectF face, float depth, PetakUmpetCatalog.Kind kind) {
+        render(c, face, depth, kind, false, Layer.FRONT);
+    }
+
+    private void render(Canvas c, RectF face, float depth, PetakUmpetCatalog.Kind kind,
+                        boolean ghost, Layer layer) {
+        float rise = depth * .75f;
+        float stroke = Math.min(1.3f, Math.max(.7f, Math.min(face.width(), face.height()) * .07f));
+        if (kind == PetakUmpetCatalog.Kind.LIMAS || kind == PetakUmpetCatalog.Kind.PRISMA) {
+            roof(c, face, depth, rise, stroke, kind == PetakUmpetCatalog.Kind.PRISMA, ghost, layer);
+        } else if (kind == PetakUmpetCatalog.Kind.TABUNG) {
+            cylinder(c, face, rise, stroke, ghost, layer);
+        } else {
+            if (layer != Layer.FRONT) {
+                boxSide(c, face.left, face.top, face.right, face.top, depth, kind, ghost);
+                boxSide(c, face.right, face.top, face.right, face.bottom, depth, kind, ghost);
+            }
+            if (layer != Layer.BACK) boxFront(c, face, kind, ghost, stroke);
         }
-        if(kind==PetakUmpetCatalog.Kind.TABUNG){
-            cylinder(c,x,y,width,height,depth,rise,stroke,ghost);
-            return;
-        }
-        RectF face = new RectF(x, y, x + width, y + height);
-        boxSide(c, face.left, face.top, face.right, face.top, depth, kind, ghost);
-        boxSide(c, face.right, face.top, face.right, face.bottom, depth, kind, ghost);
-        boxFront(c, face, kind, ghost);
     }
 
     /** Sisi atas atau kanan yang terbuka, dari satu ujung rusuk ke ujung lainnya. */
-    void boxSide(Canvas c, float x, float y, float endX, float endY, float depth,
+    private void boxSide(Canvas c, float x, float y, float endX, float endY, float depth,
                  PetakUmpetCatalog.Kind kind, boolean ghost) {
         boolean wood = kind == PetakUmpetCatalog.Kind.BALOK;
         boolean top = y == endY;
@@ -126,9 +142,8 @@ public final class PetakUmpetArtwork {
     }
 
     /** Muka persis sebesar bidang sentuh, tanpa bagian yang menjorok ke petak lain. */
-    void boxFront(Canvas c, RectF face, PetakUmpetCatalog.Kind kind, boolean ghost) {
+    private void boxFront(Canvas c, RectF face, PetakUmpetCatalog.Kind kind, boolean ghost, float stroke) {
         boolean wood = kind == PetakUmpetCatalog.Kind.BALOK;
-        float stroke = Math.min(1.3f, Math.max(.7f, Math.min(face.width(), face.height()) * .07f));
         art.fill(ghost ? 0xFFE6EBEE : wood ? WOOD : CUBE);
         c.drawRect(face, art.paint);
         art.stroke(ghost ? 0xFF99ADB5 : wood ? 0xFFAB7836 : 0xFF258BB4, stroke);
@@ -140,61 +155,74 @@ public final class PetakUmpetArtwork {
     }
 
     /** Dua segitiga sejajar pada prisma. Limas hanya punya satu puncak di atas tengah alas. */
-    private void roof(Canvas c,float x,float y,float w,float h,float d,float rise,
-                      float stroke,boolean prism,boolean ghost){
-        int front=ghost?0xFFE6EBEE:prism?0xFFFF9782:0xFFC69AF6;
-        int side=ghost?0xFFD1DBDF:prism?0xFFE76650:0xFF9560CE;
-        int edge=ghost?0xFF99ADB5:prism?0xFFB74938:0xFF7241A6;
-        float bottom=y+h, right=x+w;
-        float peak=x+w*.5f+(prism?0:d*.5f), apex=y-(prism?0:rise*.5f);
-        Path surface=new Path();
-        surface.moveTo(peak,apex);
-        if(prism)surface.lineTo(peak+d,apex-rise);
-        surface.lineTo(right+d,bottom-rise);
-        surface.lineTo(right,bottom);
-        surface.close();
-        art.fill(side);
-        c.drawPath(surface,art.paint);
-        path(c,front,x,bottom,peak,apex,right,bottom);
-        art.stroke(edge,stroke);
-        c.drawPath(surface,art.paint);
-        c.drawLine(x,bottom,peak,apex,art.paint);
-        c.drawLine(x,bottom,right,bottom,art.paint);
+    private void roof(Canvas c, RectF f, float d, float rise, float stroke,
+                      boolean prism, boolean ghost, Layer layer) {
+        int front = ghost ? 0xFFE6EBEE : prism ? 0xFFFF9782 : 0xFFC69AF6;
+        int side = ghost ? 0xFFD1DBDF : prism ? 0xFFE76650 : 0xFF9560CE;
+        int edge = ghost ? 0xFF99ADB5 : prism ? 0xFFB74938 : 0xFF7241A6;
+        float peak = f.centerX() + (prism ? 0 : d * .5f);
+        float apex = f.top - (prism ? 0 : rise * .5f);
+        if (layer != Layer.FRONT) {
+            Path surface = new Path();
+            surface.moveTo(peak, apex);
+            if (prism) surface.lineTo(peak + d, apex - rise);
+            surface.lineTo(f.right + d, f.bottom - rise);
+            surface.lineTo(f.right, f.bottom);
+            surface.close();
+            art.fill(side);
+            c.drawPath(surface, art.paint);
+            art.stroke(edge, stroke);
+            c.drawPath(surface, art.paint);
+        }
+        if (layer != Layer.BACK) {
+            Path triangle = new Path();
+            triangle.moveTo(f.left, f.bottom);
+            triangle.lineTo(peak, apex);
+            triangle.lineTo(f.right, f.bottom);
+            triangle.close();
+            art.fill(front);
+            c.drawPath(triangle, art.paint);
+            art.stroke(edge, stroke);
+            c.drawPath(triangle, art.paint);
+        }
     }
 
-    /** Kedua tutup tabung memiliki diameter yang sama. Lengkung alas tetap terlihat saat ditumpuk. */
-    private void cylinder(Canvas c,float x,float y,float w,float h,float d,float rise,
-                          float stroke,boolean ghost){
-        int front=ghost?0xFFE6EBEE:0xFF63CFB3;
-        int top=ghost?0xFFF2F5F7:0xFFB3F3DD;
-        int side=ghost?0xFFD1DBDF:0xFF2FA383;
-        int edge=ghost?0xFF99ADB5:0xFF188068;
-        float left=x+d*.24f, right=left+w;
-        float ry=cylinderRadius(h,rise);
-        float rim=y-rise+ry, base=y+h-ry;
-        Path body=new Path();
-        body.moveTo(left,rim);
-        body.lineTo(left,base);
-        body.arcTo(left,base-ry,right,base+ry,180,-180,false);
-        body.lineTo(right,rim);
+    /** Tutup menjorok ke atas. Badan berhenti di lengkung depan tutup dan alasnya. */
+    private void cylinder(Canvas c, RectF f, float rise, float stroke, boolean ghost, Layer layer) {
+        int front = ghost ? 0xFFE6EBEE : 0xFF63CFB3;
+        int top = ghost ? 0xFFF2F5F7 : 0xFFB3F3DD;
+        int side = ghost ? 0xFFD1DBDF : 0xFF2FA383;
+        int edge = ghost ? 0xFF99ADB5 : 0xFF188068;
+        float ry = cylinderRadius(f.height(), rise);
+        float rim = f.top - rise + ry, base = f.bottom - ry;
+        if (layer != Layer.FRONT) {
+            art.fill(top);
+            c.drawOval(f.left, rim - ry, f.right, rim + ry, art.paint);
+            art.stroke(edge, stroke);
+            c.drawOval(f.left, rim - ry, f.right, rim + ry, art.paint);
+        }
+        if (layer == Layer.BACK) return;
+        Path body = new Path();
+        body.moveTo(f.left, rim);
+        body.lineTo(f.left, base);
+        body.arcTo(f.left, base - ry, f.right, f.bottom, 180, -180, false);
+        body.lineTo(f.right, rim);
+        body.arcTo(f.left, rim - ry, f.right, rim + ry, 0, 180, false);
         body.close();
         art.fill(front);
-        c.drawPath(body,art.paint);
-        float shade=right-w*.19f;
-        Path shadow=new Path();
-        shadow.moveTo(shade,rim);
-        shadow.lineTo(shade,base+ry*.75f);
-        shadow.arcTo(left,base-ry,right,base+ry,52,-52,false);
-        shadow.lineTo(right,rim);
+        c.drawPath(body, art.paint);
+        float shade = f.right - f.width() * .19f;
+        Path shadow = new Path();
+        shadow.moveTo(shade, rim + ry * .79f);
+        shadow.lineTo(shade, base + ry * .79f);
+        shadow.arcTo(f.left, base - ry, f.right, f.bottom, 52, -52, false);
+        shadow.lineTo(f.right, rim);
+        shadow.arcTo(f.left, rim - ry, f.right, rim + ry, 0, 52, false);
         shadow.close();
         art.fill(side);
-        c.drawPath(shadow,art.paint);
-        art.stroke(edge,stroke);
-        c.drawPath(body,art.paint);
-        art.fill(top);
-        c.drawOval(left,rim-ry,right,rim+ry,art.paint);
-        art.stroke(edge,stroke);
-        c.drawOval(left,rim-ry,right,rim+ry,art.paint);
+        c.drawPath(shadow, art.paint);
+        art.stroke(edge, stroke);
+        c.drawPath(body, art.paint);
     }
     private void path(Canvas c,int color,float... points){
         Path p=new Path();p.moveTo(points[0],points[1]);for(int i=2;i<points.length;i+=2)p.lineTo(points[i],points[i+1]);p.close();art.fill(color);c.drawPath(p,art.paint);

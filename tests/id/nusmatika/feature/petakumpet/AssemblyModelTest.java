@@ -97,7 +97,39 @@ public final class AssemblyModelTest {
         }
     }
 
+    private static void checkLayers() {
+        // Siku L, dua atap bergeser satu kolom dan kubus di atas ujung kanan.
+        PetakUmpetCatalog.Bounds[] layout = {
+                new PetakUmpetCatalog.Bounds(1, 2, 2, 4),
+                new PetakUmpetCatalog.Bounds(2, 3, 4, 4),
+                new PetakUmpetCatalog.Bounds(3, 2, 5, 3),
+                new PetakUmpetCatalog.Bounds(2, 1, 4, 2),
+                new PetakUmpetCatalog.Bounds(4, 1, 5, 2),
+                null
+        };
+        int[] order = new int[layout.length];
+        checkOrder(layout, order, 0, 1, 2, 3, 4);
+        // Nomor keping dan posisi kosong tidak boleh mengubah lapisan.
+        PetakUmpetCatalog.Bounds[] reversed = {null,layout[4],layout[3],layout[2],layout[1],layout[0]};
+        checkOrder(reversed, order, 5, 4, 3, 2, 1);
+        // Tiang kanan lebih rendah satu petak. Kedua balok tetap bersentuhan.
+        layout[0] = new PetakUmpetCatalog.Bounds(2, 2, 3, 4);
+        layout[1] = new PetakUmpetCatalog.Bounds(1, 1, 2, 3);
+        layout[2] = layout[3] = layout[4] = null;
+        checkOrder(layout, order, 1, 0);
+        layout[0] = layout[1] = null;
+        checkOrder(layout, order);
+    }
+
+    private static void checkOrder(PetakUmpetCatalog.Bounds[] faces, int[] order, int... expected) {
+        check(PetakUmpetCatalog.assemblyDrawingOrder(faces, order) == expected.length, "visible faces");
+        for (int i = 0; i < expected.length; i++) {
+            check(order[i] == expected[i], "right and upper edges must be painted last at index " + i);
+        }
+    }
+
     public static void main(String[] args) {
+        checkLayers();
         checkDrop();
         checkStaggeredBlocks();
         checkPlayableDrops();

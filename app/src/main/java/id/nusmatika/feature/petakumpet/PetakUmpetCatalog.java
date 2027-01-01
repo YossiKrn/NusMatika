@@ -95,16 +95,41 @@ public final class PetakUmpetCatalog {
         requireItem(item);
         return level < 3 ? item : SPOTS[level - 3][item];
     }
-    static int[] assemblyDrawingOrder() {
-        int[] order=new int[ITEM_COUNT];for(int i=0;i<ITEM_COUNT;i++)order[i]=i;
-        // Draw supporting solids before those above them so their top faces are occluded.
-        for(int i=1;i<ITEM_COUNT;i++){
-            int item=order[i],j=i-1;
-            while(j>=0 && piece(order[j]).z>piece(item).z){order[j+1]=order[j];j--;}
-            order[j+1]=item;
+
+    /** Arah proyeksi ke kanan atas. Gambar tetangga kiri dan bawah sebelum mukanya. */
+    static int assemblyDrawingOrder(Bounds[] faces, int[] order) {
+        int pending = 0, count = 0;
+        for (int i = 0; i < faces.length; i++) {
+            if (faces[i] != null) pending |= 1 << i;
         }
-        return order;
+        while (pending != 0) {
+            int next = -1;
+            for (int i = 0; i < faces.length; i++) {
+                if ((pending & (1 << i)) == 0) continue;
+                Bounds f = faces[i];
+                boolean blocked = false;
+                for (int j = 0; j < faces.length; j++) {
+                    if ((pending & (1 << j)) == 0 || i == j) continue;
+                    Bounds other = faces[j];
+                    // Sudut kanan atas juga bisa terkena proyeksi walau hanya bertemu di satu titik.
+                    boolean left = other.right == f.left && other.bottom > f.top && other.top <= f.bottom;
+                    boolean below = other.top == f.bottom && other.left < f.right && other.right >= f.left;
+                    if (left || below) {
+                        blocked = true;
+                        break;
+                    }
+                }
+                if (!blocked && (next < 0 || f.left < faces[next].left
+                        || f.left == faces[next].left && f.bottom > faces[next].bottom)) next = i;
+            }
+            // Susunan sah di kisi tidak bersiklus. Tetap batasi iterasi jika data rusak.
+            if (next < 0) next = Integer.numberOfTrailingZeros(pending);
+            order[count++] = next;
+            pending &= ~(1 << next);
+        }
+        return count;
     }
+
     public static boolean validItem(int item) { return item>=0 && item<ITEM_COUNT; }
     public static int count(Kind kind,int mask) {
         return count(2, kind, mask);
