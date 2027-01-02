@@ -10,7 +10,7 @@ import static id.nusmatika.core.karakter.CharacterMotion.pulse;
 import static id.nusmatika.core.karakter.WelcomeCharacterArtwork.path;
 import static id.nusmatika.core.karakter.WelcomeCharacterArtwork.shape;
 
-/** Rani terlihat dari tiga perempat. Titik (0, 0) berada di telapak sepatu yang menapak. */
+/** Rani menghadap jalur saat melompat, dan menghadap pemain saat menunjukkan origami. */
 public final class RaniArtwork {
     public static final float HEIGHT = 160f;
     private static final int HAIR = 0xFF502D24, HAIR_DARK = 0xFF40221D, INK = 0xFF472620;
@@ -37,6 +37,15 @@ public final class RaniArtwork {
     private static final Path FRINGE = path("M-28 -2 C-32 -17 -26 -34 -6 -37 "
             + "C15 -40 32 -27 29 -4 Q28 4 21 7 C20 -1 16 -3 13 -7 Q9 -12 8 -19 "
             + "C3 -12 -6 -10 -14 -12 Q-10 -14 -9 -17 Q-16 -11 -24 -11 Q-25 -5 -28 -2Z");
+    // Tampak depan untuk pose duduk. Sumbu wajah dan belahan poni berada di x = 0.
+    private static final Path FRONT_HAIR = path("M0 -39 C-22 -39 -32 -24 -30 -5 "
+            + "Q-29 10 -17 18 Q0 25 17 18 Q29 10 30 -5 C32 -24 22 -39 0 -39Z");
+    private static final Path FRONT_FACE = path("M0 -26 C-16 -26 -25 -16 -25 -2 "
+            + "C-25 14 -14 26 0 26 C14 26 25 14 25 -2 C25 -16 16 -26 0 -26Z");
+    private static final Path FRONT_FRINGE = path("M0 -37.5 C-23 -37.5 -34 -18 -25 3 "
+            + "Q-22 0 -21 -9 Q-16 -10 -11 -15 Q-11 -13 -14 -11 "
+            + "Q-5 -12 0 -20 Q5 -13 15 -11 Q12 -13 11 -16 "
+            + "Q16 -11 21 -9 Q22 0 25 3 C34 -18 23 -37.5 0 -37.5Z");
     private static final Path BROW = path("M-5 1 C-3 -2 1 -2.7 5 -.5 Q6 .3 5 1 "
             + "Q.5 -.5 -4 2 Q-5 2 -5 1Z");
     private static final Path SMILE = path("M-9 0 Q.5 3 9 -1 C10 -1.5 11 -.5 10 1.5 "
@@ -44,18 +53,78 @@ public final class RaniArtwork {
     private static final Path TEETH = path("M-8 .4 Q.5 3 8 -.6 C6 3 0 4 -5 2.7 Q-7 2 -8 .4Z");
     private static final Path TONGUE = path("M-3 8 Q0 4 6 5.7 Q2 10 -3 8Z");
 
-    void head(Canvas c, float down, float shut, float cheer, float bounce, float sway) {
+    void seatedHead(Canvas c, RaniPaperMotion pose) {
+        float turn = pose.faceTurn, bow = pose.bow;
+        for (int side = -1; side <= 1; side += 2) {
+            c.save();
+            c.scale(side, 1);
+            c.translate(25 - 3 * side * turn, -24.5f);
+            bun(c, 26 - 4 * turn + side * 7 * pose.breath);
+            c.translate(1 + 2 * side * turn, 0);
+            shape(c, paint, TIE, SUN);
+            c.restore();
+        }
+        shape(c, paint, FRONT_HAIR, HAIR_DARK);
+        for (int side = -1; side <= 1; side += 2) {
+            c.save();
+            c.scale(side, 1);
+            c.translate(24.5f - side * turn, 5 - 2 * bow);
+            c.drawOval(-5, -6, 5, 6, fill(SKIN));
+            c.drawOval(-2, -2.5f, 2, 2.5f, fill(SHADE));
+            c.restore();
+        }
+
+        // Bayangan di bawah dagu melebar ke sisi yang menjauh saat Rani menoleh.
+        c.save();
+        c.translate(1.2f * turn, 0);
+        shape(c, paint, FRONT_FACE, SHADE);
+        c.translate(.8f * turn, -1.35f);
+        c.scale(.97f, 1);
+        shape(c, paint, FRONT_FACE, SKIN);
+        c.restore();
+        c.save();
+        c.translate(1.8f * turn, 1.5f * bow);
+        shape(c, paint, FRONT_FRINGE, HAIR);
+        hairDetails(c, -2);
+        c.restore();
+
+        float down = 1.27f * pose.down, cheer = .8f * (1 - pose.down);
+        c.translate(4.5f * turn, 1.4f * down + 3.7f * bow);
+        c.scale(1 - .055f * Math.abs(turn), 1 - .1f * bow);
+        for (int side = -1; side <= 1; side += 2) {
+            float size = .97f - .09f * Math.max(0, side * turn);
+            eye(c, side * 8.8f, 0, size, down, pose.shut, cheer, pose.gazeX);
+            float cheek = side * (16 - 1.5f * bow) - 1.5f * turn;
+            c.drawOval(cheek - 3.5f, 7, cheek + 3.5f, 10, fill(0xFFFA915E));
+        }
+        c.translate(1.2f * turn, 0);
+        c.drawArc(-1.9f, 4.5f, 1.9f, 7.7f, 20, 140, false, stroke(0xFFE98947, 1.1f));
+        c.translate(-turn, 10);
+        smile(c, cheer, bow);
+    }
+
+    private void bun(Canvas c, float angle) {
+        c.save();
+        c.rotate(angle);
+        shape(c, paint, BUN, HAIR_DARK);
+        c.translate(.4f, -1.6f);
+        shape(c, paint, BUN, HAIR);
+        shape(c, paint, BUN_LIGHT, 0xFF6B4030);
+        c.restore();
+    }
+
+    private void hairDetails(Canvas c, float clipY) {
+        shape(c, paint, LOCK, 0xFF613729);
+        line(c, 16, -14 + clipY, 22, -20 + clipY, 3.2f, SUN);
+        line(c, 20, -11 + clipY, 24, -15 + clipY, 2.5f, 0xFFFFDD76);
+    }
+
+    private void mapHead(Canvas c, float down, float shut, float cheer, float bounce, float sway) {
         for (int side = -1; side <= 1; side += 2) {
             int save = c.save();
             c.scale(side, 1);
             c.translate(25, side < 0 ? -26 : -23);
-            c.save();
-            c.rotate(26 + bounce + side * 7 * sway);
-            shape(c, paint, BUN, HAIR_DARK);
-            c.translate(.4f, -1.6f);
-            shape(c, paint, BUN, HAIR);
-            shape(c, paint, BUN_LIGHT, 0xFF6B4030);
-            c.restore();
+            bun(c, 26 + bounce + side * 7 * sway);
             if (side > 0) c.translate(2, -1);
             shape(c, paint, TIE, SUN);
             c.restoreToCount(save);
@@ -67,25 +136,28 @@ public final class RaniArtwork {
         c.drawOval(17, -.5f, 29, 12, fill(SKIN));
         c.drawOval(21, 3, 26, 8, fill(SHADE));
         shape(c, paint, FRINGE, HAIR);
-        shape(c, paint, LOCK, 0xFF613729);
-        line(c, 16, -14, 22, -20, 3.2f, SUN);
-        line(c, 20, -11, 24, -15, 2.5f, 0xFFFFDD76);
+        hairDetails(c, 0);
 
+        float gazeX = -1.7f + 1.3f * cheer;
         c.translate(-4 + 1.4f * cheer, 1.4f * down);
-        eye(c, -9.4f, 0, .93f, down, shut, cheer);
-        eye(c, 8, .7f, 1, down, shut, cheer);
+        eye(c, -9.4f, 0, .93f, down, shut, cheer, gazeX);
+        eye(c, 8, .7f, 1, down, shut, cheer, gazeX);
         c.drawOval(-19, 7, -13, 10, fill(0xFFFA915E));
         c.drawOval(12, 7, 20, 10, paint);
         c.drawPath(NOSE, stroke(0xFFE98947, 1.1f));
         c.translate(-1, 10);
+        smile(c, cheer, 0);
+    }
+
+    private void smile(Canvas c, float cheer, float bow) {
         c.rotate(4);
-        c.scale(.87f + .15f * cheer, .82f + .5f * cheer);
+        c.scale(.87f + .15f * cheer - .15f * bow, .82f + .5f * cheer - .46f * bow);
         shape(c, paint, SMILE, 0xFF8F332A);
         shape(c, paint, TONGUE, 0xFFF27669);
         shape(c, paint, TEETH, 0xFFFFFBF3);
     }
 
-    private void eye(Canvas c, float x, float y, float size, float down, float shut, float cheer) {
+    private void eye(Canvas c, float x, float y, float size, float down, float shut, float cheer, float gazeX) {
         int save = c.save();
         c.translate(x, y);
         c.scale(size, size);
@@ -97,7 +169,7 @@ public final class RaniArtwork {
         } else {
             c.scale(1, 1 - shut);
             c.drawOval(-6.8f, -6.3f, 6.8f, 7.8f, fill(0xFFFFFEFA));
-            c.translate(-1.7f + 1.3f * cheer, .4f + 2 * down);
+            c.translate(gazeX, .4f + 2 * down);
             c.drawOval(-3.45f, -4, 3.45f, 4.3f, fill(INK));
             c.drawCircle(-1, -1.8f, .95f, fill(0xFFFFFFFF));
         }
@@ -130,13 +202,13 @@ public final class RaniArtwork {
         c.restoreToCount(save);
     }
 
-    void shirt(Canvas c) {
+    void shirt(Canvas c, float emblemX) {
         shape(c, paint, TEE_BODY, TEE);
         shape(c, paint, HEM, TRIM);
         shape(c, paint, COLLAR, 0xFF7DE3C9);
         c.drawOval(-12, -45, 5, -36, fill(SHADE));
-        c.drawCircle(-4, -17, 7.7f, fill(0xFFFFE999));
-        c.drawCircle(-4, -17, 4.9f, fill(SUN));
+        c.drawCircle(emblemX, -17, 7.7f, fill(0xFFFFE999));
+        c.drawCircle(emblemX, -17, 4.9f, fill(SUN));
     }
 
     private static final Path RAISED_LEG = path("M-2 -2 C-4 9 -6 26 5 28 "
@@ -204,11 +276,11 @@ public final class RaniArtwork {
         c.rotate(-5 + 2.5f * sway + 6 * air - 3 * wave - 6 * bend);
         c.scale(1, 1 + .012f * sway - .03f * bend);
         arm(c, -1, 19 - 31 * air + 6 * sway, -10 - 17 * air + 4 * sway + 12 * bend);
-        shirt(c);
+        shirt(c, -4);
         arm(c, 1, 36 + 6 * sway - 42 * air - 36 * wave, 20 - 44 * air - 96 * wave + 18 * flick);
         c.translate(-3, -64 + 2 * bend);
         c.rotate(6 + 3 * sway + 5 * wave - 9 * down);
-        head(c, down, shut, Math.max(air, wave), 14 * bend - 17 * air, sway);
+        mapHead(c, down, shut, Math.max(air, wave), 14 * bend - 17 * air, sway);
         c.restoreToCount(save);
     }
 

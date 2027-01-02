@@ -18,7 +18,8 @@ Template peta level tetap di `core/peta/`.
 
 ## Pendamping Engklek
 
-`LessonCharacter.RANI` menampilkan Rani melipat topi kertas di samping soal, di tutorial, dan di petunjuk.
+`LessonCharacter.RANI` menampilkan Rani di samping soal, di tutorial, dan di petunjuk.
+Rani menunduk dan memiringkan kepala serta bahu ke arah sudut kertas yang dilipat di lantai. Setelah topi selesai, ia duduk tegak, mengangkat topi setinggi dada, lalu tersenyum ke arah pemain.
 Saat animasi Android dimatikan, Rani memegang topi yang sudah jadi. Peta dan papan Engklek tetap memakai pose melompat.
 
 ![Pratinjau Rani melipat topi kertas](screenshots/rani-origami.gif)
